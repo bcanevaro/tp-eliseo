@@ -18,6 +18,7 @@ def test_vc056_y_vc057_panel_decision_con_aprobar_y_mensaje_propuesto(cliente_ad
     html = cliente_admin.get(f"/casos/{caso_esperando_decision}").text
 
     assert "Tu decisión" in html
+    assert "Quién decide" not in html
     assert "Aprobar" in html and "Modificar" in html and "Rechazar" in html
     assert re.search(r'<input class="c-segmented__input"[^>]*value="APROBAR"[^>]*checked', html)
     assert not re.search(r'<input class="c-segmented__input"[^>]*value="MODIFICAR"[^>]*checked', html)

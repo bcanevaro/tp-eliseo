@@ -1,6 +1,6 @@
 """Documentos de los consorcios desde el panel (spec documentos-consorcio).
 
-Como `servicio.py`: sin Streamlit, con la `Sesion` primero, y todo limitado a los consorcios de
+Como `servicio.py`: independiente de la interfaz, con la `Sesion` primero, y todo limitado a los consorcios de
 la administración de la sesión. La validación, el guardado y la indexación están en
 `eliseo.documentos`.
 """

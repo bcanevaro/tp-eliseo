@@ -1,6 +1,6 @@
-"""Lógica del panel del administrador, sin Streamlit (spec panel-admin).
+"""Lógica del panel del administrador (spec panel-admin).
 
-La interfaz (`app.py`) solo dibuja lo que devuelve este módulo, así que todo lo que importa
+La capa web (`eliseo/web/`) solo dibuja lo que devuelve este módulo, así que todo lo que importa
 (qué ve el administrador, qué se manda y a quién) se testea acá.
 
 El panel es el único approval boundary: es el único lugar del sistema que retoma un caso

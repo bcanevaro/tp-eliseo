@@ -9,15 +9,6 @@ def sesion_demo() -> cuentas.Sesion:
     return sesion
 
 
-def app_logueada(ruta: str):
-    """El panel (Streamlit AppTest) con la cuenta de demo ya logueada."""
-    from streamlit.testing.v1 import AppTest
-
-    at = AppTest.from_file(ruta, default_timeout=30)
-    at.session_state["admin_id"] = sesion_demo().admin_id
-    return at
-
-
 def vincular_chat_demo(chat_id: str) -> None:
     """El chat de avisos de la Administración Méndez, como si se hubiera vinculado con /admin <código>."""
     from eliseo.plataforma.db import get_conn

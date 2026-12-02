@@ -1,9 +1,7 @@
 """Reglas de la capa web que valen para todo el paquete (spec panel-web §5 y §8 "Reglas").
 
-Son chequeos estáticos sobre `eliseo/web/` que corren en cada iteración: VC-120, VC-124 (el
-registro de URLs vive en conftest.py), VC-125 (a) y (b), VC-126 a VC-135, VC-137 (la parte de la bandeja)
-y VC-139 (toast por HX-Trigger y de un solo uso después de redirigir). VC-125 (c), que exige
-todos los componentes de §7.2, se activa en la iteración 11 (`COMPONENTES_SPEC`).
+Son chequeos estáticos sobre `eliseo/web/` que corren en cada iteración: VC-120, VC-122, VC-124 (el
+registro de URLs vive en conftest.py), VC-125 (a), (b) y (c), VC-126 a VC-139.
 """
 import re
 import unicodedata
@@ -139,7 +137,6 @@ def test_vc125b_un_css_por_componente_y_viceversa():
     assert css == componentes()
 
 
-@pytest.mark.skip(reason="VC-125 (c) se activa en la iteración 11, cuando existen todos los componentes")
 def test_vc125c_existen_todos_los_componentes_de_la_spec():
     assert COMPONENTES_SPEC <= set(componentes())
 

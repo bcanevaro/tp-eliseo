@@ -1,19 +1,16 @@
 """Specs panel-admin y ejecucion: lógica del panel, ejecución idempotente y envío de la outbox. Sin LLM ni red."""
-from pathlib import Path
-
 import pytest
 from pydantic import ValidationError
 
 from eliseo import ejecucion
 from eliseo.grafo import runtime
 from eliseo.panel import servicio
-from tests.cuentas_demo import app_logueada, sesion_demo, vincular_chat_demo
+from tests.cuentas_demo import sesion_demo, vincular_chat_demo
 from eliseo.plataforma import escritura
 from eliseo.plataforma.db import get_conn
 from eliseo.schemas import AccionAdmin, Adjunto, EstadoCaso, MensajeEntrante
 
 TEL_4B = "+5491100000402"
-APP = str(Path(__file__).resolve().parent.parent / "eliseo" / "panel" / "app.py")
 
 
 @pytest.fixture
@@ -202,47 +199,6 @@ def test_falla_de_envio_queda_pendiente(bot, monkeypatch):
 
     assert ejecucion.enviar_pendientes(falla) == 0
     assert len(escritura.outbox_pendientes(get_conn())) == 1
-
-
-# ---------------------------------------------------------------- interfaz (Streamlit AppTest)
-
-def test_panel_aprobar_con_confirmacion(bot):
-    from streamlit.testing.v1 import AppTest
-
-    caso_id = _caso(bot)
-    at = app_logueada(APP).run()
-    assert not at.exception
-    at.button(key=f"caso-{caso_id}").click().run()
-    assert any("Hipótesis A" in m.value for m in at.markdown)
-    at.button(key=f"rev-{caso_id}").click().run()
-    assert any("Confirmá antes de ejecutar" in s.value for s in at.subheader)
-    assert _al_vecino() == []  # todavía no salió nada
-    at.button(key=f"conf-{caso_id}").click().run()
-    assert not at.exception
-    assert escritura.obtener_caso(get_conn(), caso_id).estado is EstadoCaso.APROBADO
-    assert len(_al_vecino()) == 1
-
-
-def test_panel_rechazo_bloqueado_sin_motivo(bot):
-    from streamlit.testing.v1 import AppTest
-
-    caso_id = _caso(bot)
-    at = app_logueada(APP).run()
-    at.button(key=f"caso-{caso_id}").click().run()
-    at.radio(key=f"accion-{caso_id}").set_value("Rechazar").run()
-    assert at.button(key=f"rev-{caso_id}").disabled
-
-
-def test_simulador_de_vecino(db_path):
-    from streamlit.testing.v1 import AppTest
-
-    runtime._grafos.cache_clear()
-    runtime._checkpointer.cache_clear()
-    at = app_logueada(APP).run()
-    at.sidebar.radio[0].set_value("Simulador de vecino").run()
-    assert not at.exception
-    at.chat_input[0].set_value("¿Puedo tener un perro?").run()
-    assert any("REG-18" in m.value for m in at.markdown)
 
 
 # ---------------------------------------------------------------- evaluacion-e2e

@@ -1,6 +1,6 @@
 # Iteración 10 — Simulador de vecino y texto del bot para teléfonos no registrados
 
-- **SHA:** (pending — user commits). Rama `feat/panel-web`.
+- **SHA:** `c2e12b0`. Rama `feat/panel-web`.
 - **Decisiones:** Ninguna (el simulador reutiliza el patrón en memoria de D-017; sin tokens nuevos).
 
 ## Criterios

@@ -22,7 +22,7 @@ from eliseo.canal.telegram import (
 )
 from eliseo.grafo import runtime
 from eliseo.panel import servicio
-from tests.cuentas_demo import app_logueada, sesion_demo, vincular_chat_demo
+from tests.cuentas_demo import sesion_demo, vincular_chat_demo
 from eliseo.plataforma import escritura, lectura
 from eliseo.plataforma.db import get_conn
 from eliseo.schemas import Intent, MensajeEntrante, MensajeSaliente, ReclamoBorrador, ResultadoIntake

@@ -1,6 +1,4 @@
 """Tests de la spec documentos-consorcio (change cuentas-administracion)."""
-from pathlib import Path
-
 import pytest
 
 from eliseo import cuentas
@@ -11,10 +9,8 @@ from eliseo.corpus import cargar_corpus, fuentes_de_directorio
 from eliseo.panel import documentos as panel_docs
 from eliseo.panel import padron, servicio
 from eliseo.plataforma.db import get_conn
-from tests.cuentas_demo import app_logueada, sesion_demo
+from tests.cuentas_demo import sesion_demo
 from tests.test_padron import IndiceFalso
-
-APP = str(Path(__file__).resolve().parent.parent / "eliseo" / "panel" / "app.py")
 
 REGLAMENTO = """# Reglamento — Consorcio Corrientes 1200
 
@@ -234,17 +230,3 @@ def test_descarga_del_original(edificio):
     (doc,) = panel_docs.listar(sesion_demo(), edificio)
     assert doc["subido_por"] == sesion_demo().email and doc["creado"]
     assert panel_docs.original(sesion_demo(), doc_id) == ("reglamento-corrientes.md", original)
-
-
-# ---------------------------------------------------------------- interfaz
-
-def test_vista_documentos(edificio):
-    at = app_logueada(APP).run()
-    at.sidebar.radio[0].set_value("Documentos").run()
-    at.sidebar.selectbox[0].set_value(edificio).run()
-    assert not at.exception
-    assert any("no tiene reglamento" in w.value for w in at.warning)
-    at.sidebar.selectbox[0].set_value("R4520").run()
-    assert not at.exception
-    assert sum("**Acta**" in m.value for m in at.markdown) == 4
-    assert any("**Reglamento** · REGLAMENTO" in m.value for m in at.markdown)

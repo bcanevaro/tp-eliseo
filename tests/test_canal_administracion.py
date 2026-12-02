@@ -1,6 +1,5 @@
 """Tests de la spec canal-administracion (change cuentas-administracion)."""
 from datetime import timedelta
-from pathlib import Path
 
 import pytest
 
@@ -14,10 +13,9 @@ from eliseo.panel import padron
 from eliseo.plataforma import escritura
 from eliseo.plataforma.db import get_conn
 from eliseo.schemas import MensajeEntrante
-from tests.cuentas_demo import app_logueada, sesion_demo, vincular_chat_demo
+from tests.cuentas_demo import sesion_demo, vincular_chat_demo
 from tests.test_documentos import REGLAMENTO
 
-APP = str(Path(__file__).resolve().parent.parent / "eliseo" / "panel" / "app.py")
 TEL_4B = "+5491100000402"
 
 
@@ -126,19 +124,6 @@ def test_urgencia_sin_chat_vinculado_queda_pendiente(enviar):
     enviar("hay mucho olor a gas en el palier", usuario="u-4b")
     assert all(not chat.startswith("admin") for chat, _ in _enviados())
     assert any(d.startswith("admin:R4520") for _, d, _ in escritura.outbox_pendientes(get_conn()))
-    at = app_logueada(APP).run()
-    assert not at.exception
-    assert any("no tiene un chat de avisos vinculado" in w.value for w in at.warning)
-    assert any("sin vincular" in e.label for e in at.sidebar.expander)
-
-
-def test_panel_genera_el_codigo(db_path):
-    at = app_logueada(APP).run()
-    at.button(key="codigo-avisos").click().run()
-    assert not at.exception
-    (instruccion,) = [m.value for m in at.sidebar.markdown if "/admin" in m.value]
-    codigo = instruccion.split("/admin ")[1].strip("` \n")
-    assert cuentas.vincular_chat_avisos(codigo, "chat-panel") == "Administración Méndez"
 
 
 # ---------------------------------------------------------------- Chats separados de vecino y administración

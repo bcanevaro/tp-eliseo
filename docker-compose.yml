@@ -1,4 +1,4 @@
-# docker compose up --build    → carga la demo si falta (sin borrar nada) y levanta el panel en http://localhost:8501
+# docker compose up --build    → carga la demo si falta (sin borrar nada) y levanta el panel en http://localhost:8000
 # docker compose --profile bot up --build   → además, el bot de Telegram
 services:
   seed:
@@ -10,9 +10,10 @@ services:
 
   panel:
     build: .
+    # ELISEO_SESSION_SECRET (obligatoria, >= 32 caracteres) se carga desde .env.
     env_file: .env
     volumes: ["./data:/app/data"]
-    ports: ["8501:8501"]
+    ports: ["8000:8000"]
     depends_on:
       seed: {condition: service_completed_successfully}
     restart: unless-stopped

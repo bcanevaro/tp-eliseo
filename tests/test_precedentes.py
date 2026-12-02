@@ -7,7 +7,7 @@ from eliseo import vectores
 from eliseo.agentes.mediador import nodos, precedentes
 from eliseo.grafo import runtime
 from eliseo.panel import servicio
-from tests.cuentas_demo import app_logueada, sesion_demo
+from tests.cuentas_demo import sesion_demo
 from eliseo.plataforma.db import get_conn
 from eliseo.schemas import Adjunto, Caso, EstadoCaso, MensajeEntrante, ReclamoBorrador
 

@@ -1,10 +1,11 @@
 # CONTEXT — panel-web (estado del código)
 
-Última actualización: Iteración 10 (Simulador de vecino y texto del bot). Rama `feat/panel-web` (el plan dice `panel-web`; el usuario la creó con otro nombre y hace los commits a mano).
+Última actualización: Iteración 11 (Retiro de Streamlit). Rama `feat/panel-web` (el plan dice `panel-web`; el usuario la creó con otro nombre y hace los commits a mano).
 
 ## Current state
 
-- `eliseo/web/` levanta con `uvicorn eliseo.web.app:crear_app --factory`. Hay ingreso, salida, página "No existe" (404) y de error (500 con id, 403 de CSRF, 405).
+- `eliseo/web/` es el único panel del proyecto. Levanta con `uvicorn eliseo.web.app:crear_app --factory --workers 1 --port 8000` (local y Docker). Hay ingreso, salida, página "No existe" (404) y de error (500 con id, 403 de CSRF, 405).
+- Streamlit fue retirado por completo: `eliseo/panel/app.py` borrado (quedan `servicio.py`, `padron.py` y `documentos.py`), tests `AppTest` y `app_logueada` eliminados (se conservan `sesion_demo` y `vincular_chat_demo` en `tests/cuentas_demo.py`), `streamlit` y sus 12 dependencias exclusivas retiradas de `requirements.txt`, `Dockerfile` y `docker-compose.yml` apuntan a `uvicorn` en el puerto 8000, `.env.example` documenta `ELISEO_SESSION_SECRET`, y `openspec/config.yaml` nombra `FastAPI + Jinja + HTMX para el panel`.
 - Edificio activo: guardado en la sesión, validado en cada pedido contra `servicio.consorcios` (BR-002), por defecto el primero por nombre (FR-008). Selector `building_picker` en la barra de toda página autenticada (sin edificios no se dibuja); `POST /edificio-activo` con las redirecciones de FR-007.
 - FR-009: las páginas que dependen del edificio (`/`, `/casos`, `/vecinos`, `/documentos`, `/simulador`) muestran solo "Bienvenida" si la administración no tiene edificios.
 - `/edificios`: una tarjeta por edificio (nombre, dirección, unidades, vecinos, miniatura compacta) con "Nuevo edificio".
@@ -18,15 +19,18 @@
 - `/configuracion`: estado del chat de avisos, "Vincular chat de avisos"/"Cambiar de chat" que genera `/admin <código>`, datos de la cuenta y "Cerrar sesión".
 - `/` es la bandeja real con el corte del edificio (FR-020 a FR-044): franja de resumen con `filter_tile`, lista con refresco de 30 s, corte interactivo (`building_elevation` completa) y detalle.
 - `/casos/{id}`, `/casos/{id}/fotos/{n}`, `POST /casos/{id}/vista-previa` y `POST /casos/{id}/decision` (FR-050 a FR-064): caso completo, dictamen con hipótesis y citas, Ubicación, registro y "Tu decisión".
-- Componentes (todos los de §7.2 ya existen): `alert`, `app_header`, `avatar`, `badge`, `brand_panel`, `breadcrumbs`, `building_card`, `building_elevation` (`compact`, `compact` + `columna`, `completa`), `building_picker`, `button`, `card`, `case_header`, `chat_bubble`, `citation`, `code_box`, `coefficient_bar`, `confirm_dialog`, `danger_disclosure`, `data_table` (`estandar`, `editable`), `definition_list`, `detail_header`, `empty_state`, `field`, `filter_tile`, `hidden_field`, `hypothesis_card`, `icon`, `icon_button`, `inbox_row`, `legend`, `message_box`, `nav_pills`, `photo_strip`, `section_header`, `segmented`, `spinner`, `status_header`, `stepper`, `summary_band`, `toast`, `unit_cell`.
+- Componentes (todos los de §7.2 existen y VC-125 c está activo): `alert`, `app_header`, `avatar`, `badge`, `brand_panel`, `breadcrumbs`, `building_card`, `building_elevation` (`compact`, `compact` + `columna`, `completa`), `building_picker`, `button`, `card`, `case_header`, `chat_bubble`, `citation`, `code_box`, `coefficient_bar`, `confirm_dialog`, `danger_disclosure`, `data_table` (`estandar`, `editable`), `definition_list`, `detail_header`, `empty_state`, `field`, `filter_tile`, `hidden_field`, `hypothesis_card`, `icon`, `icon_button`, `inbox_row`, `legend`, `message_box`, `nav_pills`, `photo_strip`, `section_header`, `segmented`, `spinner`, `status_header`, `stepper`, `summary_band`, `toast`, `unit_cell`.
 - Tokens = canvas; `tokens.css` y la spec §7.3 (v0.8) coinciden y un test lo verifica (D-007, D-010, D-013, D-014, D-016).
-- Streamlit (`eliseo/panel/app.py`) sigue intacto hasta la iteración 11.
-- `tests/web`: 211 passed, 1 skipped (VC-125 c); suite completa: 507 passed, 2 skipped, 4 deselected.
+- `tests/web`: 212 passed, 0 skipped; suite completa: 497 passed, 1 skipped (RLS Postgres), 4 deselected.
 
 ## File map
 
 ```
 babel.cfg                         extracción de textos (python: eliseo/web/**.py, jinja2: templates/**.html)
+Dockerfile                        imagen Python 3.12, EXPOSE 8000, HEALTHCHECK /ingreso, CMD uvicorn (--factory --workers 1)
+docker-compose.yml                seed + panel (puerto 8000, ELISEO_SESSION_SECRET desde .env) + bot (profile bot)
+.env.example                      incluye ELISEO_SESSION_SECRET= con instrucción de generación
+eliseo/panel/                     servicio.py, padron.py, documentos.py (sin app.py)
 eliseo/web/
   app.py                          crear_app(): middlewares, handlers, Jinja, estáticos, revisiones, simulador, routers
   sesion.py                       cookie, SesionesAbiertas, sesion_actual, edificio activo, CSRF, toasts
@@ -68,10 +72,11 @@ eliseo/web/
                                   cálculo en vivo de coeficientes, enlace dinámico de plantilla en documentos
   static/fonts/                   Plus Jakarta Sans 400/500/600/700, JetBrains Mono 400/500 + OFL
   locales/es_AR/LC_MESSAGES/messages.po
+tests/cuentas_demo.py             sesion_demo, vincular_chat_demo (sin app_logueada)
 tests/web/
   __init__.py                     evita colisión de basename con tests/test_documentos.py en `pytest -q`
   conftest.py                     fixtures (ver Commands) + registro de URLs (VC-124) + edificios_extra + bandeja_demo + caso_esperando_decision
-  test_ingreso.py  test_errores.py  test_reglas.py  test_cookie.py      (iteración 1; test_errores usa GET /edificios/R4520)
+  test_ingreso.py  test_errores.py  test_reglas.py  test_cookie.py      (VC-125 c activo, 40 passed)
   test_edificio_activo.py         VC-006..011 (+ destino_tras_cambio, CSRF, HTMX)
   test_edificios_lista.py         VC-075, VC-076 (+ corte.grilla)
   test_configuracion.py           VC-105, VC-106 (+ VC-137 Cerrar sesión)
@@ -79,7 +84,7 @@ tests/web/
   test_detalle_bandeja.py         VC-040..044 (+ VC-010 derivaciones, VC-123, VC-136)
   test_corte.py                   VC-030..037 (+ VC-025 celda selected, OOB, estructura >8 deptos)
   test_caso.py                    VC-050..055, VC-064 (+ VC-010/011 casos/fotos, BR-003)
-  test_decision.py                VC-056..063, VC-117, VC-118 vista previa (+ CSRF y aislamiento)
+  test_decision.py                VC-056..063, VC-117, VC-118 vista previa (+ sin campo "Quién decide", CSRF y aislamiento)
   test_casos.py                   VC-070, VC-071 (+ BR-003 HTMX)
   test_edificio.py                VC-077..084, VC-118 unidades (+ aislamiento y CSRF)
   test_vecinos.py                 VC-085..088 (+ BR-002, BR-003, BR-004, FR-118 edición)
@@ -143,23 +148,29 @@ tests/web/
 
 ```bash
 cd "/Users/fede/Documents/ITBA/2026/2. Segundo Cuatrimestre/4. 72.79 - Sistemas Multiagente I/8. Eliseo/Untitled/tp-eliseo"
-.venv/bin/pytest tests/web -q                 # capa web
-.venv/bin/pytest -q                           # suite completa
+
+# Tests y catálogo de textos
+.venv/bin/pytest tests/web -q                 # capa web (212 passed)
+.venv/bin/pytest -q                           # suite completa (497 passed, 1 skipped)
 .venv/bin/python -m eliseo.web.i18n           # extraer textos, actualizar el .po y completar msgstr
-# Levantar con una base descartable (no toca data/):
-export ELISEO_DB_URL= SUPABASE_URL= ELISEO_DB_PATH=/tmp/panel/eliseo.db ELISEO_CHECKPOINT_DB=/tmp/panel/grafos.db ELISEO_ARCHIVOS_DIR=/tmp/panel/archivos
-.venv/bin/python -c "import os; from scripts.seed_db import seed; seed(os.environ['ELISEO_DB_PATH'], reset=True)"
+
+# Arranque local (puerto 8000; exige ELISEO_SESSION_SECRET >= 32 caracteres)
 ELISEO_SESSION_SECRET=$(.venv/bin/python -c "import secrets;print(secrets.token_hex(32))") \
-  .venv/bin/uvicorn eliseo.web.app:crear_app --factory --workers 1 --port 8765
+  .venv/bin/uvicorn eliseo.web.app:crear_app --factory --workers 1 --port 8000
+
+# Arranque con Docker (requiere .env con ELISEO_SESSION_SECRET; levanta seed + panel en http://localhost:8000)
+docker compose up --build
+docker compose --profile bot up --build       # además, el bot de Telegram
 ```
 
 Fixtures de `tests/web/conftest.py`: `app_web`, `fabrica_clientes`, `cliente`, `cliente_admin`, `post_csrf(c, url, data=None, **kw)`, `ingresar(c, email=None, password=None)`, `datos_sesion(c)`, `registro_urls`, `edificio_en_sesion(c)`, `picker`, `edificios_extra`, `bandeja_demo`, `bandeja_html`, `caso_esperando_decision`.
 
 ## Known gaps
 
-- VC-038 (scroll horizontal dentro de la tarjeta con >8 deptos a 375 px sin scroll en el documento): la estructura y el CSS están listos; se verifica con Playwright en la iteración 12.
+- VC-038 (scroll horizontal dentro de la tarjeta con >8 deptos a 375 px sin scroll en el documento): estructura y CSS listos; se verifica con Playwright en la iteración 12.
 - VC-080 (recalculación en vivo del total de coeficientes en el navegador sin pedir nada al servidor): probado del lado servidor; verificación real en navegador queda para Playwright en la iteración 12.
-- VC-125 (c) en skip hasta la iteración 11 (todos los componentes de §7.2 ya existen; se activa en la 11).
+- VC-140 (`scripts/verificar_panel.py`, NFR-001 a NFR-010 con Playwright): queda para la iteración 12.
+- `docs/panel/` y actualización de `README.md`: quedan para la iteración 12.
 - El selector muestra solo el nombre (no la dirección del canvas): `servicio.consorcios` no la trae.
 - `app_header` sin avatar con iniciales (VC-131 solo deja violeta en `.c-avatar--selected`).
 - Configuración: sin botón de copiar el código (alcanza con `user-select: all`, FR-106).

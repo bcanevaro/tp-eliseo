@@ -1,6 +1,4 @@
 """Tests de la spec cuentas-admin (change cuentas-administracion)."""
-from pathlib import Path
-
 import pytest
 
 from eliseo import cuentas
@@ -9,18 +7,9 @@ from eliseo.plataforma import escritura
 from eliseo.plataforma.db import conectar, crear_esquema, get_conn
 from eliseo.schemas import AccionAdmin, Caso, ReclamoBorrador
 from scripts.seed_db import cuenta_demo
-from tests.cuentas_demo import app_logueada, sesion_demo
+from tests.cuentas_demo import sesion_demo
 
-APP = str(Path(__file__).resolve().parent.parent / "eliseo" / "panel" / "app.py")
 OTRA_EMAIL, OTRA_PASSWORD = "admin@otra.eliseo.test", "otra-clave-123"
-
-
-def _app_de(admin_id: int):
-    from streamlit.testing.v1 import AppTest
-
-    at = AppTest.from_file(APP, default_timeout=30)
-    at.session_state["admin_id"] = admin_id
-    return at
 
 
 @pytest.fixture
@@ -64,43 +53,6 @@ def test_contrasena_incorrecta_y_email_inexistente_dan_lo_mismo(db_path):
     assert cuentas.autenticar(email, "") is None
 
 
-# Scenario: Sin sesión
-def test_panel_sin_sesion_muestra_solo_el_ingreso(db_path):
-    from streamlit.testing.v1 import AppTest
-
-    at = AppTest.from_file(APP, default_timeout=30).run()
-    assert not at.exception
-    assert [t.value for t in at.text_input] == ["", ""]  # email y contraseña
-    assert not any("Bandeja" in s.value for s in at.subheader)
-    assert not at.sidebar.selectbox
-
-
-def test_panel_ingreso_por_formulario(db_path):
-    from streamlit.testing.v1 import AppTest
-
-    email, password = cuenta_demo()
-    at = AppTest.from_file(APP, default_timeout=30).run()
-    at.text_input(key="login-email").set_value(email)
-    at.text_input(key="login-password").set_value("mal")
-    at.button[0].click().run()
-    assert any(cuentas.ERROR_LOGIN in e.value for e in at.error)
-    at.text_input(key="login-password").set_value(password)
-    at.button[0].click().run()
-    assert not at.exception
-    assert any("Bandeja" in s.value for s in at.subheader)
-
-
-# ---------------------------------------------------------------- Cierre de sesión
-
-def test_cerrar_sesion(db_path):
-    at = app_logueada(APP).run()
-    assert any("Bandeja" in s.value for s in at.subheader)
-    at.button(key="logout").click().run()
-    assert not any("Bandeja" in s.value for s in at.subheader)
-    at.run()  # recargar
-    assert not any("Bandeja" in s.value for s in at.subheader)
-
-
 # ---------------------------------------------------------------- Aislamiento por administración
 
 # Scenario: Caso de otra administración
@@ -138,26 +90,6 @@ def test_selector_ofrece_exactamente_sus_consorcios(otra_administracion):
     assert servicio.bandeja(otra, "C1200")["sin_fuente"]
 
 
-def test_panel_de_otra_administracion(otra_administracion):
-    from streamlit.testing.v1 import AppTest
-
-    at = AppTest.from_file(APP, default_timeout=30)
-    at.session_state["admin_id"] = cuentas.autenticar(OTRA_EMAIL, OTRA_PASSWORD).admin_id
-    at.run()
-    assert not at.exception
-    assert at.sidebar.selectbox[0].options == ["Consorcio Corrientes 1200"]
-
-
-# ---------------------------------------------------------------- Decisión firmada por la cuenta
-
-# El scenario "Autor de una aprobación" está en test_panel_ejecucion.py (necesita un caso esperando decisión).
-
-
-def test_panel_no_pide_quien_decide(db_path):
-    at = app_logueada(APP).run()
-    assert not any(t.label == "Quién decide" for t in at.sidebar.text_input)
-
-
 # ---------------------------------------------------------------- Alta de cuentas
 
 def test_cuenta_nueva_sin_consorcios(db_path):
@@ -166,10 +98,6 @@ def test_cuenta_nueva_sin_consorcios(db_path):
     cuentas.crear_administrador(aid, "nueva@eliseo.test", "Nora Nueva", "clave-segura-1", conn)
     sesion = cuentas.autenticar("nueva@eliseo.test", "clave-segura-1")
     assert sesion.administracion_id == "administracion-nueva" and servicio.consorcios(sesion) == []
-
-    at = _app_de(sesion.admin_id).run()
-    assert not at.exception
-    assert any("todavía no tiene edificios" in i.value for i in at.sidebar.info)
 
 
 def test_alta_rechaza_duplicados_y_contrasenas_cortas(db_path):

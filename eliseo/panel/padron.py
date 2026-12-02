@@ -1,6 +1,6 @@
 """Padrón de consorcios, unidades y vecinos desde el panel (spec padron-consorcios, design D11).
 
-Como `servicio.py`, sin Streamlit y con la `Sesion` como primer argumento: todo lo que se lee o
+Como `servicio.py`, independiente de la interfaz y con la `Sesion` como primer argumento: todo lo que se lee o
 se cambia tiene que ser de un consorcio activo de la administración de la sesión, y lo ajeno se
 trata como inexistente (`NoEncontrado`).
 

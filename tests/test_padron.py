@@ -1,6 +1,4 @@
 """Tests de la spec padron-consorcios (change cuentas-administracion)."""
-from pathlib import Path
-
 import pytest
 
 from eliseo import cuentas, textos
@@ -10,9 +8,8 @@ from eliseo.panel.padron import DatoInvalido, UnidadNueva
 from eliseo.plataforma import escritura, lectura
 from eliseo.plataforma.db import get_conn
 from eliseo.schemas import EstadoCaso, MensajeEntrante
-from tests.cuentas_demo import app_logueada, sesion_demo
+from tests.cuentas_demo import sesion_demo
 
-APP = str(Path(__file__).resolve().parent.parent / "eliseo" / "panel" / "app.py")
 TEL_3A = "+5491100000301"
 
 
@@ -226,16 +223,3 @@ def test_mudanza_cambia_el_consorcio_del_vecino(bot):
     # Sin reiniciar nada y con el mismo vínculo de Telegram, sus mensajes van al hilo del consorcio nuevo.
     msg = MensajeEntrante(chat_id="chat-u-1", usuario_canal_id="u-1", texto="hola")
     assert runtime.thread_conversacion(msg) == f"{TEL_3A}:{cid}"
-
-
-# ---------------------------------------------------------------- interfaz
-
-def test_vistas_edificios_y_vecinos(db_path):
-    at = app_logueada(APP).run()
-    at.sidebar.radio[0].set_value("Edificios").run()
-    assert not at.exception
-    assert any("Consorcio Rivadavia 4520" in s.value for s in at.subheader)
-    assert any(f.label == "Nombre" and f.value == "Consorcio Rivadavia 4520" for f in at.text_input)
-    at.sidebar.radio[0].set_value("Vecinos").run()
-    assert not at.exception
-    assert any("Carlos Medina" in str(df.value) for df in at.dataframe)

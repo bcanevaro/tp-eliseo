@@ -20,7 +20,7 @@ COPY data/consorcios ./data/consorcios
 RUN useradd --create-home eliseo && chown -R eliseo /app
 USER eliseo
 
-EXPOSE 8501
-HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')" || exit 1
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/ingreso')" || exit 1
 
-CMD ["streamlit", "run", "eliseo/panel/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
+CMD ["uvicorn", "eliseo.web.app:crear_app", "--factory", "--workers", "1", "--host", "0.0.0.0", "--port", "8000"]
