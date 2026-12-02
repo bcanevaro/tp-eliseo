@@ -1,0 +1,7 @@
+{#- Respuesta de GET /bandeja/lista y de los POST de derivaciones: las filas (para #bandeja-filas) y,
+    fuera de banda, la franja de resumen y, si `con_detalle`, el detalle del elemento elegido. -#}
+{% include "partials/bandeja_filas.html" %}
+{% with oob = true %}
+{% include "partials/bandeja_resumen.html" %}
+{% if con_detalle | default(false) %}{% include "partials/bandeja_detalle.html" %}{% endif %}
+{% endwith %}

@@ -30,11 +30,13 @@ def test_vc002_ingreso_correcto_redirige_a_la_bandeja(cliente, ingresar):
 
     r = cliente.get("/")
     assert r.status_code == 200
-    # El selector ya muestra Rivadavia 4520 (iteración 2); la bandeja real llega en la iteración 3.
+    # La bandeja de Rivadavia 4520: selector, franja de resumen, lista, hueco del corte y detalle.
     assert 'class="c-app-header"' in r.text
     assert 'class="c-building-picker__nombre">Consorcio Rivadavia 4520<' in r.text
     assert "Laura Méndez" in r.text
-    assert 'class="p-bandeja"' in r.text
+    assert 'class="p-bandeja" id="bandeja"' in r.text
+    assert 'class="c-summary-band"' in r.text and 'id="bandeja-filas"' in r.text and 'id="bandeja-detalle"' in r.text
+    assert 'class="c-section-header__titulo">Consorcio Rivadavia 4520<' in r.text.split('id="bandeja-corte"', 1)[1]
 
 
 def test_vc002_con_sesion_el_ingreso_va_a_la_bandeja(cliente_admin):

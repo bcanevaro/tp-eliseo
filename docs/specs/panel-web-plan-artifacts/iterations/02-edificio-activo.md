@@ -1,6 +1,6 @@
 # Iteración 2 — Edificio activo, lista de edificios y configuración
 
-- **SHA:** (pending — user commits). Rama `feat/panel-web`.
+- **SHA:** `3a9b7c4`. Rama `feat/panel-web`.
 - **Decisiones:** D-008 a D-011 en `DECISIONS.md`.
 
 ## Criterios

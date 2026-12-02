@@ -1,0 +1,3 @@
+{#- FR-029: la bandeja (o el filtro) no tiene elementos. -#}
+{% from "components/empty_state.html" import empty_state %}
+{{ empty_state(_("Nada pendiente"), texto=_("Cuando llegue algo que necesite una persona, aparece acá."), icono="ok") }}

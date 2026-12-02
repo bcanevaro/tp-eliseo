@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 16:19-0300\n"
+"POT-Creation-Date: 2026-12-02 16:56-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -18,6 +18,10 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
+
+#, python-format
+msgid "%(edificio)s · %(unidad)s"
+msgstr "%(edificio)s · %(unidad)s"
 
 #, python-format
 msgid "%(num)d unidad"
@@ -34,6 +38,13 @@ msgstr[1] "%(num)d vecinos en el padrón"
 msgstr[2] ""
 
 #, python-format
+msgid "%(num)s cosa espera una persona"
+msgid_plural "%(num)s cosas esperan una persona"
+msgstr[0] "%(num)s cosa espera una persona"
+msgstr[1] "%(num)s cosas esperan una persona"
+msgstr[2] ""
+
+#, python-format
 msgid "%(unidades)s · %(vecinos)s"
 msgstr "%(unidades)s · %(vecinos)s"
 
@@ -42,6 +53,13 @@ msgstr "Administración"
 
 msgid "Algo falló. Probá de nuevo en un momento."
 msgstr "Algo falló. Probá de nuevo en un momento."
+
+msgid "Ambiente"
+msgstr "Ambiente"
+
+#, python-format
+msgid "Asignar según la hipótesis %(h)s"
+msgstr "Asignar según la hipótesis %(h)s"
 
 msgid "Bandeja"
 msgstr "Bandeja"
@@ -55,6 +73,10 @@ msgstr "Cambiar de chat"
 msgid "Cargá el primero con \"Nuevo edificio\"."
 msgstr "Cargá el primero con \"Nuevo edificio\"."
 
+#, python-format
+msgid "Caso #%(n)s · %(vecino)s"
+msgstr "Caso #%(n)s · %(vecino)s"
+
 msgid "Casos"
 msgstr "Casos"
 
@@ -64,11 +86,24 @@ msgstr "Cerrar sesión"
 msgid "Chat de avisos"
 msgstr "Chat de avisos"
 
+#, python-format
+msgid "Con fallas: %(fallas)s"
+msgstr "Con fallas: %(fallas)s"
+
 msgid "Configuración"
 msgstr "Configuración"
 
+msgid "Consulta sin fuente"
+msgstr "Consulta sin fuente"
+
+msgid "Consultas sin fuente"
+msgstr "Consultas sin fuente"
+
 msgid "Contraseña"
 msgstr "Contraseña"
+
+msgid "Cuando llegue algo que necesite una persona, aparece acá."
+msgstr "Cuando llegue algo que necesite una persona, aparece acá."
 
 msgid "Código de vinculación"
 msgstr "Código de vinculación"
@@ -77,8 +112,23 @@ msgstr "Código de vinculación"
 msgid "Código del error: %(id)s"
 msgstr "Código del error: %(id)s"
 
+msgid "Desde"
+msgstr "Desde"
+
 msgid "Desde el chat donde querés recibirlos, mandale al bot:"
 msgstr "Desde el chat donde querés recibirlos, mandale al bot:"
+
+msgid "Detalle"
+msgstr "Detalle"
+
+msgid "Dictamen"
+msgstr "Dictamen"
+
+msgid "Dictamen por aprobar"
+msgstr "Dictamen por aprobar"
+
+msgid "Dictámenes por aprobar"
+msgstr "Dictámenes por aprobar"
 
 msgid "Documentos"
 msgstr "Documentos"
@@ -93,8 +143,17 @@ msgstr "Edificios"
 msgid "Edificios de la %(administracion)s"
 msgstr "Edificios de la %(administracion)s"
 
+msgid "El bot no encontró una fuente que responda esto y no contestó."
+msgstr "El bot no encontró una fuente que responda esto y no contestó."
+
+msgid "El bot no entendió"
+msgstr "El bot no entendió"
+
 msgid "El código sirve una sola vez y vence a los 15 minutos."
 msgstr "El código sirve una sola vez y vence a los 15 minutos."
+
+msgid "Elegí un elemento de la bandeja."
+msgstr "Elegí un elemento de la bandeja."
 
 msgid ""
 "Eliseo atiende a los vecinos por Telegram, analiza cada reclamo con el reglamento y las actas, y "
@@ -115,6 +174,9 @@ msgstr "Email o contraseña incorrectos"
 msgid "En construcción"
 msgstr "En construcción"
 
+msgid "Enviar respuesta"
+msgstr "Enviar respuesta"
+
 msgid "Esta dirección no acepta ese pedido."
 msgstr "Esta dirección no acepta ese pedido."
 
@@ -124,17 +186,40 @@ msgstr "Esta sección del panel nuevo todavía no está lista. Mientras tanto, u
 msgid "Estado del chat de avisos"
 msgstr "Estado del chat de avisos"
 
+msgid "Filtrar la bandeja"
+msgstr "Filtrar la bandeja"
+
+msgid "Fotos"
+msgstr "Fotos"
+
+msgid "Gotea"
+msgstr "Gotea"
+
+msgid ""
+"Hay urgencias y tu administración no tiene un chat de avisos vinculado: vinculalo para recibirlas"
+" por Telegram."
+msgstr ""
+"Hay urgencias y tu administración no tiene un chat de avisos vinculado: vinculalo para recibirlas"
+" por Telegram."
+
+msgid "Hola"
+msgstr "Hola"
+
+#, python-format
+msgid "Hola, %(nombre)s"
+msgstr "Hola, %(nombre)s"
+
 msgid "Ingresar"
 msgstr "Ingresar"
+
+msgid "Inspección"
+msgstr "Inspección"
 
 msgid "Ir a la bandeja"
 msgstr "Ir a la bandeja"
 
 msgid "Ir al ingreso"
 msgstr "Ir al ingreso"
-
-msgid "La bandeja nueva todavía no está lista. Mientras tanto, usá el panel de siempre."
-msgstr "La bandeja nueva todavía no está lista. Mientras tanto, usá el panel de siempre."
 
 msgid "La ficha del edificio todavía no está lista. Mientras tanto, usá el panel de siempre."
 msgstr "La ficha del edificio todavía no está lista. Mientras tanto, usá el panel de siempre."
@@ -168,6 +253,21 @@ msgstr "Los edificios activos de la %(administracion)s."
 msgid "Los reclamos de tus edificios, ordenados y con fuente."
 msgstr "Los reclamos de tus edificios, ordenados y con fuente."
 
+msgid "Marcada como resuelta sin responder."
+msgstr "Marcada como resuelta sin responder."
+
+msgid "Marcar como resuelta sin responder"
+msgstr "Marcar como resuelta sin responder"
+
+msgid "Más urgente primero"
+msgstr "Más urgente primero"
+
+msgid "Nada pendiente"
+msgstr "Nada pendiente"
+
+msgid "No"
+msgstr "No"
+
 msgid "No existe"
 msgstr "No existe"
 
@@ -180,14 +280,47 @@ msgstr "Nuevo edificio"
 msgid "Panel de la administración"
 msgstr "Panel de la administración"
 
+msgid "Pide hablar con una persona"
+msgstr "Pide hablar con una persona"
+
+msgid "Pide una persona"
+msgstr "Pide una persona"
+
+msgid "Piden una persona"
+msgstr "Piden una persona"
+
 msgid "Principal"
 msgstr "Principal"
 
 msgid "Procesando"
 msgstr "Procesando"
 
+msgid "Qué pasó"
+msgstr "Qué pasó"
+
 msgid "Recargala y probá de nuevo."
 msgstr "Recargala y probá de nuevo."
+
+msgid "Recibido"
+msgstr "Recibido"
+
+msgid "Reclamo incompleto"
+msgstr "Reclamo incompleto"
+
+msgid "Reclamos incompletos"
+msgstr "Reclamos incompletos"
+
+msgid "Recomendación"
+msgstr "Recomendación"
+
+msgid "Respuesta al vecino (sale por Telegram como respuesta de la administración)"
+msgstr "Respuesta al vecino (sale por Telegram como respuesta de la administración)"
+
+msgid "Respuesta encolada para el vecino."
+msgstr "Respuesta encolada para el vecino."
+
+msgid "Revisar y decidir"
+msgstr "Revisar y decidir"
 
 msgid "Salir"
 msgstr "Salir"
@@ -201,6 +334,33 @@ msgstr "Simulador"
 msgid "Sin vincular"
 msgstr "Sin vincular"
 
+msgid "Solo consultas"
+msgstr "Solo consultas"
+
+msgid "Solo dictámenes"
+msgstr "Solo dictámenes"
+
+msgid "Solo incompletos"
+msgstr "Solo incompletos"
+
+msgid "Solo pedidos de hablar"
+msgstr "Solo pedidos de hablar"
+
+msgid "Solo urgencias"
+msgstr "Solo urgencias"
+
+msgid "Sí"
+msgstr "Sí"
+
+msgid "Teléfono"
+msgstr "Teléfono"
+
+msgid "Todas las citas existen y están vigentes"
+msgstr "Todas las citas existen y están vigentes"
+
+msgid "Todavía no hay dictamen para este caso"
+msgstr "Todavía no hay dictamen para este caso"
+
 msgid "Todavía no hay edificios"
 msgstr "Todavía no hay edificios"
 
@@ -213,12 +373,37 @@ msgstr "Tu administración todavía no tiene edificios. Para empezar, cargá el 
 msgid "Tu cuenta"
 msgstr "Tu cuenta"
 
+msgid "Urgencia"
+msgstr "Urgencia"
+
+msgid "Urgencias"
+msgstr "Urgencias"
+
 msgid "Vecinos"
 msgstr "Vecinos"
+
+msgid "Ver el caso"
+msgstr "Ver el caso"
+
+msgid "Ver todo"
+msgstr "Ver todo"
+
+msgid "Verificador"
+msgstr "Verificador"
 
 msgid "Vinculado"
 msgstr "Vinculado"
 
 msgid "Vincular chat de avisos"
 msgstr "Vincular chat de avisos"
+
+msgid "Vincular en Configuración"
+msgstr "Vincular en Configuración"
+
+#, python-format
+msgid "versión %(v)s · %(num)s hipótesis"
+msgid_plural "versión %(v)s · %(num)s hipótesis"
+msgstr[0] "versión %(v)s · %(num)s hipótesis"
+msgstr[1] "versión %(v)s · %(num)s hipótesis"
+msgstr[2] ""
 

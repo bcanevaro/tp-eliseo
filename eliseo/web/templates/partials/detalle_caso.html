@@ -1,0 +1,25 @@
+{#- FR-043: un caso con el dictamen por aprobar. Contexto: `detalle.caso` (servicio.DetalleCaso),
+    `detalle.estado`, `edificio_nombre`. -#}
+{% from "components/detail_header.html" import detail_header %}
+{% from "components/definition_list.html" import definition_list %}
+{% from "components/button.html" import button %}
+{% set det = detalle.caso %}
+{% set c = det.caso %}
+{{ detail_header(det.vecino.unidad, detalle.estado, _("Caso #%(n)s · %(vecino)s", n=c.caso_id, vecino=det.vecino.nombre),
+                 _("%(edificio)s · %(unidad)s", edificio=edificio_nombre, unidad=det.vecino.unidad),
+                 _("Dictamen por aprobar"), texto=c.reclamo.descripcion) }}
+{% set d = det.dictamen %}
+{% if d %}
+{% set rec = d.recomendacion %}
+{% set fallas = (det.verificacion or {}).get("fallas") or [] %}
+{% set verificador = _("Todas las citas existen y están vigentes") if (det.verificacion is none or det.verificacion.get("ok"))
+   else _("Con fallas: %(fallas)s", fallas=fallas | map(attribute="cita") | join(", ")) %}
+{{ definition_list([
+     (_("Dictamen"), ngettext("versión %(v)s · %(num)s hipótesis", "versión %(v)s · %(num)s hipótesis", d.hipotesis | length, v=det.version)),
+     (_("Verificador"), verificador),
+     (_("Recomendación"), _("Inspección") if rec.tipo == "inspeccion" else _("Asignar según la hipótesis %(h)s", h=rec.hipotesis)),
+   ]) }}
+{% endif %}
+<div class="p-bandeja__acciones">
+  {{ button(_("Revisar y decidir"), href="/casos/" ~ c.caso_id, ancho_completo=True) }}
+</div>

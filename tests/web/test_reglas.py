@@ -1,7 +1,8 @@
 """Reglas de la capa web que valen para todo el paquete (spec panel-web §5 y §8 "Reglas").
 
 Son chequeos estáticos sobre `eliseo/web/` que corren en cada iteración: VC-120, VC-124 (el
-registro de URLs vive en conftest.py), VC-125 (a) y (b), VC-126 a VC-135. VC-125 (c), que exige
+registro de URLs vive en conftest.py), VC-125 (a) y (b), VC-126 a VC-135, VC-137 (la parte de la bandeja)
+y VC-139 (toast por HX-Trigger y de un solo uso después de redirigir). VC-125 (c), que exige
 todos los componentes de §7.2, se activa en la iteración 11 (`COMPONENTES_SPEC`).
 """
 import re
@@ -450,3 +451,33 @@ def _tokens_del_css() -> dict[str, str]:
 
 def test_tokens_css_coincide_con_la_spec():
     assert _tokens_del_css() == _tokens_de_la_spec()
+
+
+# ------------------------------------------------------------------ VC-137 (BR-041), VC-139 (BR-043)
+
+def test_vc137_marcar_como_resuelta_es_destructive(cliente_admin, bandeja_demo):
+    """Parte de la iteración 3: "Marcar como resuelta sin responder". "Cerrar sesión" está en
+    test_configuracion.py; "Dar de baja" llega con edificios, vecinos y documentos."""
+    html = cliente_admin.get(f"/?sel={bandeja_demo['URGENCIA']}").text
+    botones = re.findall(r'<button class="([^"]*)"[^>]*><span class="c-button__texto">Marcar como resuelta sin responder<', html)
+    assert botones == ["c-button c-button--destructive"]
+
+
+def test_vc139_responder_dispara_el_toast_por_hx_trigger(cliente_admin, bandeja_demo, post_csrf):
+    import json
+
+    r = post_csrf(cliente_admin, f"/derivaciones/{bandeja_demo['SIN_FUENTE_ID']}/respuesta", {"texto": "Hola."},
+                  headers={"HX-Request": "true"})
+    assert r.status_code == 200
+    assert json.loads(r.headers["HX-Trigger"]) == {"toast": {"mensaje": "Respuesta encolada para el vecino."}}
+
+
+def test_vc139_toast_de_un_solo_uso_despues_de_redirigir(cliente_admin, bandeja_demo, post_csrf):
+    """Sin HTMX, responder redirige a la bandeja: el toast sale en la página siguiente y no en la
+    posterior. (Se vuelve a probar con "crear edificio" en la iteración 7.)"""
+    r = post_csrf(cliente_admin, f"/derivaciones/{bandeja_demo['HABLAR_ID']}/respuesta", {"texto": "Te llamamos."},
+                  follow_redirects=False)
+    assert r.status_code == 303 and "HX-Trigger" not in r.headers
+    toast = '<p class="c-toast__item">Respuesta encolada para el vecino.</p>'
+    assert toast in cliente_admin.get(r.headers["location"]).text
+    assert toast not in cliente_admin.get("/").text

@@ -1,12 +1,34 @@
-{#- Bandeja (/). Provisoria: la bandeja real llega en la iteración 3 del plan. -#}
+{#- Bandeja (/), FR-020 a FR-029. Contexto: `vista` (eliseo.web.bandeja.Vista), `edificio_nombre`,
+    `saludo`, `titular`, `texto_filtro`, `aviso_chat` (FR-025), `detalle` (ver rutas/inicio.py),
+    `tipos_derivacion`, `texto` y `error` (respuesta rechazada). Con HX-Request dibuja solo #bandeja. -#}
 {% extends "layouts/app.html" %}
 {% from "components/card.html" import card %}
-{% from "components/empty_state.html" import empty_state %}
+{% from "components/section_header.html" import section_header %}
 {% block titulo %}{{ _("Bandeja") }}{% endblock %}
 {% block contenido %}
-<div class="p-bandeja">
-  {% call card() %}
-  {{ empty_state(_("En construcción"), texto=_("La bandeja nueva todavía no está lista. Mientras tanto, usá el panel de siempre."), icono="construccion") }}
-  {% endcall %}
+<div class="p-bandeja" id="bandeja">
+  {% include "partials/bandeja_resumen.html" %}
+  <div class="p-bandeja__columnas">
+    <div class="p-bandeja__lista" id="bandeja-lista">
+      {% call card(variante="flush", etiqueta=_("Bandeja"), llena=True) %}
+      <div class="p-bandeja__lista-cabecera">
+        {{ section_header(_("Bandeja"), bajada=texto_filtro, nivel=2, tamano="panel",
+                          accion={"texto": _("Ver todo"), "href": "/", "variante": "secondary"} if vista.grupo else None) }}
+      </div>
+      <div class="p-bandeja__filas" id="bandeja-filas">
+        {% include "partials/bandeja_filas.html" %}
+      </div>
+      {% endcall %}
+    </div>
+    <div class="p-bandeja__corte" id="bandeja-corte">
+      {#- El corte del edificio llega en la iteración 4 (FR-030 a FR-038). -#}
+      {% call card(variante="flush", etiqueta=edificio_nombre, llena=True) %}
+      <div class="p-bandeja__corte-cuerpo">
+        {{ section_header(edificio_nombre, nivel=2, tamano="panel") }}
+      </div>
+      {% endcall %}
+    </div>
+    {% include "partials/bandeja_detalle.html" %}
+  </div>
 </div>
 {% endblock %}

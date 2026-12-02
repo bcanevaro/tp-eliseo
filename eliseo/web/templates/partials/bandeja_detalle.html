@@ -1,0 +1,10 @@
+{#- #bandeja-detalle: el panel de detalle según `detalle.tipo` (FR-040 a FR-044, FR-029). Con `oob`
+    se manda fuera de banda. -#}
+{% from "components/card.html" import card %}
+<div class="p-bandeja__detalle" id="bandeja-detalle"{% if oob | default(false) %} hx-swap-oob="true"{% endif %}>
+  {% call card(variante="flush", etiqueta=_("Detalle"), llena=True) %}
+  <div class="p-bandeja__detalle-cuerpo">
+    {% include "partials/detalle_" ~ detalle.tipo ~ ".html" %}
+  </div>
+  {% endcall %}
+</div>

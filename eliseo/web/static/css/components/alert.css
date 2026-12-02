@@ -19,6 +19,17 @@
   font-weight: var(--weight-semibold);
 }
 
+.c-alert__accion {
+  align-self: flex-start;
+  color: inherit;
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+}
+
+.c-alert__accion:hover {
+  color: inherit;
+}
+
 .c-alert--info {
   background: var(--color-consulta-bg);
   color: var(--color-consulta-fg);

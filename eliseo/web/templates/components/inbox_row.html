@@ -1,0 +1,20 @@
+{#- inbox_row(titulo, texto, hace, etiqueta, estado, avatar, href, selected=False, cita=False, attrs={}):
+    una fila de la bandeja (FR-021, FR-027). Es un enlace a `href` (la URL de la selección);
+    `attrs` suma los hx-* que piden solo el detalle. `estado`: variante de badge y avatar del grupo.
+    `avatar`: texto corto del círculo (la unidad). `cita`: el texto es lo que escribió el vecino
+    (se muestra entre comillas). `selected`: `aria-current="true"` y avatar violeta. -#}
+{% from "components/avatar.html" import avatar as avatar_ %}
+{% from "components/badge.html" import badge %}
+{% macro inbox_row(titulo, texto, hace, etiqueta, estado, avatar, href, selected=False, cita=False, attrs={}) -%}
+<a class="c-inbox-row{% if selected %} c-inbox-row--selected{% endif %}" href="{{ href }}"{% if selected %} aria-current="true"{% endif %}{{ attrs | xmlattr }}>
+  {{ avatar_(avatar, estado=estado, selected=selected) }}
+  <span class="c-inbox-row__cuerpo">
+    <span class="c-inbox-row__linea">
+      <span class="c-inbox-row__titulo">{{ titulo }}</span>
+      {% if hace %}<span class="c-inbox-row__hace">{{ hace }}</span>{% endif %}
+    </span>
+    <span class="c-inbox-row__texto{% if cita %} c-inbox-row__texto--cita{% endif %}">{{ texto }}</span>
+    {{ badge(etiqueta, variante=estado) }}
+  </span>
+</a>
+{%- endmacro %}

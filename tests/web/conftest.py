@@ -221,3 +221,86 @@ def _datos_sesion():
 def _registro_urls():
     """(lista de URLs pedidas, función que devuelve las que tienen datos personales)."""
     return URLS_PEDIDAS, urls_con_datos_personales
+
+
+# ------------------------------------------------------------------ bandeja (iteración 3)
+
+TEXTO_URGENCIA = "Hay mucho olor a gas en el palier del segundo."
+TEXTO_SIN_FUENTE = "¿Puedo poner un split en el balcón?"
+TEXTO_HABLAR = "Quiero hablar con alguien por la deuda de expensas."
+TEXTO_PENDIENTE = "Humedad en el techo del baño, gotea."
+TEXTO_INCOMPLETO = "Ruido fuerte en el ascensor."
+
+
+@pytest.fixture
+def bandeja_demo(db_path):
+    """Un elemento de cada grupo en Rivadavia 4520 (R4520), escrito con `escritura` como lo dejarían
+    el bot y el grafo: urgencia en 2°A, caso por aprobar en 4°B (dictamen versión 1, 2 hipótesis,
+    verificador ok, recomendación inspección), consulta sin fuente en 6°A, pedido de hablar en 3°A y
+    reclamo incompleto en 1°B (ambiente "ascensor", sin desde ni gotea, 0 fotos). Devuelve un dict
+    con las claves de `sel` (URGENCIA, PENDIENTE, SIN_FUENTE, HABLAR, INCOMPLETO), los ids
+    (`*_ID`) y los vecinos de cada unidad (`VECINOS`: unidad_id → {nombre, telefono, unidad})."""
+    from eliseo.panel import servicio
+    from eliseo.plataforma import escritura
+    from eliseo.plataforma.db import get_conn
+    from eliseo.schemas import Caso, Dictamen, EstadoCaso, ReclamoBorrador
+    from tests.cuentas_demo import sesion_demo
+
+    conn = get_conn()
+    vecinos = {v["unidad_id"]: v for v in servicio.vecinos(sesion_demo(), "R4520", conn=conn)}
+
+    def derivacion(tipo, texto, unidad):
+        return escritura.crear_derivacion(conn, tipo, texto, consorcio_id="R4520", unidad_id=f"R4520-{unidad}",
+                                          telefono=vecinos[f"R4520-{unidad}"]["telefono"])
+
+    urgencia = derivacion("urgencia", TEXTO_URGENCIA, "2A")
+    sin_fuente = derivacion("sin_fuente", TEXTO_SIN_FUENTE, "6A")
+    hablar = derivacion("hablar_con_admin", TEXTO_HABLAR, "3A")
+    pendiente = escritura.registrar_caso(conn, Caso(
+        consorcio_id="R4520", unidad_id="R4520-4B", estado=EstadoCaso.PENDIENTE_APROBACION,
+        reclamo=ReclamoBorrador(descripcion=TEXTO_PENDIENTE, ambiente="baño", gotea=True))).caso_id
+    escritura.guardar_dictamen(conn, pendiente, Dictamen.model_validate({
+        "hechos": ["Hay humedad en el techo del baño del 4°B."],
+        "hipotesis": [
+            {"id": "A", "responsable": "unidad", "descripcion": "Pérdida en el baño del 5°B.", "citas": ["REG-15"],
+             "confirmaria": "Una inspección del 5°B."},
+            {"id": "B", "responsable": "consorcio", "descripcion": "Filtración de la columna.", "citas": ["REG-15"],
+             "confirmaria": "Una inspección de la columna."},
+        ],
+        "recomendacion": {"tipo": "inspeccion", "accion": "Mandar un plomero a revisar el 5°B."},
+        "mensaje_vecino": "Vamos a mandar un plomero.",
+    }), verificacion={"ok": True, "fallas": []})
+    incompleto = escritura.registrar_caso(conn, Caso(
+        consorcio_id="R4520", unidad_id="R4520-1B",
+        reclamo=ReclamoBorrador(descripcion=TEXTO_INCOMPLETO, ambiente="ascensor"))).caso_id
+    return {"URGENCIA": f"derivacion-{urgencia}", "SIN_FUENTE": f"derivacion-{sin_fuente}",
+            "HABLAR": f"derivacion-{hablar}", "PENDIENTE": f"caso-{pendiente}", "INCOMPLETO": f"caso-{incompleto}",
+            "URGENCIA_ID": urgencia, "SIN_FUENTE_ID": sin_fuente, "HABLAR_ID": hablar,
+            "PENDIENTE_ID": pendiente, "INCOMPLETO_ID": incompleto, "VECINOS": vecinos}
+
+
+HX = {"HX-Request": "true"}
+
+
+def filas(html: str) -> list[str]:
+    """Las claves de `sel` de las filas de la bandeja, en orden."""
+    return re.findall(r'<a class="c-inbox-row[^"]*" href="/\?(?:grupo=[a-z_]+&amp;)?sel=([a-z]+-\d+)"', html)
+
+
+def fila_elegida(html: str) -> str | None:
+    """La clave de la fila marcada como elegida (aria-current), o None."""
+    m = re.search(r'<a class="c-inbox-row c-inbox-row--selected" href="/\?(?:grupo=[a-z_]+&amp;)?sel=([a-z]+-\d+)"'
+                  r' aria-current="true"', html)
+    return m.group(1) if m else None
+
+
+def detalle(html: str) -> str:
+    """El HTML del panel de detalle (#bandeja-detalle)."""
+    inicio = html.index('id="bandeja-detalle"')
+    return html[inicio:html.index("</section>", inicio)]
+
+
+@pytest.fixture(name="bandeja_html")
+def _bandeja_html():
+    """(filas, fila_elegida, detalle): helpers para leer la bandeja del HTML."""
+    return filas, fila_elegida, detalle

@@ -1,0 +1,6 @@
+{#- badge(texto, variante="neutral", tamano="sm"): etiqueta de estado en forma de píldora.
+    Variantes: urgente, pendiente, consulta, persona, incompleto, ok, danger, neutral (§7.2).
+    `tamano`: sm (filas de la bandeja) o md (detalle). Texto ya traducido. -#}
+{% macro badge(texto, variante="neutral", tamano="sm") -%}
+<span class="c-badge c-badge--{{ variante }} c-badge--{{ tamano }}">{{ texto }}</span>
+{%- endmacro %}

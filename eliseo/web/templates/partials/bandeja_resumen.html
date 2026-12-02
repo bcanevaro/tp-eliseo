@@ -1,0 +1,12 @@
+{#- #bandeja-resumen: franja de resumen con los contadores (FR-022, FR-023) y el aviso de FR-025.
+    Con `oob` se manda fuera de banda (respuestas de /bandeja/lista y de los POST). -#}
+{% from "components/summary_band.html" import summary_band %}
+{% from "components/alert.html" import alert %}
+<div class="p-bandeja__resumen" id="bandeja-resumen"{% if oob | default(false) %} hx-swap-oob="true"{% endif %}>
+  {{ summary_band(saludo, titular, edificio_nombre, vista.filtros, _("Filtrar la bandeja"),
+                  attrs_filtro={"hx-target": "#bandeja", "hx-swap": "outerHTML", "hx-push-url": "true"}) }}
+  {% if aviso_chat %}
+  {{ alert(_("Hay urgencias y tu administración no tiene un chat de avisos vinculado: vinculalo para recibirlas por Telegram."),
+           tipo="warning", accion={"texto": _("Vincular en Configuración"), "href": "/configuracion"}) }}
+  {% endif %}
+</div>

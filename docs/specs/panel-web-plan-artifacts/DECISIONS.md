@@ -116,3 +116,23 @@
   `hx-swap="outerHTML"`) o con la página entera sin HTMX. El código nunca va a la cookie ni a la URL.
 - **Rejected:** POST → 303 → GET con el código en la sesión.
 - **Consequences:** recargar después de un POST sin HTMX reenvía el formulario (genera otro código).
+
+## D-012: Bandeja con fragmentos que conservan el desplazamiento  (Iteration 3)
+- **Context:** FR-026/027: refrescar cada 30 s y elegir un elemento sin perder filtro, selección ni scroll.
+- **Decision:** `sel=<tipo>-<id>`. El disparador de 30 s es un `div` dentro de `#bandeja-filas` con
+  `hx-get=/bandeja/lista?grupo&sel` que reemplaza el innerHTML (se recrea con la URL nueva). Elegir una fila
+  pide `/bandeja/detalle` (outerHTML de `#bandeja-detalle`) y manda las filas fuera de banda como innerHTML.
+  Los POST responden filas + resumen y detalle fuera de banda. `sel` inválida → sin selección (FR-028).
+- **Rejected:** reemplazar `#bandeja` entero al elegir (pierde el scroll); leer `HX-Current-URL` (VC-024
+  pide que el pedido lleve grupo y sel).
+- **Consequences:** el detalle no se refresca solo cada 30 s (FR-026 pide solo lista y contadores).
+
+## D-013: Componentes y tokens nuevos de la bandeja  (Iteration 3)
+- **Context:** BR-013/014 y D-007 (valores del canvas como tokens).
+- **Decision:** componente extra `detail_header` (cabecera del detalle); `card` gana `llena`/`id`,
+  `section_header` gana `tamano="panel"`, `alert` gana `accion`. Tokens `--color-on-brand-muted #e6dcfd`,
+  `--color-on-brand-ghost rgb(255 255 255 / 0.12)`, `--color-brand-soft-border #ddd2fb`,
+  `--color-surface-hover #f7f5fd`, `--space-0-25 1px` en tokens.css y §7.3 (spec v0.6). Contraste
+  `#e6dcfd` sobre `#6d35e8` ≈ 4,8:1.
+- **Rejected:** valores sueltos; estilos en `pages/bandeja.css`.
+- **Consequences:** `--color-brand-soft-border` solo en componentes de BR-022 (lo usa `inbox_row`).

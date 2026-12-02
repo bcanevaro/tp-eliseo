@@ -1,0 +1,13 @@
+{#- Contenido de #bandeja-filas: una fila por elemento visible (FR-021), "Nada pendiente" si el filtro
+    no tiene elementos (FR-024) y el disparador del refresco de 30 s con la pestaña visible, que
+    conserva `grupo` y `sel` (FR-026). Elegir una fila pide solo el detalle (FR-027). -#}
+{% from "components/inbox_row.html" import inbox_row %}
+{% from "components/empty_state.html" import empty_state %}
+<div class="p-bandeja__refresco" hx-get="{{ vista.url_lista }}" hx-trigger="every 30s [document.visibilityState === 'visible']"
+     hx-target="#bandeja-filas" hx-swap="innerHTML" aria-hidden="true"></div>
+{% for f in vista.filas %}
+{{ inbox_row(f.titulo, f.texto, f.creado | hace, f.etiqueta, f.estado, f.avatar, f.href, selected=f.selected, cita=f.cita,
+             attrs={"hx-get": f.url_detalle, "hx-target": "#bandeja-detalle", "hx-swap": "outerHTML", "hx-push-url": f.href}) }}
+{% else %}
+{{ empty_state(_("Nada pendiente"), icono="ok") }}
+{% endfor %}

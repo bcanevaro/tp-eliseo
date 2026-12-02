@@ -1,0 +1,8 @@
+{#- avatar(texto, estado="neutral", selected=False, tamano="md", etiqueta=None): círculo con un texto
+    corto (la unidad, unas iniciales). `estado`: las variantes de badge (urgente, pendiente, consulta,
+    persona, incompleto, ok, danger, neutral). `selected`: el elemento elegido (violeta, BR-022).
+    `tamano`: md (40 px, filas) o lg (48 px, detalle). Sin `etiqueta` es decorativo (aria-hidden). -#}
+{% macro avatar(texto, estado="neutral", selected=False, tamano="md", etiqueta=None) -%}
+<span class="c-avatar c-avatar--{{ estado }} c-avatar--{{ tamano }}{% if selected %} c-avatar--selected{% endif %}"
+  {%- if etiqueta %} role="img" aria-label="{{ etiqueta }}"{% else %} aria-hidden="true"{% endif %}>{{ texto }}</span>
+{%- endmacro %}

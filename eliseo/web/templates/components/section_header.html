@@ -1,7 +1,7 @@
 {#- section_header(titulo, bajada=None, nivel=1, tamano="page", accion=None): título de una página o
     sección con su bajada y, opcionalmente, una acción a la derecha.
-    `tamano`: page (título de página), display (título grande, como el de Ingresar) o card (título
-    dentro de una tarjeta). `accion`: dict con `texto`, `href` y, opcional, `variante` (de button;
+    `tamano`: page (título de página), display (título grande, como el de Ingresar), card (título
+    dentro de una tarjeta) o panel (título de una columna de la bandeja, con la bajada al lado). `accion`: dict con `texto`, `href` y, opcional, `variante` (de button;
     por defecto primary). Textos ya traducidos. -#}
 {% from "components/button.html" import button %}
 {% macro section_header(titulo, bajada=None, nivel=1, tamano="page", accion=None) -%}

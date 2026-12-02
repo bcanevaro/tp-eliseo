@@ -42,6 +42,7 @@ class Item:
     titulo: str
     detalle: str
     creado: str
+    unidad_id: str | None = None  # la unidad del caso o de la derivación (spec panel-web §7.4)
 
 
 @dataclass
@@ -144,7 +145,8 @@ def bandeja(sesion: Sesion, consorcio_id: str, conn=None) -> dict[str, list[Item
             d["tipo"], "hablar" if d["tipo"] in _TIPOS_HABLAR else None)
         if grupo:
             v = _vecino(conn, d["unidad_id"], d["telefono"])
-            grupos[grupo].append(Item("derivacion", d["id"], f"{v['unidad']} · {v['nombre']}", d["texto"], d["creado"]))
+            grupos[grupo].append(Item("derivacion", d["id"], f"{v['unidad']} · {v['nombre']}", d["texto"], d["creado"],
+                                      d["unidad_id"]))
 
     casos = conn.execute(
         "SELECT * FROM casos WHERE consorcio_id = ? AND estado IN (?, ?) ORDER BY actualizado DESC",
@@ -154,7 +156,7 @@ def bandeja(sesion: Sesion, consorcio_id: str, conn=None) -> dict[str, list[Item
         v = _vecino(conn, caso.unidad_id)
         grupo = "pendientes" if caso.estado is EstadoCaso.PENDIENTE_APROBACION else "incompletos"
         grupos[grupo].append(Item("caso", caso.caso_id, f"Caso #{caso.caso_id} · {v['unidad']} · {v['nombre']}",
-                                  caso.reclamo.descripcion, c["actualizado"]))
+                                  caso.reclamo.descripcion, c["actualizado"], caso.unidad_id))
     return grupos
 
 

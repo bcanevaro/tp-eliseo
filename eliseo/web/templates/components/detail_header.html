@@ -1,0 +1,20 @@
+{#- detail_header(avatar, estado, titulo, subtitulo, etiqueta, texto=None, cita=False): cabecera del
+    panel de detalle de la bandeja (FR-040, FR-043, FR-044): el círculo con la unidad, el título
+    (vecino o caso), el subtítulo (edificio y unidad), el badge del tipo y el texto del elemento.
+    `estado`: variante de badge y avatar. `cita`: el texto es lo que escribió el vecino (entre
+    comillas). Textos ya traducidos (los datos, tal cual). -#}
+{% from "components/avatar.html" import avatar as avatar_ %}
+{% from "components/badge.html" import badge %}
+{% macro detail_header(avatar, estado, titulo, subtitulo, etiqueta, texto=None, cita=False) -%}
+<div class="c-detail-header">
+  <div class="c-detail-header__fila">
+    {{ avatar_(avatar, estado=estado, tamano="lg") }}
+    <div class="c-detail-header__nombres">
+      <h2 class="c-detail-header__titulo">{{ titulo }}</h2>
+      <p class="c-detail-header__subtitulo">{{ subtitulo }}</p>
+    </div>
+  </div>
+  {{ badge(etiqueta, variante=estado, tamano="md") }}
+  {% if texto %}<p class="c-detail-header__texto{% if cita %} c-detail-header__texto--cita{% endif %}">{{ texto }}</p>{% endif %}
+</div>
+{%- endmacro %}

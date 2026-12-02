@@ -1,0 +1,10 @@
+{#- filter_tile(etiqueta, cantidad, href, activo=False, attrs={}): contador de un grupo de la bandeja
+    sobre la franja de resumen (FR-022, FR-023). Es un enlace: `href` filtra por el grupo o, si ya
+    está activo, vuelve a todos. Activo: fondo blanco y `aria-current="true"`. `attrs`: atributos
+    extra (hx-*). Texto ya traducido. -#}
+{% macro filter_tile(etiqueta, cantidad, href, activo=False, attrs={}) -%}
+<a class="c-filter-tile{% if activo %} c-filter-tile--active{% endif %}" href="{{ href }}"{% if activo %} aria-current="true"{% endif %}{{ attrs | xmlattr }}>
+  <span class="c-filter-tile__cantidad">{{ cantidad }}</span>
+  <span class="c-filter-tile__etiqueta">{{ etiqueta }}</span>
+</a>
+{%- endmacro %}

@@ -12,3 +12,4 @@ data/archivos/
 eliseo/web/static/css/components.css
 eliseo/web/locales/*/LC_MESSAGES/*.mo
 eliseo/web/locales/messages.pot
+tmp/

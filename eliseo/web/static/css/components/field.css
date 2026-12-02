@@ -37,6 +37,7 @@
 
 .c-field--textarea .c-field__control {
   padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-inner);
   line-height: 1.5;
   resize: vertical;
 }

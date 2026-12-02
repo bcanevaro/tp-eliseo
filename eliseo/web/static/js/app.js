@@ -60,6 +60,19 @@
     }
   });
 
+  /* FR-041: el botón de envío del formulario ([data-envio]) queda deshabilitado mientras el campo
+     marcado con data-habilita-envio está vacío. El servidor lo dibuja ya deshabilitado. */
+  document.addEventListener("input", function (evento) {
+    var campo = evento.target;
+    if (!campo.hasAttribute || !campo.hasAttribute("data-habilita-envio") || !campo.form) {
+      return;
+    }
+    var boton = campo.form.querySelector("[data-envio]");
+    if (boton) {
+      boton.disabled = !campo.value.trim();
+    }
+  });
+
   /* building_picker (FR-006): el botón abre y cierra la lista; Escape y un clic fuera la cierran.
      Elegir una opción envía el formulario (POST /edificio-activo) sin JS propio. */
   function selectores() {

@@ -1,0 +1,30 @@
+{#- FR-040 a FR-042: una derivación (urgencia, sin fuente, hablar con la administración, no entendido)
+    con el formulario de respuesta. Contexto: `detalle.derivacion` (servicio.derivacion), `detalle.estado`,
+    `edificio_nombre`, `tipos_derivacion`, `vista.grupo`, `texto` y `error` (respuesta rechazada). -#}
+{% from "components/detail_header.html" import detail_header %}
+{% from "components/definition_list.html" import definition_list %}
+{% from "components/field.html" import field %}
+{% from "components/button.html" import button %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% set d = detalle.derivacion %}
+{% set v = d.vecino %}
+{{ detail_header(v.unidad, detalle.estado, v.nombre, _("%(edificio)s · %(unidad)s", edificio=edificio_nombre, unidad=v.unidad),
+                 tipos_derivacion.get(d.tipo, d.tipo), texto=d.texto, cita=True) }}
+{% set datos = [(_("Recibido"), d.creado | fecha_hora), (_("Teléfono"), v.telefono)] %}
+{% if d.tipo == "sin_fuente" %}
+{% set datos = datos + [(_("Qué pasó"), _("El bot no encontró una fuente que responda esto y no contestó."))] %}
+{% endif %}
+{{ definition_list(datos) }}
+{% set accion = "/derivaciones/" ~ d.id %}
+<form class="p-bandeja__acciones" method="post" action="{{ accion }}/respuesta"
+      hx-post="{{ accion }}/respuesta" hx-target="#bandeja-filas" hx-swap="innerHTML">
+  {{ hidden_field("csrf_token", csrf) }}
+  {{ hidden_field("grupo", vista.grupo or "") }}
+  {{ field("texto", _("Respuesta al vecino (sale por Telegram como respuesta de la administración)"), tipo="textarea",
+           valor=texto, error=error, attrs={"data-habilita-envio": "true"}) }}
+  <div class="p-bandeja__botones">
+    {{ button(_("Enviar respuesta"), tipo="submit", deshabilitado=not texto.strip(), attrs={"data-envio": "true"}) }}
+    {{ button(_("Marcar como resuelta sin responder"), variante="destructive", tipo="submit",
+              attrs={"formaction": accion ~ "/descartar", "hx-post": accion ~ "/descartar"}) }}
+  </div>
+</form>

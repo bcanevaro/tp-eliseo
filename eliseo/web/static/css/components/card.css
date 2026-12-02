@@ -13,6 +13,12 @@
   overflow: hidden;
 }
 
+.c-card--fill {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 .c-card--xl {
   border-radius: var(--radius-xl);
 }

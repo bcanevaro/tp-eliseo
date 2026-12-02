@@ -1,0 +1,6 @@
+{#- Respuesta de GET /bandeja/detalle: el detalle (#bandeja-detalle) y, fuera de banda, las filas con la
+    selección nueva (solo el contenido de #bandeja-filas, así no se pierde el desplazamiento). -#}
+{% include "partials/bandeja_detalle.html" %}
+<div id="bandeja-filas" hx-swap-oob="innerHTML">
+{% include "partials/bandeja_filas.html" %}
+</div>

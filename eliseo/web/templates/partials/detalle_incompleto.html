@@ -1,0 +1,21 @@
+{#- FR-044: un reclamo incompleto, sin acciones. Contexto: `detalle.caso` (servicio.DetalleCaso),
+    `detalle.estado`, `edificio_nombre`. -#}
+{% from "components/detail_header.html" import detail_header %}
+{% from "components/definition_list.html" import definition_list %}
+{% from "components/button.html" import button %}
+{% set det = detalle.caso %}
+{% set c = det.caso %}
+{% set r = c.reclamo %}
+{{ detail_header(det.vecino.unidad, detalle.estado, _("Caso #%(n)s · %(vecino)s", n=c.caso_id, vecino=det.vecino.nombre),
+                 _("%(edificio)s · %(unidad)s", edificio=edificio_nombre, unidad=det.vecino.unidad),
+                 _("Reclamo incompleto"), texto=r.descripcion) }}
+{{ definition_list([
+     (_("Ambiente"), r.ambiente),
+     (_("Desde"), r.desde_cuando),
+     (_("Gotea"), _("Sí") if r.gotea is true else (_("No") if r.gotea is false else none)),
+     (_("Fotos"), r.fotos | length),
+     (_("Dictamen"), _("Todavía no hay dictamen para este caso")),
+   ]) }}
+<div class="p-bandeja__acciones">
+  {{ button(_("Ver el caso"), variante="secondary", href="/casos/" ~ c.caso_id, ancho_completo=True) }}
+</div>

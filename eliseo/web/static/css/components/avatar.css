@@ -1,0 +1,67 @@
+.c-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.c-avatar--md {
+  width: 40px;
+  height: 40px;
+  font-size: var(--text-sm);
+}
+
+.c-avatar--lg {
+  width: 48px;
+  height: 48px;
+  font-size: var(--text-base);
+}
+
+.c-avatar--urgente {
+  background: var(--color-urgente-bg);
+  color: var(--color-urgente-fg);
+}
+
+.c-avatar--pendiente {
+  background: var(--color-pendiente-bg);
+  color: var(--color-pendiente-fg);
+}
+
+.c-avatar--consulta {
+  background: var(--color-consulta-bg);
+  color: var(--color-consulta-fg);
+}
+
+.c-avatar--persona {
+  background: var(--color-persona-bg);
+  color: var(--color-persona-fg);
+}
+
+.c-avatar--incompleto {
+  background: var(--color-incompleto-bg);
+  color: var(--color-incompleto-fg);
+}
+
+.c-avatar--ok {
+  background: var(--color-ok-bg);
+  color: var(--color-ok-fg);
+}
+
+.c-avatar--danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-fg);
+}
+
+.c-avatar--neutral {
+  background: var(--color-neutral-bg);
+  color: var(--color-neutral-fg);
+}
+
+.c-avatar--selected {
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+}

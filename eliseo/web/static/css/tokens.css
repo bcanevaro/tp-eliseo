@@ -9,11 +9,15 @@
   --color-brand-hover: #4417ad; /* hover de enlaces */
   --color-brand-soft-hover: #ece6fd; /* hover de botones suaves */
   --color-on-brand: #ffffff;
+  --color-on-brand-muted: #e6dcfd; /* saludo de la franja de resumen */
+  --color-on-brand-ghost: rgb(255 255 255 / 0.12); /* filtro sin elegir sobre la franja */
+  --color-brand-soft-border: #ddd2fb; /* borde de la fila elegida de la bandeja */
 
   /* Superficies */
   --color-bg: #f5f4fa;
   --color-surface: #ffffff;
   --color-surface-alt: #faf9fd;
+  --color-surface-hover: #f7f5fd; /* fila de la bandeja bajo el puntero */
   --color-border: #ecebf3;
   --color-border-strong: #ddd6f3;
   --color-elevation-mini: #e6e3ee; /* pisos de la miniatura del edificio */
@@ -51,6 +55,7 @@
   --color-inverse-fg: #ffffff;
 
   /* Espaciado */
+  --space-0-25: 1px; /* badge chico */
   --space-half: 2px;
   --space-0-75: 3px; /* miniatura del edificio */
   --space-1: 4px;

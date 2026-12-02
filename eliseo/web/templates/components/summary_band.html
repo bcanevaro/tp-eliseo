@@ -1,0 +1,21 @@
+{#- summary_band(saludo, titular, bajada, filtros, etiqueta_filtros, attrs_filtro={}): la franja
+    violeta de la bandeja (FR-020, FR-022) con el saludo, el titular, una bajada y un filter_tile por
+    grupo. `filtros`: lista de dicts con `etiqueta`, `cantidad`, `href` y `activo`. `attrs_filtro`:
+    atributos extra para cada filtro (hx-*; `hx-get` toma el `href` del filtro). Textos ya traducidos. -#}
+{% from "components/filter_tile.html" import filter_tile %}
+{% macro summary_band(saludo, titular, bajada, filtros, etiqueta_filtros, attrs_filtro={}) -%}
+<section class="c-summary-band" aria-label="{{ titular }}">
+  <div class="c-summary-band__textos">
+    <p class="c-summary-band__saludo">{{ saludo }}</p>
+    <h1 class="c-summary-band__titular">{{ titular }}</h1>
+    {% if bajada %}<p class="c-summary-band__bajada">{{ bajada }}</p>{% endif %}
+  </div>
+  <div class="c-summary-band__filtros" role="group" aria-label="{{ etiqueta_filtros }}">
+    {% for f in filtros %}
+    {% set extra = dict(attrs_filtro) %}
+    {% if attrs_filtro %}{% set _sin_uso = extra.update({"hx-get": f.href}) %}{% endif %}
+    {{ filter_tile(f.etiqueta, f.cantidad, f.href, activo=f.activo, attrs=extra) }}
+    {% endfor %}
+  </div>
+</section>
+{%- endmacro %}

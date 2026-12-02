@@ -38,6 +38,22 @@
   letter-spacing: -0.01em;
 }
 
+.c-section-header--panel .c-section-header__textos {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2-5);
+}
+
+.c-section-header--panel .c-section-header__titulo {
+  font-size: var(--text-lg);
+  letter-spacing: 0;
+}
+
+.c-section-header--panel .c-section-header__bajada {
+  font-size: var(--text-sm);
+}
+
 .c-section-header--card .c-section-header__titulo {
   font-size: var(--text-lead);
   letter-spacing: 0;
