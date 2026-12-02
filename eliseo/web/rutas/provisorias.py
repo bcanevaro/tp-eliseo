@@ -1,6 +1,6 @@
-"""Páginas que dependen del edificio y todavía no existen: /vecinos (iteración 8) y /documentos
-(iteración 9). Existen ya para que FR-009 ("Bienvenida" sin edificios) valga en todas; cada
-iteración reemplaza su ruta por la real y la saca de acá."""
+"""Páginas que dependen del edificio y todavía no existen: /documentos (iteración 9). Existe ya
+para que FR-009 ("Bienvenida" sin edificios) valga en todas; la iteración 9 la reemplaza por la real
+y borra este archivo."""
 from fastapi import APIRouter, Depends, Request
 
 from eliseo.cuentas import Sesion
@@ -13,11 +13,6 @@ router = APIRouter()
 
 def _en_construccion(request: Request, seccion: str, titulo: str):
     return render(request, "pages/en_construccion.html", {"seccion": seccion, "titulo": titulo})
-
-
-@router.get("/vecinos")
-def vecinos(request: Request, sesion: Sesion = Depends(sesion_actual), consorcio_id: str = Depends(requiere_edificio)):
-    return _en_construccion(request, "vecinos", _("Vecinos"))
 
 
 @router.get("/documentos")

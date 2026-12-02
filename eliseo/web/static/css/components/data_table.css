@@ -87,3 +87,7 @@
 .c-data-table--editable .c-data-table__fila:hover .c-data-table__td {
   background: transparent;
 }
+
+.c-data-table__accion-form {
+  display: inline-flex;
+}

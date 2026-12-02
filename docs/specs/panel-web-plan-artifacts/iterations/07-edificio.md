@@ -1,6 +1,6 @@
 # Iteración 7 — Historial de casos, ficha y alta de edificio
 
-- **SHA:** (pending — user commits). Rama `feat/panel-web`.
+- **SHA:** `af3f187`. Rama `feat/panel-web`.
 - **Decisiones:** Ninguna (no hicieron falta tokens nuevos ni cambios de arquitectura).
 
 ## Criterios

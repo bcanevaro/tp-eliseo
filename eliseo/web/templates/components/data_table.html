@@ -6,7 +6,7 @@
       - texto (por defecto): `{valor, fuerte?, apagado?, mono?, alineacion?}`
       - enlace: `{tipo: "enlace", texto, href, fuerte?, alineacion?}`
       - badge: `{tipo: "badge", texto, variante?}`
-      - icono: `{tipo: "icono", icono, etiqueta, href?, tipo_boton?, attrs?, alineacion?}`
+      - icono: `{tipo: "icono", icono, etiqueta, href?, tipo_boton?, activo?, accion?, ocultos?, form_attrs?, attrs?, alineacion?}`
       - campo: `{tipo: "campo", nombre, etiqueta, valor?, tipo_campo?, id?, tamano?, attrs?}`
       - boton: `{tipo: "boton", texto, variante?, href?, tipo_boton?, attrs?, alineacion?}`
     `variante`: "estandar" o "editable".
@@ -28,7 +28,16 @@
   {% if tipo == "badge" %}
   {{ badge(celda.texto, variante=celda.get("variante", "neutral")) }}
   {% elif tipo == "icono" %}
-  {{ icon_button(celda.icono, celda.etiqueta, href=celda.get("href"), tipo=celda.get("tipo_boton", "button"), attrs=celda.get("attrs", {})) }}
+  {% if celda.get("accion") %}
+  <form class="c-data-table__accion-form" method="post" action="{{ celda.accion }}"{{ celda.get("form_attrs", {}) | xmlattr }}>
+    {% for nombre, valor in celda.get("ocultos", []) %}
+    {{ hidden_field(nombre, valor) }}
+    {% endfor %}
+    {{ icon_button(celda.icono, celda.etiqueta, tipo="submit", activo=celda.get("activo", False), attrs=celda.get("attrs", {})) }}
+  </form>
+  {% else %}
+  {{ icon_button(celda.icono, celda.etiqueta, href=celda.get("href"), tipo=celda.get("tipo_boton", "button"), activo=celda.get("activo", False), attrs=celda.get("attrs", {})) }}
+  {% endif %}
   {% elif tipo == "enlace" %}
   <a class="c-data-table__enlace" href="{{ celda.href }}">{{ celda.texto }}</a>
   {% elif tipo == "campo" %}

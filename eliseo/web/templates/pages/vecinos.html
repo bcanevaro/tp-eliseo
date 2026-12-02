@@ -1,0 +1,14 @@
+{#- Padrón de vecinos del edificio activo (GET /vecinos, FR-085 a FR-088). -#}
+{% extends "layouts/app.html" %}
+{% from "components/section_header.html" import section_header %}
+{% block titulo %}{{ _("Vecinos") }}{% endblock %}
+{% block contenido %}
+<div class="p-vecinos">
+  {{ section_header(
+    _("Vecinos de %(edificio)s", edificio=edificio_nombre),
+    bajada=_("Solo quien está en el padrón puede usar el bot. El bot reconoce a cada vecino por su celular."),
+  ) }}
+
+  {% include "partials/vecinos_contenido.html" %}
+</div>
+{% endblock %}

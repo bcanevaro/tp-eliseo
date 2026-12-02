@@ -180,8 +180,10 @@ def test_vc011_abrir_la_ficha_activa_su_edificio(edificios_extra, cliente_admin,
     assert actual(r.text) == "Consorcio Corrientes 1200"
     assert "Consorcio Corrientes 1200" in r.text.split('<main id="contenido"', 1)[1]
     assert edificio_en_sesion(cliente_admin) == edificios_extra["CORRIENTES"]
-    # La página siguiente sigue con ese edificio.
-    assert actual(cliente_admin.get("/vecinos").text) == "Consorcio Corrientes 1200"
+    # La página siguiente sigue con ese edificio y lista sus vecinos.
+    html_vecinos = cliente_admin.get("/vecinos").text
+    assert actual(html_vecinos) == "Consorcio Corrientes 1200"
+    assert "Bruno Cáceres" in html_vecinos and "Carla Díaz" in html_vecinos
 
 
 @pytest.fixture

@@ -1,0 +1,53 @@
+/* Padrón de vecinos (/vecinos). Solo disposición (BR-014). */
+.p-vecinos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.p-vecinos__columnas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.p-vecinos__principal {
+  flex: 2 1 560px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.p-vecinos__tabla-cabecera {
+  padding: var(--space-4) var(--space-5);
+}
+
+.p-vecinos__lateral {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.p-vecinos__panel,
+.p-vecinos__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.p-vecinos__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.p-vecinos__baja {
+  display: flex;
+  padding-top: var(--space-2);
+}

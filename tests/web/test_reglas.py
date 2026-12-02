@@ -12,6 +12,10 @@ from pathlib import Path
 
 import pytest
 
+from eliseo import cuentas
+from eliseo.panel import padron, servicio
+from scripts.seed_db import cuenta_demo
+
 RAIZ = Path(__file__).resolve().parents[2]
 WEB = RAIZ / "eliseo" / "web"
 PLANTILLAS = WEB / "templates"
@@ -557,6 +561,62 @@ def test_vc136_baja_de_edificio_pasa_por_confirm_dialog(cliente_admin):
 def test_vc137_dar_de_baja_edificio_es_destructive(cliente_admin):
     """VC-137 (parte iteración 7): el botón Dar de baja del edificio usa la variante destructive."""
     html = cliente_admin.get("/edificios/R4520").text
+    botones = re.findall(
+        r'<button class="([^"]*)"[^>]*><span class="c-button__texto">Dar de baja<',
+        html,
+    )
+    assert botones == ["c-button c-button--destructive"]
+
+
+def test_vc124_urls_de_vecinos_no_llevan_datos_personales(cliente_admin, post_csrf, registro_urls):
+    """VC-124 (parte iteración 8): ningún pedido del flujo de vecinos lleva teléfono ni @ en la URL."""
+    URLS_PEDIDAS, urls_con_datos_personales = registro_urls
+    antes = len(URLS_PEDIDAS)
+    sesion = cuentas.autenticar(*cuenta_demo())
+    v = servicio.vecinos(sesion, "R4520")[0]
+    unidad_id = padron.unidades(sesion, "R4520")[0]["unidad_id"]
+
+    assert cliente_admin.get("/vecinos").status_code == 200
+    assert cliente_admin.post("/vecinos/seleccion", data={"telefono": v["telefono"]}, headers={"HX-Request": "true"}).status_code == 200
+    assert post_csrf(
+        cliente_admin,
+        "/vecinos",
+        {"nombre": "Prueba URL", "unidad_id": unidad_id, "telefono": "11 5555-2468"},
+        headers={"HX-Request": "true"},
+    ).status_code == 200
+    assert post_csrf(
+        cliente_admin,
+        "/vecinos/edicion",
+        {"telefono_actual": "+5491155552468", "nombre": "Prueba URL 2", "unidad_id": unidad_id, "telefono": "+5491155552468"},
+        headers={"HX-Request": "true"},
+    ).status_code == 200
+    assert post_csrf(
+        cliente_admin,
+        "/vecinos/baja",
+        {"telefono": "+5491155552468"},
+        headers={"HX-Request": "true"},
+    ).status_code == 200
+
+    nuevas = URLS_PEDIDAS[antes:]
+    assert len(nuevas) >= 5
+    assert not urls_con_datos_personales(nuevas), nuevas
+
+
+def test_vc136_baja_de_vecino_pasa_por_confirm_dialog(cliente_admin):
+    """VC-136 (parte iteración 8): dar de baja un vecino abre confirm_dialog antes de ejecutar."""
+    v = servicio.vecinos(cuentas.autenticar(*cuenta_demo()), "R4520")[0]
+    r = cliente_admin.post("/vecinos/seleccion", data={"telefono": v["telefono"]}, headers={"HX-Request": "true"})
+    assert r.status_code == 200
+    assert 'data-abre-dialogo="dialogo-baja-vecino"' in r.text
+    assert '<dialog class="c-confirm-dialog" id="dialogo-baja-vecino"' in r.text
+    assert 'action="/vecinos/baja"' in r.text
+    assert r.text.count('action="/vecinos/baja"') == 1
+
+
+def test_vc137_dar_de_baja_vecino_es_destructive(cliente_admin):
+    """VC-137 (parte iteración 8): el botón Dar de baja de un vecino usa la variante destructive."""
+    v = servicio.vecinos(cuentas.autenticar(*cuenta_demo()), "R4520")[0]
+    html = cliente_admin.post("/vecinos/seleccion", data={"telefono": v["telefono"]}, headers={"HX-Request": "true"}).text
     botones = re.findall(
         r'<button class="([^"]*)"[^>]*><span class="c-button__texto">Dar de baja<',
         html,

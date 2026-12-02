@@ -1,7 +1,7 @@
 # CONTEXT — panel-web (estado del código)
 
-Última actualización: Iteración 7 (Historial de casos, ficha y alta de edificio). Rama `feat/panel-web`
-(el plan dice `panel-web`; el usuario la creó con otro nombre y hace los commits a mano).
+Última actualización: Iteración 8 (Vecinos). Rama `feat/panel-web` (el plan dice `panel-web`; el usuario
+la creó con otro nombre y hace los commits a mano).
 
 ## Current state
 
@@ -15,23 +15,25 @@
 - `/edificios`: una tarjeta por edificio (nombre, dirección, unidades, vecinos, miniatura compacta) con
   "Nuevo edificio".
 - `/edificios/{id}` (FR-011, FR-077..082, FR-084): activa su edificio, muestra breadcrumbs, encabezado con
-  `nav_pills` (Datos y unidades / Vecinos / Documentos), tabla editable de unidades (`data_table` variante
-  `editable` con `<template>`, quitar solo si sin vecinos ni casos, total en vivo en `app.js`), formulario
-  "Datos del edificio" (`POST /edificios/{id}/datos`), "Reparto de expensas" (`coefficient_bar`) y
-  "Dar de baja este edificio" (`danger_disclosure` + `confirm_dialog` manual destructivo → `POST /edificios/{id}/baja`).
-  Los errores `DatoInvalido` responden 422 conservando lo escrito (`formularios.error_dato_invalido`, FR-118).
-- `/edificios/nuevo` y `POST /edificios` (FR-083): fila inicial 1°A con coeficiente `1,0000`, `coefficient_bar`
-  en vivo; al crear deja el edificio activo y redirige 303 a `/edificios/{cid}` con toast de un solo uso (VC-139).
-- `/casos` (FR-070, FR-071): historial de hasta 20 casos fuera de la bandeja con `data_table` (unidad desde
-  `padron.unidades`, badge de estado, fecha y enlace a `/casos/{id}`), o `empty_state` con enlace a `/`.
-- `/configuracion`: estado del chat de avisos, "Vincular chat de avisos"/"Cambiar de chat" que genera el
-  código y muestra `/admin <código>` (HTMX o página entera), datos de la cuenta y "Cerrar sesión".
+  `nav_pills`, tabla editable de unidades (`data_table` variante `editable`, total en vivo en `app.js`),
+  "Datos del edificio", "Reparto de expensas" (`coefficient_bar`) y "Dar de baja este edificio"
+  (`danger_disclosure` + `confirm_dialog` manual destructivo).
+- `/edificios/nuevo` y `POST /edificios` (FR-083): alta con 1°A `1,0000`, `coefficient_bar` en vivo,
+  activa el edificio y redirige 303 a su ficha con toast de un solo uso (VC-139).
+- `/vecinos` (FR-085 a FR-088, BR-005): tabla de `servicio.vecinos` con `data_table` y filas activables
+  por `icon_button` (`chevron`, 44×44, `<form method="post" action="/vecinos/seleccion">` con teléfono en
+  campo oculto, exento de CSRF), estado vacío si no hay vecinos, panel lateral `#vecinos-panel` que
+  alterna entre "Agregar vecino" (`POST /vecinos`) y "Editar vecino" (`POST /vecinos/edicion` + "Dar de
+  baja" destructivo con `confirm_dialog` → `POST /vecinos/baja`), errores `DatoInvalido` en 422 junto al
+  campo conservando lo escrito (`formularios.error_dato_invalido`, FR-118), y aviso "Mudanzas y bajas".
+- `/casos` (FR-070, FR-071): historial de hasta 20 casos fuera de la bandeja con `data_table` o `empty_state`.
+- `/configuracion`: estado del chat de avisos, "Vincular chat de avisos"/"Cambiar de chat" que genera
+  `/admin <código>`, datos de la cuenta y "Cerrar sesión".
 - `/` es la bandeja real con el corte del edificio (FR-020 a FR-044): franja de resumen con `filter_tile`,
   lista con refresco de 30 s, corte interactivo (`building_elevation` completa) y detalle.
 - `/casos/{id}`, `/casos/{id}/fotos/{n}`, `POST /casos/{id}/vista-previa` y `POST /casos/{id}/decision`
-  (FR-050 a FR-064): caso completo, dictamen con hipótesis y citas, tarjeta Ubicación, registro y panel
-  "Tu decisión" con `segmented` y `confirm_dialog`.
-- Provisorias ("En construcción", ya con FR-009): `/vecinos` (8), `/documentos` (9).
+  (FR-050 a FR-064): caso completo, dictamen con hipótesis y citas, Ubicación, registro y "Tu decisión".
+- Provisoria ("En construcción", con FR-009): `/documentos` (9).
 - Componentes: `alert`, `app_header`, `avatar`, `badge`, `brand_panel`, `breadcrumbs`, `building_card`,
   `building_elevation` (`compact`, `compact` + `columna`, `completa`), `building_picker`, `button`, `card`,
   `case_header`, `citation`, `code_box`, `coefficient_bar`, `confirm_dialog`, `danger_disclosure`,
@@ -42,7 +44,7 @@
 - Tokens = canvas; `tokens.css` y la spec §7.3 (v0.8) coinciden y un test lo verifica (D-007, D-010,
   D-013, D-014, D-016).
 - Streamlit (`eliseo/panel/app.py`) sigue intacto.
-- `tests/web`: 173 passed, 1 skipped (VC-125 c).
+- `tests/web`: 191 passed, 1 skipped (VC-125 c).
 
 ## File map
 
@@ -63,17 +65,19 @@ eliseo/web/
   rutas/casos.py                  GET /casos, GET /casos/{id}, GET /casos/{id}/fotos/{n}, POST /casos/{id}/vista-previa|decision
   rutas/edificios.py              POST /edificio-activo, GET /edificios, GET /edificios/nuevo, POST /edificios,
                                   GET /edificios/{id}, POST /edificios/{id}/datos|unidades|baja
+  rutas/vecinos.py                GET /vecinos, POST /vecinos/seleccion, POST /vecinos, /vecinos/edicion, /vecinos/baja
   rutas/configuracion.py          GET /configuracion, POST /configuracion/codigo-avisos
-  rutas/provisorias.py            GET /vecinos, /documentos "En construcción" (cada iteración saca la suya)
+  rutas/provisorias.py            GET /documentos "En construcción" (se borra en la iteración 9)
   templates/layouts/{_head,publico,app}.html
   templates/components/*.html     un macro por archivo (ver Public interfaces)
   templates/pages/                ingreso, error, bandeja, casos, caso, bienvenida, en_construccion,
-                                  edificios, edificio, edificio_nuevo, configuracion
+                                  edificios, edificio, edificio_nuevo, vecinos, configuracion
   templates/partials/codigo_avisos.html   bloque #codigo-avisos (respuesta HTMX de FR-106)
   templates/partials/bandeja_{resumen,filas,corte,lista,seleccion,detalle}.html,
                      detalle_{derivacion,caso,incompleto,unidad,vacio,sin_eleccion}.html,
                      caso_{decision,confirmacion,decision_resultado}.html,
-                     edificio_{datos,unidades,reparto,unidades_resultado,nuevo_form}.html
+                     edificio_{datos,unidades,reparto,unidades_resultado,nuevo_form}.html,
+                     vecinos_{contenido,panel}.html
   static/css/tokens.css           variables §7.3 (único :root)
   static/css/base.css             @font-face, reset, foco, .u-sr-only, armazón .l-app/.l-publico, reduced-motion
   static/css/components/*.css     un CSS por componente; components.css GENERADO (gitignored)
@@ -97,6 +101,7 @@ tests/web/
   test_decision.py                VC-056..063, VC-117, VC-118 vista previa (+ CSRF y aislamiento)
   test_casos.py                   VC-070, VC-071 (+ BR-003 HTMX)
   test_edificio.py                VC-077..084, VC-118 unidades (+ aislamiento y CSRF)
+  test_vecinos.py                 VC-085..088 (+ BR-002, BR-003, BR-004, FR-118 edición)
 ```
 
 ## Public interfaces
@@ -112,7 +117,7 @@ tests/web/
   `disparar_toast(response, mensaje)`, `toast_despues(request, m)`, `es_htmx`, `iniciar`, `cerrar`.
 
 **Formularios y 422 (`eliseo/web/formularios.py`)**
-- `error_dato_invalido(request, exc, *, plantilla_parcial, plantilla_pagina, contexto, clave_error="error", campo=None, clave_errores="errores", retarget=None, reswap=None)` — devuelve 422 (parcial con HTMX, página entera sin HTMX) con `str(exc)` tal cual (BR-032) y los valores escritos (FR-118). Reutilizable en vecinos y documentos.
+- `error_dato_invalido(request, exc, *, plantilla_parcial, plantilla_pagina, contexto, clave_error="error", campo=None, clave_errores="errores", retarget=None, reswap=None)` — devuelve 422 (parcial con HTMX, página entera sin HTMX) con `str(exc)` tal cual (BR-032) y los valores escritos (FR-118).
 - `campo_error_consorcio(mensaje)`, `leer_filas_unidades(form)`, `a_unidades_nuevas(filas)`, `decimal_seguro(valor)`.
 
 **Rutas**
@@ -123,28 +128,32 @@ tests/web/
 | `GET /edificios/nuevo`, `POST /edificios` | FR-083: alta, activa el edificio, 303 a su ficha con toast |
 | `GET /edificios/{id}` | FR-011, FR-077, FR-084: ficha completa |
 | `POST /edificios/{id}/datos`, `/unidades`, `/baja` | FR-078, FR-079/081/118 (422), FR-082 (baja lógica) |
+| `GET /vecinos`, `POST /vecinos/seleccion` | FR-085/087: padrón y selección en panel lateral (teléfono oculto, sin CSRF) |
+| `POST /vecinos`, `/vecinos/edicion`, `/vecinos/baja` | FR-086/087: alta/edición (422 junto al campo) y baja con `confirm_dialog` |
 | `GET /casos` | FR-070/071: historial de hasta 20 casos (`requiere_edificio`) |
 | `GET /casos/{id}`, `/fotos/{n}`, `POST /vista-previa`, `/decision` | FR-050..064 |
 | `GET /configuracion`, `POST /configuracion/codigo-avisos` | FR-105/106 |
 | `GET /`, `/bandeja/lista`, `/bandeja/detalle`, `POST /derivaciones/{id}/respuesta\|descartar` | bandeja + corte + detalle |
-| `GET /vecinos`, `/documentos` | provisorias con `requiere_edificio` |
+| `GET /documentos` | provisoria con `requiere_edificio` |
 
 **Plantillas (`render`)**: contexto común `es_htmx`, `pagina`, `sesion`, `csrf`, `demo`, `seccion`, `toast`,
 `edificios`, `edificio`, `origen`. Globals `_`, `ngettext`, `lang`, `producto`; filtros `fecha`, `fecha_hora`,
 `hace`, `decimal4`.
 
-**Componentes clave (nuevos o extendidos en iteración 7)**
-- `icon(nombre, etiqueta=None, tamano=20)` — suma `"chevron"`.
-- `field(..., etiqueta_oculta=False, tamano=None)` — `etiqueta_oculta=True` usa `u-sr-only` (o `aria-label`
-  si `id=None`, útil en `<template>`); `tamano`: `"corto"` (72px) o `"mono"` (104px monospace).
+**Componentes clave**
+- `icon_button(icono, etiqueta, href=None, tipo="button", activo=False, attrs={})` — botón (`<button>`) o
+  enlace (`<a>` si `href`) de solo ícono (18 px), 44 × 44 px (`--tap`), circular (`--radius-pill`).
+  `etiqueta` (traducida) es `aria-label`; `activo=True` aplica `--active` (y `aria-current="page"` si enlace).
+- `icon(nombre, etiqueta=None, tamano=20)` — incluye `"chevron"`.
 - `data_table(columnas, filas=[], variante="estandar", etiqueta=None, fila_plantilla=None, attrs={})` —
   `columnas`: `[{texto, sr_only?, alineacion?}]`; `filas`: `[{celdas: [...], ocultos?: [(k, v)], attrs?: {...}}]`;
-  celdas con `tipo`: `"texto"`, `"enlace"`, `"badge"`, `"icono"`, `"campo"`, `"boton"`. En variante `"editable"`,
-  `fila_plantilla` se dibuja en `<template data-tabla-plantilla>` para `[data-tabla-agregar]` / `[data-tabla-quitar]`.
-- `coefficient_bar(segmentos, total, ok=True, etiqueta=None, id_total=None, attrs={})` — barra proporcional
-  (`flex: peso`) y total (`[data-coef-total]`, rojo con `--error` si no suma 1).
-- `danger_disclosure(titulo, texto=None, abierto=False)` — `<details>` desplegable para acciones destructivas.
-- `confirm_dialog(...)`: `attrs={"data-confirm-dialog": "manual"}` + `button(..., attrs={"data-abre-dialogo": "<id>"})`.
+  celdas con `tipo`: `"texto"`, `"enlace"`, `"badge"`, `"icono"`, `"campo"`, `"boton"`. En `tipo="icono"`,
+  pasar `accion` (+ `ocultos`, `form_attrs`, `activo`) envuelve el `icon_button` (`tipo="submit"`) en un
+  `<form method="post">` (útil para acciones por fila sin exponer datos en la URL).
+- `segmented(nombre, opciones, seleccionada=None, etiqueta=None, id_prefijo=None, attrs={})` — selector
+  segmentado de radios (reusable en iteración 9 para tipo de documento).
+- `confirm_dialog(...)`: `attrs={"data-confirm-dialog": "manual"}` + `button(..., attrs={"data-abre-dialogo": "<id>"})`,
+  con `destructivo=True` y `hx_target`/`hx_swap` opcionales.
 
 ## Conventions & invariants
 
@@ -182,13 +191,10 @@ Fixtures de `tests/web/conftest.py`: `app_web`, `fabrica_clientes`, `cliente`, `
 - VC-038 (scroll horizontal dentro de la tarjeta con >8 deptos a 375 px sin scroll en el documento): la
   estructura y el CSS están listos; se verifica con Playwright en la iteración 12.
 - VC-080 (recalculación en vivo del total de coeficientes en el navegador sin pedir nada al servidor):
-  los atributos (`data-unidades-scope`, `data-coef-input`, `data-coef-total`, `data-coef-barra`) y el JS
-  están probados del lado servidor; la verificación real en navegador queda para Playwright en la iteración 12.
-- VC-011: probado con `/edificios/{id}` y `/casos/{id}`; "/vecinos lista sus vecinos" se verifica hoy solo
-  por el selector (iteración 8).
+  probado del lado servidor; verificación real en navegador queda para Playwright en la iteración 12.
 - VC-010: documentos llegan en la iteración 9.
 - VC-125 (c) en skip hasta la iteración 11.
-- VC-136/VC-137/VC-138: faltan las partes de vecinos (8), documentos (9) y simulador (10).
+- VC-136/VC-137/VC-138: faltan las partes de documentos (9) y simulador (10).
 - El selector muestra solo el nombre (no la dirección del canvas): `servicio.consorcios` no la trae.
 - `app_header` sin avatar con iniciales (VC-131 solo deja violeta en `.c-avatar--selected`).
 - Configuración: sin botón de copiar el código (alcanza con `user-select: all`, FR-106).

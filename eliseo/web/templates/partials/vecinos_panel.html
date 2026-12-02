@@ -1,0 +1,116 @@
+{#- Panel lateral de /vecinos (#vecinos-panel): formulario de alta (FR-086) o edición y baja (FR-087). -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/confirm_dialog.html" import confirm_dialog %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/section_header.html" import section_header %}
+<div id="vecinos-panel">
+  {% if modo_panel == "edicion" and edicion_vecino %}
+  {% call card(etiqueta=_("Editar vecino")) %}
+  <div class="p-vecinos__panel">
+    {{ section_header(
+      _("Editar vecino"),
+      bajada=edicion_vecino.unidad_etiqueta ~ " · " ~ edicion_vecino.nombre_original,
+      nivel=2,
+      tamano="card",
+    ) }}
+    {% if edicion_error %}{{ alert(edicion_error, tipo="danger") }}{% endif %}
+    <form class="p-vecinos__form" method="post" action="/vecinos/edicion"
+          hx-post="/vecinos/edicion" hx-target="#vecinos-contenido" hx-swap="outerHTML">
+      {{ hidden_field("csrf_token", csrf) }}
+      {{ hidden_field("telefono_actual", edicion_vecino.telefono_actual) }}
+      {{ field(
+        "nombre",
+        _("Nombre y apellido"),
+        valor=edicion_vecino.nombre,
+        id="editar-nombre",
+        error=edicion_errores.get("nombre"),
+      ) }}
+      {{ field(
+        "unidad_id",
+        _("Unidad"),
+        tipo="select",
+        valor=edicion_vecino.unidad_id,
+        opciones=unidades_opciones,
+        id="editar-unidad",
+        error=edicion_errores.get("unidad_id"),
+      ) }}
+      {{ field(
+        "telefono",
+        _("Celular"),
+        tipo="tel",
+        valor=edicion_vecino.telefono,
+        id="editar-telefono",
+        ayuda=_("Si lo cambiás, tiene que volver a compartir su contacto en el bot."),
+        error=edicion_errores.get("telefono"),
+      ) }}
+      <div class="p-vecinos__acciones">
+        {{ button(_("Guardar cambios"), variante="primary", tipo="submit") }}
+        {{ button(_("Cancelar"), variante="secondary", href="/vecinos") }}
+      </div>
+    </form>
+
+    <div class="p-vecinos__baja">
+      {{ button(_("Dar de baja"), variante="destructive", tipo="button",
+                attrs={"data-abre-dialogo": "dialogo-baja-vecino"}) }}
+    </div>
+  </div>
+  {% endcall %}
+
+  {{ confirm_dialog(
+    "dialogo-baja-vecino",
+    _("¿Dar de baja a %(nombre)s?", nombre=edicion_vecino.nombre_original),
+    "/vecinos/baja",
+    csrf,
+    cuerpo=_("%(nombre)s (%(unidad)s) deja de poder usar el bot desde su próximo mensaje.",
+             nombre=edicion_vecino.nombre_original, unidad=edicion_vecino.unidad_etiqueta),
+    texto_confirmar=_("Sí, dar de baja"),
+    campos_ocultos=[("telefono", edicion_vecino.telefono_actual)],
+    destructivo=True,
+    hx_target="#vecinos-contenido",
+    hx_swap="outerHTML",
+    attrs={"data-confirm-dialog": "manual"},
+  ) }}
+  {% else %}
+  {% call card(etiqueta=_("Agregar vecino")) %}
+  <div class="p-vecinos__panel">
+    {{ section_header(_("Agregar vecino"), nivel=2, tamano="card") }}
+    {% if alta_error %}{{ alert(alta_error, tipo="danger") }}{% endif %}
+    <form class="p-vecinos__form" method="post" action="/vecinos"
+          hx-post="/vecinos" hx-target="#vecinos-contenido" hx-swap="outerHTML">
+      {{ hidden_field("csrf_token", csrf) }}
+      {{ field(
+        "nombre",
+        _("Nombre y apellido"),
+        valor=alta_form.nombre,
+        id="alta-nombre",
+        error=alta_errores.get("nombre"),
+      ) }}
+      {{ field(
+        "unidad_id",
+        _("Unidad"),
+        tipo="select",
+        valor=alta_form.unidad_id,
+        opciones=unidades_opciones,
+        id="alta-unidad",
+        error=alta_errores.get("unidad_id"),
+      ) }}
+      {{ field(
+        "telefono",
+        _("Celular (el que usa en Telegram)"),
+        tipo="tel",
+        valor=alta_form.telefono,
+        id="alta-telefono",
+        placeholder=_("11 5555-1234"),
+        error=alta_errores.get("telefono"),
+      ) }}
+      <div class="p-vecinos__acciones">
+        {{ button(_("Agregar"), variante="primary", tipo="submit") }}
+      </div>
+    </form>
+  </div>
+  {% endcall %}
+  {% endif %}
+</div>

@@ -1,0 +1,35 @@
+{#- Cuerpo de /vecinos (#vecinos-contenido): tabla de vecinos + panel lateral y nota de mudanzas. -#}
+{% from "components/alert.html" import alert %}
+{% from "components/card.html" import card %}
+{% from "components/data_table.html" import data_table %}
+{% from "components/empty_state.html" import empty_state %}
+{% from "components/section_header.html" import section_header %}
+<div id="vecinos-contenido" class="p-vecinos__columnas">
+  <div class="p-vecinos__principal">
+    {% if filas_vecinos %}
+    {% call card(variante="flush", etiqueta=_("Padrón")) %}
+    <div class="p-vecinos__tabla-cabecera">
+      {{ section_header(titulo_padron, nivel=2, tamano="card") }}
+    </div>
+    {{ data_table(columnas_vecinos, filas_vecinos, etiqueta=_("Padrón de vecinos")) }}
+    {% endcall %}
+    {% else %}
+    {% call card(etiqueta=_("Padrón")) %}
+    {{ empty_state(
+      _("Este edificio todavía no tiene vecinos."),
+      texto=_("Agregá el primero desde el formulario para que pueda usar el bot."),
+    ) }}
+    {% endcall %}
+    {% endif %}
+  </div>
+
+  <aside class="p-vecinos__lateral">
+    {% include "partials/vecinos_panel.html" %}
+
+    {{ alert(
+      _("Si cambiás la unidad o el celular de un vecino, o lo das de baja, un reclamo que tenga a medio cargar pasa a la bandeja como incompleto. Si cambiás el celular, tiene que volver a compartir su contacto en el bot."),
+      tipo="info",
+      titulo=_("Mudanzas y bajas"),
+    ) }}
+  </aside>
+</div>
