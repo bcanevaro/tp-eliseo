@@ -3,6 +3,7 @@
   align-items: flex-start;
   gap: var(--space-3);
   width: 100%;
+  min-width: var(--tap);
   min-height: var(--tap);
   padding: var(--space-3) var(--space-2);
   border-radius: var(--radius-inner);

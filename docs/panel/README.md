@@ -1,0 +1,64 @@
+# Panel web de Eliseo
+
+El panel web es la interfaz de trabajo diaria para las administradoras y los auxiliares de cada administración de consorcios. Desde el navegador permite atender la bandeja de pendientes, revisar y decidir los dictámenes generados por el asistente, mantener el padrón de edificios y vecinos, subir reglamentos y actas, vincular el chat de avisos de Telegram y —con el modo demo encendido— probar el bot desde un simulador integrado.
+
+Cada cuenta pertenece a una única administración y ve únicamente los edificios activos de su administración. El edificio activo se elige desde el selector de la barra superior y permanece guardado en la sesión mientras navegás por el panel.
+
+## Qué se puede hacer en cada pantalla
+
+### Ingreso (`/ingreso`)
+
+Acceso con email y contraseña de la administración. Si entrás a cualquier otra dirección sin sesión abierta, el panel te lleva acá. Al cerrar sesión ("Salir" en la barra superior o "Cerrar sesión" en Configuración), la sesión se invalida en el servidor y el navegador vuelve a esta pantalla.
+
+### Bandeja y corte del edificio (`/`)
+
+Es la pantalla principal para el edificio activo. Combina tres piezas:
+
+- **Franja de resumen y filtros:** muestra un contador por cada uno de los cinco grupos de trabajo, en orden de prioridad: **Urgencias**, **Dictámenes por aprobar**, **Consultas sin fuente**, **Piden una persona** y **Reclamos incompletos**. Tocar un contador filtra la lista a ese grupo; volver a tocarlo o elegir "Ver todo" muestra la bandeja completa. Si hay urgencias y todavía no vinculaste un chat de avisos en Telegram, aparece un aviso con enlace directo a Configuración.
+- **Lista y actualización automática:** se actualiza sola cada 30 segundos mientras la pestaña está visible, sin perder el filtro ni el elemento seleccionado. Cada selección actualiza la URL (`/?sel=…`) para que puedas compartirla o recargar sin perder el lugar.
+- **Corte del edificio:** grilla interactiva de pisos (de mayor a menor, con fila PB) y departamentos en orden alfabético. Cada unidad toma el color y el estado de su pendiente más prioritario y muestra cuántos tiene. Al seleccionar un caso se marca, si existe, la unidad inmediatamente superior ("Unidad de arriba"). Tocar una unidad con pendientes selecciona el más prioritario; tocar una sin pendientes muestra sus vecinos registrados y un enlace a la ficha del edificio.
+- **Panel de detalle:**
+  - En derivaciones (urgencias, consultas sin fuente, pedidos de hablar con una persona o mensajes no entendidos) permite responderle al vecino —encolando el mensaje para Telegram— o marcar la derivación como resuelta sin responder.
+  - En casos por aprobar muestra el resumen del dictamen y el enlace "Revisar y decidir" hacia la pantalla completa del caso.
+  - En reclamos incompletos muestra los datos cargados hasta el momento y el enlace al caso.
+
+Si tu administración todavía no tiene edificios activos, las pantallas que dependen de un edificio muestran una pantalla de bienvenida con acceso directo a crear el primero.
+
+### Casos e historial (`/casos` y `/casos/{id}`)
+
+- **Historial (`/casos`):** tabla con los últimos 20 casos del edificio activo fuera de la bandeja, ordenados por fecha de actualización descendente.
+- **Detalle del caso (`/casos/{id}`):** abrir un caso de otro edificio propio cambia automáticamente el edificio activo. Muestra el encabezado, los datos y fotos del reclamo, la tarjeta **Ubicación** con la columna del edificio alrededor de la unidad, y el dictamen completo marcado como contenido escrito por la IA. Cada cita de una hipótesis se despliega para leer la fuente original o el motivo por el cual el verificador la rechazó.
+- **Decisión con confirmación:** si el caso espera decisión, el panel "Tu decisión" permite **Aprobar**, **Modificar** (editando el mensaje propuesto al vecino) o **Rechazar** (con motivo obligatorio y respuesta opcional). Antes de ejecutar se abre un diálogo con la vista previa exacta del mensaje que saldrá, si el vecino tiene Telegram vinculado y qué pedido de inspección se crea. Si el caso ya fue decidido, en su lugar se muestra el registro de decisiones, los pedidos creados y el precedente guardado.
+
+### Edificios y unidades (`/edificios`, `/edificios/nuevo`, `/edificios/{id}`)
+
+- **Lista de edificios (`/edificios`):** tarjetas de todos los edificios activos de la administración con nombre, dirección, cantidad de unidades y vecinos, una miniatura del corte y el botón "Nuevo edificio".
+- **Alta (`/edificios/nuevo`):** crea un edificio con sus datos y su tabla de unidades inicial. Al guardarlo pasa a ser el edificio activo y abre su ficha.
+- **Ficha (`/edificios/{id}`):** permite editar los datos del edificio (nombre, dirección, teléfono de emergencias), agregar, modificar o quitar unidades (las que tienen vecinos o casos no se pueden quitar), ver el **total de coeficientes en vivo** —se marca en rojo si no suma `1,0000`— junto con la barra de reparto de expensas, y dar de baja el edificio con diálogo de confirmación.
+
+### Vecinos (`/vecinos`)
+
+Lista el padrón de vecinos del edificio activo con unidad, nombre y celular normalizado. Desde el panel lateral podés agregar un vecino nuevo o seleccionar una fila para editar sus datos o darlo de baja (con confirmación). La pantalla recuerda cómo impactan las mudanzas, los cambios de celular y las bajas sobre reclamos abiertos y sobre el vínculo con Telegram.
+
+### Documentos (`/documentos`)
+
+Administra el reglamento de copropiedad y las actas del edificio activo:
+
+- Lista cada documento con tipo, referencia, fecha, estado (vigente, reemplazado o de baja), estado de indexación, autor y fecha de carga.
+- Avisa si el edificio no tiene reglamento vigente o si hay documentos pendientes de indexar, ofreciendo "Reintentar indexación".
+- Permite descargar el archivo original de cualquier documento y dar de baja actas activas con confirmación (el reglamento vigente solo se reemplaza subiendo uno nuevo).
+- El bloque **Subir un documento** ofrece plantillas descargables para Reglamento y Acta, valida el archivo `.md` y muestra línea por línea cualquier error de formato, o bien una vista previa de todos los artículos/puntos antes de confirmar.
+
+### Configuración (`/configuracion`)
+
+Muestra si la administración tiene vinculado su chat de avisos de Telegram, permite generar el código de un solo uso (`/admin <código>`, válido por 15 minutos) para vincularlo o cambiarlo, muestra los datos de la cuenta actual y ofrece cerrar sesión.
+
+### Simulador de vecino (`/simulador`, solo en modo demo)
+
+Disponible únicamente cuando `ELISEO_DEMO=1` está encendido. Permite elegir un vecino del edificio activo y chatear contra el mismo runtime que usa el bot de Telegram —incluyendo respuestas rápidas, envío de foto de prueba y visualización de mensajes que la administración aprobó o respondió desde el panel— sin necesidad de configurar Telegram.
+
+## Guías de esta carpeta
+
+- **[Empezar](empezar.md):** cómo levantar el panel en local y con Docker, variables de entorno, cuenta de demo, tests y verificación de punta a punta.
+- **[Arquitectura](arquitectura.md):** cómo está armado `eliseo/web/`, por qué funciona así cada capa (sesión, CSRF, componentes, tokens CSS, idioma y HTMX) y cómo extenderlo.
+- **[Operación y solución de problemas](operacion.md):** limitaciones conocidas al desplegarlo y respuestas a problemas frecuentes de desarrollo y uso.

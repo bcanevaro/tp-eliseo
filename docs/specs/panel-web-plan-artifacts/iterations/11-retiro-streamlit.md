@@ -1,6 +1,6 @@
 # Iteración 11 — Retiro de Streamlit
 
-- **SHA:** (pending — user commits). Rama `feat/panel-web`.
+- **SHA:** `9975441`. Rama `feat/panel-web`.
 - **Decisiones:** Ninguna.
 
 ## Criterios

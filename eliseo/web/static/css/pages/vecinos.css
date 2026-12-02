@@ -13,6 +13,8 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
 }
 
 .p-vecinos__principal {

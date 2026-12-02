@@ -44,7 +44,7 @@ El bootstrap deja el grafo entero corriendo con stubs, así cada uno reemplaza s
 
 ## Stack del MVP
 
-Python 3.12 (uv) · LangGraph · proxy LiteLLM del ITBA (modelos GPT) · Pinecone · Supabase (Postgres, Auth y Storage) o SQLite local (plataforma simulada) · Telegram · Streamlit (panel) · LangSmith · pytest.
+Python 3.12 (uv) · LangGraph · proxy LiteLLM del ITBA (modelos GPT) · Pinecone · Supabase (Postgres, Auth y Storage) o SQLite local (plataforma simulada) · Telegram · FastAPI + Jinja + HTMX (panel) · LangSmith · pytest.
 
 ## Levantar el entorno
 
@@ -84,17 +84,21 @@ Con Supabase configurado la cuenta se crea en Supabase Auth (sin `--password`, S
 ## Panel del administrador y simulador de vecino
 
 ```bash
-streamlit run eliseo/panel/app.py
+ELISEO_SESSION_SECRET=$(python -c "import secrets; print(secrets.token_hex(32))") \
+  uvicorn eliseo.web.app:crear_app --factory --workers 1 --port 8000
 ```
 
-Abre en http://localhost:8501 y pide iniciar sesión. Tiene cinco vistas, todas limitadas a los edificios de tu administración:
-- **Panel de la administración:** bandeja (urgencias primero), detalle del dictamen con lo escrito por la IA marcado y cada cita con su fuente, y Aprobar / Modificar / Rechazar con confirmación. La decisión queda firmada con tu cuenta.
-- **Edificios:** alta, edición y baja de edificios y sus unidades (los coeficientes tienen que sumar 1).
-- **Vecinos:** alta, edición y baja de vecinos con su celular. Dar de baja a un vecino le corta el bot desde su próximo mensaje.
-- **Documentos:** subir el reglamento y las actas de cada edificio en el formato del corpus (hay una plantilla para descargar). El panel los valida, muestra cómo quedaron partidos y, al confirmar, el bot los usa en el próximo mensaje.
-- **Simulador de vecino:** un chat que usa el mismo runtime que el bot, para probar el flujo completo sin Telegram. Los mensajes que se aprueban en el panel aparecen ahí.
+Abre en http://localhost:8000 y pide iniciar sesión (cuenta de demo: `admin@demo.eliseo.test` / `eliseo-demo`). Necesita `ELISEO_SESSION_SECRET` de al menos 32 caracteres (se puede dejar en `.env`) y corre con un solo worker. Todas las pantallas están limitadas a los edificios activos de tu administración:
 
-En la barra lateral, **Chat de avisos** genera el código para vincular el chat de Telegram donde tu administración recibe las urgencias.
+- **Bandeja y corte del edificio (`/`):** pendientes agrupados por prioridad (urgencias primero), corte interactivo de pisos y departamentos, actualización automática cada 30 s, y respuesta o descarte de derivaciones.
+- **Casos (`/casos` y `/casos/{id}`):** historial del edificio, detalle del dictamen con lo escrito por la IA marcado y cada cita con su fuente, y Aprobar / Modificar / Rechazar con vista previa y confirmación. La decisión queda firmada con tu cuenta.
+- **Edificios (`/edificios`):** lista, alta, edición y baja de edificios y sus unidades (con recálculo en vivo de coeficientes y barra de reparto de expensas; tienen que sumar 1).
+- **Vecinos (`/vecinos`):** alta, edición y baja de vecinos con su celular. Dar de baja a un vecino le corta el bot desde su próximo mensaje.
+- **Documentos (`/documentos`):** subir el reglamento y las actas de cada edificio en el formato del corpus (hay plantillas para descargar). El panel los valida, muestra cómo quedaron partidos y, al confirmar, el bot los usa en el próximo mensaje.
+- **Configuración (`/configuracion`):** estado y generación del código `/admin <código>` para vincular el chat de avisos de Telegram donde tu administración recibe las urgencias.
+- **Simulador de vecino (`/simulador`, con `ELISEO_DEMO=1`):** un chat que usa el mismo runtime que el bot, para probar el flujo completo sin Telegram. Los mensajes que se aprueban en el panel aparecen ahí.
+
+La guía completa de uso, arranque, arquitectura y operación del panel está en [`docs/panel/`](docs/panel/README.md).
 
 ## Bot de Telegram
 
@@ -131,8 +135,10 @@ python evaluation/mediador/eval_mediador.py --prompt v1 --langsmith             
 
 ## Docker y CI
 
+Con `ELISEO_SESSION_SECRET` cargado en `.env`:
+
 ```bash
-docker compose up --build                 # carga la demo si falta (sin borrar nada) y levanta el panel en :8501
+docker compose up --build                 # carga la demo si falta (sin borrar nada) y levanta el panel en :8000
 docker compose --profile bot up --build   # además el bot de Telegram
 ```
 
@@ -147,7 +153,8 @@ eliseo/
   corpus.py       reglamento y actas con ids canónicos (REG-<n>, ACTA-<fecha>#<punto>; los precedentes son PREC-<n>), leídos de la base
   documentos.py   validación, guardado, baja e indexación del reglamento y las actas de cada consorcio
   cuentas.py      administraciones, cuentas, login y chat de avisos
-  panel/          app.py (Streamlit) y la lógica por sesión: servicio.py, padron.py, documentos.py
+  panel/          lógica del panel por sesión: servicio.py, padron.py, documentos.py
+  web/            panel web (FastAPI, plantillas Jinja, componentes, CSS con tokens, HTMX y catálogo es_AR)
   agentes/        documental/, gastos/ y mediador/: la implementación de cada agente
   grafo/
     conversacion.py   grafo por vecino: identificar → intake → ramas por intent

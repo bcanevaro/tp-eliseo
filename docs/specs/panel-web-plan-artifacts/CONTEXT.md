@@ -1,27 +1,26 @@
 # CONTEXT — panel-web (estado del código)
 
-Última actualización: Iteración 11 (Retiro de Streamlit). Rama `feat/panel-web` (el plan dice `panel-web`; el usuario la creó con otro nombre y hace los commits a mano).
+Última actualización: Iteración 12 (sistema terminado: verificación de punta a punta y documentación). Rama `feat/panel-web` (el usuario hace los commits a mano).
 
 ## Current state
 
-- `eliseo/web/` es el único panel del proyecto. Levanta con `uvicorn eliseo.web.app:crear_app --factory --workers 1 --port 8000` (local y Docker). Hay ingreso, salida, página "No existe" (404) y de error (500 con id, 403 de CSRF, 405).
-- Streamlit fue retirado por completo: `eliseo/panel/app.py` borrado (quedan `servicio.py`, `padron.py` y `documentos.py`), tests `AppTest` y `app_logueada` eliminados (se conservan `sesion_demo` y `vincular_chat_demo` en `tests/cuentas_demo.py`), `streamlit` y sus 12 dependencias exclusivas retiradas de `requirements.txt`, `Dockerfile` y `docker-compose.yml` apuntan a `uvicorn` en el puerto 8000, `.env.example` documenta `ELISEO_SESSION_SECRET`, y `openspec/config.yaml` nombra `FastAPI + Jinja + HTMX para el panel`.
-- Edificio activo: guardado en la sesión, validado en cada pedido contra `servicio.consorcios` (BR-002), por defecto el primero por nombre (FR-008). Selector `building_picker` en la barra de toda página autenticada (sin edificios no se dibuja); `POST /edificio-activo` con las redirecciones de FR-007.
-- FR-009: las páginas que dependen del edificio (`/`, `/casos`, `/vecinos`, `/documentos`, `/simulador`) muestran solo "Bienvenida" si la administración no tiene edificios.
-- `/edificios`: una tarjeta por edificio (nombre, dirección, unidades, vecinos, miniatura compacta) con "Nuevo edificio".
-- `/edificios/{id}` (FR-011, FR-077..082, FR-084): activa su edificio, muestra breadcrumbs, encabezado con `nav_pills`, tabla editable de unidades (`data_table` variante `editable`, total en vivo en `app.js`), "Datos del edificio", "Reparto de expensas" (`coefficient_bar`) y "Dar de baja este edificio" (`danger_disclosure` + `confirm_dialog` manual destructivo).
-- `/edificios/nuevo` y `POST /edificios` (FR-083): alta con 1°A `1,0000`, `coefficient_bar` en vivo, activa el edificio y redirige 303 a su ficha con toast de un solo uso (VC-139).
-- `/vecinos` (FR-085 a FR-088, BR-005): tabla de `servicio.vecinos` con `data_table` y filas activables por `icon_button` (`chevron`, 44×44, `<form method="post" action="/vecinos/seleccion">` con teléfono en campo oculto, exento de CSRF), estado vacío si no hay vecinos, panel lateral `#vecinos-panel` que alterna entre "Agregar vecino" (`POST /vecinos`) y "Editar vecino" (`POST /vecinos/edicion` + "Dar de baja" destructivo con `confirm_dialog` → `POST /vecinos/baja`), errores `DatoInvalido` en 422 junto al campo conservando lo escrito (`formularios.error_dato_invalido`, FR-118), y aviso "Mudanzas y bajas".
-- `/documentos` (FR-095 a FR-103, BR-003, BR-040..042): lista de `documentos.listar` (`data_table`), avisos de edificio sin reglamento (`warning`, FR-096) y documentos pendientes de indexar (`info` con `POST /documentos/reintentar` con `spinner`, FR-097), descargas `GET /documentos/plantilla/{tipo}` y `GET /documentos/{doc_id}/original` (iguales con y sin `HX-Request`), baja de actas activas con `confirm_dialog` destructivo (`POST /documentos/{doc_id}/baja`, FR-099; el reglamento no ofrece baja), y bloque "Subir un documento" con `stepper`, `segmented` (Reglamento/Acta), `field` variante `file`, `POST /documentos/revisar` (422 con errores y su línea si falla; si ok, vista previa con tabla y aviso de reemplazo de reglamento) y `POST /documentos/confirmar` (con `spinner`, bytes en `app.state.revisiones` según D-017).
-- `/simulador` y `POST /simulador/mensaje` (FR-110 a FR-113, BR-022, BR-042): disponibles solo con `ELISEO_DEMO=1` (si no, 404 y fuera de `nav_pills`). Conversaciones en memoria del proceso (`app.state.simulador`, `ConversacionesSimulador`) indexadas por `(sid, telefono)` con vinculación inicial `telefono_compartido`, selector de vecino por índice `?vecino=<i>` (sin teléfonos en la URL, BR-005; por defecto 4°B), burbujas `chat_bubble` (`vecino` con `--color-inverse-*`, `bot`, `administracion` con `--color-persona-*` y prefijo "De la administración:"), respuestas rápidas, "Mandar foto", outbox al final (`escritura.outbox_pendientes`), y progreso con `spinner` + `hx-disabled-elt="this"`.
-- Bot para teléfonos no registrados (FR-090, FR-091): `eliseo/textos.py` (`TELEFONO_NO_REGISTRADO`) actualizado y `eliseo/grafo/conversacion.py` ya no crea derivación `telefono_no_registrado`.
-- `/casos` (FR-070, FR-071): historial de hasta 20 casos fuera de la bandeja con `data_table` o `empty_state`.
-- `/configuracion`: estado del chat de avisos, "Vincular chat de avisos"/"Cambiar de chat" que genera `/admin <código>`, datos de la cuenta y "Cerrar sesión".
-- `/` es la bandeja real con el corte del edificio (FR-020 a FR-044): franja de resumen con `filter_tile`, lista con refresco de 30 s, corte interactivo (`building_elevation` completa) y detalle.
-- `/casos/{id}`, `/casos/{id}/fotos/{n}`, `POST /casos/{id}/vista-previa` y `POST /casos/{id}/decision` (FR-050 a FR-064): caso completo, dictamen con hipótesis y citas, Ubicación, registro y "Tu decisión".
-- Componentes (todos los de §7.2 existen y VC-125 c está activo): `alert`, `app_header`, `avatar`, `badge`, `brand_panel`, `breadcrumbs`, `building_card`, `building_elevation` (`compact`, `compact` + `columna`, `completa`), `building_picker`, `button`, `card`, `case_header`, `chat_bubble`, `citation`, `code_box`, `coefficient_bar`, `confirm_dialog`, `danger_disclosure`, `data_table` (`estandar`, `editable`), `definition_list`, `detail_header`, `empty_state`, `field`, `filter_tile`, `hidden_field`, `hypothesis_card`, `icon`, `icon_button`, `inbox_row`, `legend`, `message_box`, `nav_pills`, `photo_strip`, `section_header`, `segmented`, `spinner`, `status_header`, `stepper`, `summary_band`, `toast`, `unit_cell`.
-- Tokens = canvas; `tokens.css` y la spec §7.3 (v0.8) coinciden y un test lo verifica (D-007, D-010, D-013, D-014, D-016).
-- `tests/web`: 212 passed, 0 skipped; suite completa: 497 passed, 1 skipped (RLS Postgres), 4 deselected.
+- `eliseo/web/` es el único panel del proyecto (FastAPI + Jinja2 + HTMX + Babel `es_AR`, sin Node ni pasos de build). Levanta con `uvicorn eliseo.web.app:crear_app --factory --workers 1 --port 8000` (local y Docker).
+- Streamlit fue retirado por completo (`eliseo/panel/app.py` borrado; `eliseo/panel/{servicio,padron,documentos}.py` intactos; 0 referencias en `.py`).
+- Todas las pantallas funcionan y están verificadas de punta a punta:
+  - `/ingreso` y `POST /salir`: cookie `eliseo_sesion` (`HttpOnly`, `SameSite=Lax`, 12 h sin uso, `Secure` fuera de localhost) + sesiones abiertas en memoria (`SesionesAbiertas`), CSRF global (`verificar_csrf`) y manejo de errores 403/404/405/500 con id.
+  - Edificio activo: guardado en la sesión, validado contra `servicio.consorcios` en cada pedido (BR-002), selector `building_picker` en toda página autenticada y pantalla "Bienvenida" (FR-009) si la administración no tiene edificios.
+  - `/` (bandeja + corte del edificio): franja de resumen con filtros por los 5 grupos, refresco automático cada 30 s solo con pestaña visible, selección en URL (`/?sel=…`), corte interactivo `building_elevation` (con desplazamiento horizontal propio en edificios con >8 deptos) y panel de detalle con respuesta/descarte de derivaciones.
+  - `/casos`, `/casos/{id}`, `/casos/{id}/fotos/{n}`, `POST /casos/{id}/vista-previa` y `POST /casos/{id}/decision`: historial de hasta 20 casos, caso completo con dictamen marcado como IA, citas desplegables verificadas/rechazadas, tarjeta Ubicación, registro de decisiones y panel "Tu decisión" (Aprobar / Modificar / Rechazar) con diálogo de confirmación, idempotencia y progreso.
+  - `/edificios`, `/edificios/nuevo` y `/edificios/{id}`: lista con miniaturas, alta, edición de datos, tabla editable de unidades con total de coeficientes en vivo en navegador (`app.js`), barra de reparto (`coefficient_bar`) y baja lógica con confirmación.
+  - `/vecinos`: padrón, alta, edición (selección vía `POST /vecinos/seleccion` con teléfono oculto), baja con confirmación y nota de mudanzas/bajas.
+  - `/documentos`: lista, avisos de falta de reglamento o pendientes de indexar, reintento de indexación con progreso, descarga de originales y plantillas, baja de actas con confirmación, subida con revisión (422 con línea de error o vista previa con confirmación; archivo en `app.state.revisiones`, D-017).
+  - `/configuracion`: estado del chat de avisos, generación de `/admin <código>` por HTMX, datos de cuenta y "Cerrar sesión".
+  - `/simulador` (solo con `ELISEO_DEMO=1`): chat de vecino contra `runtime.procesar_mensaje`, respuestas rápidas, foto de prueba y mensajes de outbox (`app.state.simulador`).
+  - Bot para teléfonos no registrados: `eliseo/textos.py` (`TELEFONO_NO_REGISTRADO`) actualizado y `eliseo/grafo/conversacion.py` ya no crea derivación `telefono_no_registrado`.
+- Componentes: todos los de §7.2 implementados y verificados por `tests/web/test_reglas.py`. Tokens = canvas (`tokens.css` coincide con §7.3 v0.8).
+- Verificación de punta a punta: `scripts/verificar_panel.py` pasa en verde (VC-140: NFR-001 a NFR-010, VC-038 y VC-080 navegador).
+- Documentación para personas escrita en `docs/panel/{README,empezar,arquitectura,operacion}.md` y `README.md` actualizado al panel nuevo.
+- Tests: `tests/web` 212 passed; suite completa 497 passed, 1 skipped (RLS Postgres), 4 deselected; `evaluation/e2e/correr.py` 12/12 passed.
 
 ## File map
 
@@ -30,118 +29,69 @@ babel.cfg                         extracción de textos (python: eliseo/web/**.p
 Dockerfile                        imagen Python 3.12, EXPOSE 8000, HEALTHCHECK /ingreso, CMD uvicorn (--factory --workers 1)
 docker-compose.yml                seed + panel (puerto 8000, ELISEO_SESSION_SECRET desde .env) + bot (profile bot)
 .env.example                      incluye ELISEO_SESSION_SECRET= con instrucción de generación
-eliseo/panel/                     servicio.py, padron.py, documentos.py (sin app.py)
+README.md                         actualizado al panel FastAPI + Jinja + HTMX en :8000 y enlace a docs/panel/
+docs/panel/
+  README.md                       qué es el panel, para quién y pantallas disponibles
+  empezar.md                      arranque local/Docker, variables, demo, tests, verificar_panel.py e i18n
+  arquitectura.md                 capas, sesión/CSRF, componentes, tokens, idioma y HTMX
+  operacion.md                    limitaciones conocidas y solución de problemas frecuentes
+scripts/verificar_panel.py        verificación E2E con uvicorn temporal + Playwright (VC-140, VC-038, VC-080)
+eliseo/panel/                     servicio.py, padron.py, documentos.py (lógica compartida por sesión)
 eliseo/web/
   app.py                          crear_app(): middlewares, handlers, Jinja, estáticos, revisiones, simulador, routers
   sesion.py                       cookie, SesionesAbiertas, sesion_actual, edificio activo, CSRF, toasts
   i18n.py                         Babel es_AR: _, ngettext, filtros, compilar/cargar catálogo; CLI de mantenimiento
-  plantillas.py                   entorno Jinja y render() (agrega edificios/edificio/origen para la barra)
-  formularios.py                  error_dato_invalido (422), campo_error_consorcio, leer_filas_unidades,
-                                  a_unidades_nuevas, decimal_seguro
+  plantillas.py                   entorno Jinja y render() (contexto común para barra y layouts)
+  formularios.py                  error_dato_invalido (422), campo_error_consorcio, leer_filas_unidades, a_unidades_nuevas
   corte.py                        grilla(unidades), grilla_columna(unidades, uid), etiqueta_piso(), leyenda(), grilla_bandeja(...)
   bandeja.py                      presentación de la bandeja: armar() → Vista, url(), clave(), clave_unidad(), ESTADOS
-  rutas/ingreso.py                GET/POST /ingreso, POST /salir
-  rutas/inicio.py                 bandeja: GET /, /bandeja/lista, /bandeja/detalle; POST /derivaciones/{id}/respuesta|descartar
-  rutas/casos.py                  GET /casos, GET /casos/{id}, GET /casos/{id}/fotos/{n}, POST /casos/{id}/vista-previa|decision
-  rutas/edificios.py              POST /edificio-activo, GET /edificios, GET /edificios/nuevo, POST /edificios,
-                                  GET /edificios/{id}, POST /edificios/{id}/datos|unidades|baja
-  rutas/vecinos.py                GET /vecinos, POST /vecinos/seleccion, POST /vecinos, /vecinos/edicion, /vecinos/baja
-  rutas/documentos.py             RevisionesPendientes, GET /documentos, /plantilla/{tipo}, /{doc_id}/original,
-                                  POST /documentos/revisar, /confirmar, /{doc_id}/baja, /reintentar
-  rutas/configuracion.py          GET /configuracion, POST /configuracion/codigo-avisos
-  rutas/simulador.py              ConversacionesSimulador, GET /simulador, POST /simulador/mensaje (solo ELISEO_DEMO=1)
-  templates/layouts/{_head,publico,app}.html
-  templates/components/*.html     un macro por archivo (ver Public interfaces)
-  templates/pages/                ingreso, error, bandeja, casos, caso, bienvenida,
-                                  edificios, edificio, edificio_nuevo, vecinos, documentos, configuracion, simulador
-  templates/partials/codigo_avisos.html   bloque #codigo-avisos (respuesta HTMX de FR-106)
-  templates/partials/bandeja_{resumen,filas,corte,lista,seleccion,detalle}.html,
-                     detalle_{derivacion,caso,incompleto,unidad,vacio,sin_eleccion}.html,
-                     caso_{decision,confirmacion,decision_resultado}.html,
-                     edificio_{datos,unidades,reparto,unidades_resultado,nuevo_form}.html,
-                     vecinos_{contenido,panel}.html,
-                     documentos_{contenido,subida}.html,
-                     simulador_chat.html
-  static/css/tokens.css           variables §7.3 (único :root)
-  static/css/base.css             @font-face, reset, foco, .u-sr-only, armazón .l-app/.l-publico, reduced-motion
-  static/css/components/*.css     un CSS por componente; components.css GENERADO (gitignored)
-  static/css/pages/*.css          uno por página (solo disposición)
-  static/js/htmx.min.js           htmx 2.0.7
-  static/js/app.js                responseHandling (422), X-CSRF-Token, toasts, building_picker,
-                                  paneles de decisión, ciclo de vida de confirm_dialog, tabla editable y
-                                  cálculo en vivo de coeficientes, enlace dinámico de plantilla en documentos
+  rutas/                          ingreso, inicio, casos, edificios, vecinos, documentos, configuracion, simulador
+  templates/layouts/              _head.html, publico.html, app.html
+  templates/components/*.html     40 componentes (un macro principal por archivo + CSS hermano)
+  templates/pages/                ingreso, error, bandeja, casos, caso, bienvenida, edificios, edificio,
+                                  edificio_nuevo, vecinos, documentos, configuracion, simulador
+  templates/partials/             codigo_avisos, bandeja_*, detalle_*, caso_*, edificio_*, vecinos_*, documentos_*, simulador_chat
+  static/css/                     tokens.css, base.css, components/*.css, components.css (generado), pages/*.css
+  static/js/                      htmx.min.js (2.0.7), app.js
   static/fonts/                   Plus Jakarta Sans 400/500/600/700, JetBrains Mono 400/500 + OFL
-  locales/es_AR/LC_MESSAGES/messages.po
-tests/cuentas_demo.py             sesion_demo, vincular_chat_demo (sin app_logueada)
-tests/web/
-  __init__.py                     evita colisión de basename con tests/test_documentos.py en `pytest -q`
-  conftest.py                     fixtures (ver Commands) + registro de URLs (VC-124) + edificios_extra + bandeja_demo + caso_esperando_decision
-  test_ingreso.py  test_errores.py  test_reglas.py  test_cookie.py      (VC-125 c activo, 40 passed)
-  test_edificio_activo.py         VC-006..011 (+ destino_tras_cambio, CSRF, HTMX)
-  test_edificios_lista.py         VC-075, VC-076 (+ corte.grilla)
-  test_configuracion.py           VC-105, VC-106 (+ VC-137 Cerrar sesión)
-  test_bandeja.py                 VC-020..027 (+ Item.unidad_id, BR-003 de fragmentos)
-  test_detalle_bandeja.py         VC-040..044 (+ VC-010 derivaciones, VC-123, VC-136)
-  test_corte.py                   VC-030..037 (+ VC-025 celda selected, OOB, estructura >8 deptos)
-  test_caso.py                    VC-050..055, VC-064 (+ VC-010/011 casos/fotos, BR-003)
-  test_decision.py                VC-056..063, VC-117, VC-118 vista previa (+ sin campo "Quién decide", CSRF y aislamiento)
-  test_casos.py                   VC-070, VC-071 (+ BR-003 HTMX)
-  test_edificio.py                VC-077..084, VC-118 unidades (+ aislamiento y CSRF)
-  test_vecinos.py                 VC-085..088 (+ BR-002, BR-003, BR-004, FR-118 edición)
-  test_documentos.py              VC-095..103 (+ aislamiento BR-002, CSRF BR-004, Pinecone simulado)
-  test_simulador.py               VC-110..113 (+ CSRF BR-004, aislamiento BR-002, sin vecinos)
+  locales/es_AR/LC_MESSAGES/messages.po   (353 mensajes; .mo generado al arrancar)
+tests/cuentas_demo.py             sesion_demo, vincular_chat_demo
+tests/web/                        __init__.py, conftest.py y 14 módulos de test (212 tests)
 ```
 
 ## Public interfaces
 
 **Sesión y edificio activo (`eliseo/web/sesion.py`)**
 - `sesion_actual(request) -> cuentas.Sesion` — dependencia de toda ruta autenticada.
-- `edificio_activo(request, sesion=Depends(sesion_actual)) -> str | None` — `consorcio_id` activo validado contra `servicio.consorcios`; deja `request.state.edificio` y `request.state.edificios`.
-- `requiere_edificio(consorcio_id=Depends(edificio_activo)) -> str` — dependencia para páginas de edificio (FR-009).
-- `edificios(request, sesion)`, `activar_edificio(request, sesion, consorcio_id)`, `activar_edificio_de(request, sesion, recurso)` (FR-011), `destino_tras_cambio(origen, consorcio_id)`.
-- `token_csrf`, `verificar_csrf` (global; `POST_SIN_CSRF = {"/ingreso", "/vecinos/seleccion"}`), `disparar_toast(response, mensaje)`, `toast_despues(request, m)`, `es_htmx`, `iniciar`, `cerrar`.
+- `edificio_activo(request, sesion=Depends(sesion_actual)) -> str | None` — `consorcio_id` validado contra `servicio.consorcios`.
+- `requiere_edificio(consorcio_id=Depends(edificio_activo)) -> str` — lanza `SinEdificio` → `pages/bienvenida.html` (FR-009).
+- `edificios`, `activar_edificio`, `activar_edificio_de` (FR-011), `destino_tras_cambio`, `token_csrf`, `verificar_csrf` (`POST_SIN_CSRF = {"/ingreso", "/vecinos/seleccion"}`), `disparar_toast`, `toast_despues`, `es_htmx`, `iniciar`, `cerrar`.
 
-**Formularios y 422 (`eliseo/web/formularios.py`)**
-- `error_dato_invalido(request, exc, *, plantilla_parcial, plantilla_pagina, contexto, clave_error="error", campo=None, clave_errores="errores", retarget=None, reswap=None)` — devuelve 422 (parcial con HTMX, página entera sin HTMX) con `str(exc)` tal cual (BR-032) y los valores escritos (FR-118).
-- `campo_error_consorcio(mensaje)`, `leer_filas_unidades(form)`, `a_unidades_nuevas(filas)`, `decimal_seguro(valor)`.
+**Formularios (`eliseo/web/formularios.py`)**: `error_dato_invalido(...)` (422 con `str(exc)` y valores escritos), `campo_error_consorcio`, `leer_filas_unidades`, `a_unidades_nuevas`, `decimal_seguro`.
 
 **Rutas**
 | Ruta | Hace |
 |---|---|
-| `POST /edificio-activo` | FR-007: 303 o 204 + `HX-Redirect`; ajeno → 404 |
-| `GET /edificios` | FR-075/076 |
-| `GET /edificios/nuevo`, `POST /edificios` | FR-083: alta, activa el edificio, 303 a su ficha con toast |
-| `GET /edificios/{id}` | FR-011, FR-077, FR-084: ficha completa |
-| `POST /edificios/{id}/datos`, `/unidades`, `/baja` | FR-078, FR-079/081/118 (422), FR-082 (baja lógica) |
-| `GET /vecinos`, `POST /vecinos/seleccion` | FR-085/087: padrón y selección en panel lateral (teléfono oculto, sin CSRF) |
-| `POST /vecinos`, `/vecinos/edicion`, `/vecinos/baja` | FR-086/087: alta/edición (422 junto al campo) y baja con `confirm_dialog` |
-| `GET /documentos`, `GET /documentos/plantilla/{tipo}`, `GET /documentos/{doc_id}/original` | FR-095..100, BR-003 |
-| `POST /documentos/revisar`, `/confirmar`, `/{doc_id}/baja`, `/reintentar` | FR-097, FR-099, FR-101..103, BR-040..042 |
-| `GET /simulador`, `POST /simulador/mensaje` | FR-110..113 (solo `ELISEO_DEMO=1`; 404 si no) |
-| `GET /casos` | FR-070/071: historial de hasta 20 casos (`requiere_edificio`) |
-| `GET /casos/{id}`, `/fotos/{n}`, `POST /vista-previa`, `/decision` | FR-050..064 |
-| `GET /configuracion`, `POST /configuracion/codigo-avisos` | FR-105/106 |
-| `GET /`, `/bandeja/lista`, `/bandeja/detalle`, `POST /derivaciones/{id}/respuesta\|descartar` | bandeja + corte + detalle |
+| `GET/POST /ingreso`, `POST /salir` | Acceso y cierre de sesión |
+| `POST /edificio-activo` | Cambio de edificio activo (303 / `HX-Redirect`; ajeno → 404) |
+| `GET /`, `/bandeja/lista`, `/bandeja/detalle`, `POST /derivaciones/{id}/respuesta\|descartar` | Bandeja, corte y detalle |
+| `GET /casos`, `/casos/{id}`, `/casos/{id}/fotos/{n}`, `POST /casos/{id}/vista-previa\|decision` | Historial, caso y decisión |
+| `GET /edificios`, `/edificios/nuevo`, `POST /edificios`, `GET /edificios/{id}`, `POST /edificios/{id}/datos\|unidades\|baja` | Edificios y unidades |
+| `GET /vecinos`, `POST /vecinos/seleccion`, `/vecinos`, `/vecinos/edicion`, `/vecinos/baja` | Padrón de vecinos |
+| `GET /documentos`, `/plantilla/{tipo}`, `/{doc_id}/original`, `POST /documentos/revisar\|confirmar\|{doc_id}/baja\|reintentar` | Documentos |
+| `GET /configuracion`, `POST /configuracion/codigo-avisos` | Chat de avisos y cuenta |
+| `GET /simulador`, `POST /simulador/mensaje` | Simulador de vecino (solo `ELISEO_DEMO=1`) |
 
-**Plantillas (`render`)**: contexto común `es_htmx`, `pagina`, `sesion`, `csrf`, `demo`, `seccion`, `toast`, `edificios`, `edificio`, `origen`. Globals `_`, `ngettext`, `lang`, `producto`; filtros `fecha`, `fecha_hora`, `hace`, `decimal4`.
-
-**Componentes clave**
-- `chat_bubble(texto, variante="bot", etiqueta=None)` — burbuja del simulador (`vecino` con `--color-inverse-*`, `bot` con `--color-bg`, `administracion` con `--color-persona-*`; sin color de marca, BR-022).
-- `stepper(pasos, etiqueta=None, attrs={})` — indicador de pasos (`<ol class="c-stepper">`).
-- `alert(mensaje, tipo="info", titulo=None, accion=None)` — admite `{% call alert(...) %}...{% endcall %}`.
-- `data_table(columnas, filas=[], variante="estandar", etiqueta=None, fila_plantilla=None, attrs={})` — celdas `"texto"`, `"enlace"`, `"badge"`, `"icono"`, `"campo"`, `"boton"`, `"botones"`.
-- `icon_button(icono, etiqueta, href=None, tipo="button", activo=False, attrs={})` — 44 × 44 px (`--tap`).
-- `segmented(nombre, opciones, seleccionada=None, etiqueta=None, id_prefijo=None, attrs={})` — selector de radios.
-- `confirm_dialog(...)`: `attrs={"data-confirm-dialog": "manual"}` + `button(..., attrs={"data-abre-dialogo": "<id>"})`, con `destructivo=True`, `con_spinner=True` y `hx_target`/`hx_swap` opcionales.
+**Plantillas (`render`)**: globals `_`, `ngettext`, `lang`, `producto`; filtros `fecha`, `fecha_hora`, `hace`, `decimal4`; contexto común `es_htmx`, `pagina`, `sesion`, `csrf`, `demo`, `seccion`, `toast`, `edificios`, `edificio`, `origen`.
 
 ## Conventions & invariants
 
-- BR-011/012: `templates/components/<n>.html` define `{% macro <n>(…) %}`, raíz `c-<n-kebab>`, CSS `static/css/components/<n>.css` con selectores `.c-<n-kebab>…`.
-- Páginas: raíz `class="p-<p-kebab>"` + `static/css/pages/<p>.css` (solo disposición). Pages/partials/layouts sin `<button|input|select|textarea>`.
-- Sin texto fijo en plantillas: todo por `{{ _("…") }}`, también atributos `aria-label`/`title`/`placeholder`.
-- StrictUndefined: claves opcionales de dicts en macros con `.get("clave")`.
-- Token nuevo: en `tokens.css` Y en §7.3 de la spec (`test_tokens_css_coincide_con_la_spec`).
-- `--color-brand*` solo en `base.css` y `COMPONENTES_CON_MARCA` (`test_reglas.py`).
+- Componentes: `templates/components/<n>.html` con `{% macro <n>(…) %}`, raíz `c-<n-kebab>`, CSS hermano `static/css/components/<n>.css` solo con selectores `.c-<n-kebab>…`.
+- Páginas: raíz `p-<p-kebab>` + `static/css/pages/<p>.css` (solo disposición). Pages/partials/layouts sin `<button|input|select|textarea>`.
+- Sin texto fijo en plantillas (todo por `{{ _("…") }}`, incluidos `aria-label`/`title`/`placeholder`/`alt`); `StrictUndefined` en Jinja.
+- `tokens.css` es el único `:root` y coincide con §7.3 de la spec (`test_tokens_css_coincide_con_la_spec`).
+- `--color-brand*` solo en `base.css` y `COMPONENTES_CON_MARCA`.
+- Controles interactivos con `min-height` y `min-width` en `var(--tap)` (44 px); `.c-data-table` con `position: relative` y `overflow-x: auto` para contener `.u-sr-only`.
 - Rutas sin SQL; URLs sin teléfonos ni `@`.
 
 ## Commands
@@ -149,30 +99,33 @@ tests/web/
 ```bash
 cd "/Users/fede/Documents/ITBA/2026/2. Segundo Cuatrimestre/4. 72.79 - Sistemas Multiagente I/8. Eliseo/Untitled/tp-eliseo"
 
-# Tests y catálogo de textos
+# Tests, evaluación y catálogo de textos
 .venv/bin/pytest tests/web -q                 # capa web (212 passed)
 .venv/bin/pytest -q                           # suite completa (497 passed, 1 skipped)
-.venv/bin/python -m eliseo.web.i18n           # extraer textos, actualizar el .po y completar msgstr
+.venv/bin/python evaluation/e2e/correr.py     # evaluación E2E determinística (12/12)
+.venv/bin/python -m eliseo.web.i18n           # extraer textos y actualizar messages.po
+
+# Verificación de punta a punta con navegador (Playwright 1.65.3)
+.venv/bin/playwright install chromium         # una sola vez por máquina
+.venv/bin/python scripts/verificar_panel.py   # VC-140 (NFR-001..010), VC-038 y VC-080
 
 # Arranque local (puerto 8000; exige ELISEO_SESSION_SECRET >= 32 caracteres)
-ELISEO_SESSION_SECRET=$(.venv/bin/python -c "import secrets;print(secrets.token_hex(32))") \
+ELISEO_SESSION_SECRET=$(.venv/bin/python -c "import secrets; print(secrets.token_hex(32))") \
   .venv/bin/uvicorn eliseo.web.app:crear_app --factory --workers 1 --port 8000
 
-# Arranque con Docker (requiere .env con ELISEO_SESSION_SECRET; levanta seed + panel en http://localhost:8000)
+# Arranque con Docker (requiere .env con ELISEO_SESSION_SECRET; puerto 8000)
 docker compose up --build
 docker compose --profile bot up --build       # además, el bot de Telegram
 ```
 
-Fixtures de `tests/web/conftest.py`: `app_web`, `fabrica_clientes`, `cliente`, `cliente_admin`, `post_csrf(c, url, data=None, **kw)`, `ingresar(c, email=None, password=None)`, `datos_sesion(c)`, `registro_urls`, `edificio_en_sesion(c)`, `picker`, `edificios_extra`, `bandeja_demo`, `bandeja_html`, `caso_esperando_decision`.
+Fixtures de `tests/web/conftest.py`: `app_web`, `fabrica_clientes`, `cliente`, `cliente_admin`, `post_csrf`, `ingresar`, `datos_sesion`, `registro_urls`, `edificio_en_sesion`, `picker`, `edificios_extra`, `bandeja_demo`, `bandeja_html`, `caso_esperando_decision`.
 
 ## Known gaps
 
-- VC-038 (scroll horizontal dentro de la tarjeta con >8 deptos a 375 px sin scroll en el documento): estructura y CSS listos; se verifica con Playwright en la iteración 12.
-- VC-080 (recalculación en vivo del total de coeficientes en el navegador sin pedir nada al servidor): probado del lado servidor; verificación real en navegador queda para Playwright en la iteración 12.
-- VC-140 (`scripts/verificar_panel.py`, NFR-001 a NFR-010 con Playwright): queda para la iteración 12.
-- `docs/panel/` y actualización de `README.md`: quedan para la iteración 12.
-- El selector muestra solo el nombre (no la dirección del canvas): `servicio.consorcios` no la trae.
-- `app_header` sin avatar con iniciales (VC-131 solo deja violeta en `.c-avatar--selected`).
-- Configuración: sin botón de copiar el código (alcanza con `user-select: all`, FR-106).
-- El selector necesita JS para abrirse (`app.js`); sin JS la lista queda oculta.
-- Sesiones, revisiones pendientes de documentos y conversaciones del simulador en memoria del proceso (D-001, D-017, FR-113); sin favicon.
+Limitaciones de diseño conocidas (todas documentadas en `docs/panel/operacion.md`; no quedan VCs pendientes):
+- Un solo worker obligatorio (`--workers 1`): sesiones abiertas, revisiones pendientes de documentos y conversaciones del simulador viven en memoria del proceso (reiniciar el servidor las limpia).
+- `eliseo/web/` necesita permisos de escritura al arrancar para generar `components.css` y `messages.mo`.
+- Mensajes de la capa de servicio (`DatoInvalido`, etc.) se muestran tal cual sin traducir; sin límite de tamaño de archivo en Documentos; historial acotado a 20 casos.
+- El selector de edificio muestra solo el nombre (no la dirección) y requiere JS (`app.js`) para desplegarse.
+- Sin modo oscuro ni favicon propio.
+- `docker compose up --build` no se pudo ejecutar en este sandbox (socket de Docker bloqueado).
