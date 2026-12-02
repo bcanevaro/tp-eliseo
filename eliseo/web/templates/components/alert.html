@@ -8,8 +8,9 @@
   {{ icon(_iconos[tipo], tamano=18) }}
   <div class="c-alert__cuerpo">
     {% if titulo %}<p class="c-alert__titulo">{{ titulo }}</p>{% endif %}
-    <p class="c-alert__mensaje">{{ mensaje }}</p>
+    {% if mensaje %}<p class="c-alert__mensaje">{{ mensaje }}</p>{% endif %}
     {% if accion %}<a class="c-alert__accion" href="{{ accion.href }}">{{ accion.texto }}</a>{% endif %}
+    {% if caller is defined %}<div class="c-alert__extra">{{ caller() }}</div>{% endif %}
   </div>
 </div>
 {%- endmacro %}

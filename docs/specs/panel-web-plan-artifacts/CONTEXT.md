@@ -1,6 +1,6 @@
 # CONTEXT — panel-web (estado del código)
 
-Última actualización: Iteración 8 (Vecinos). Rama `feat/panel-web` (el plan dice `panel-web`; el usuario
+Última actualización: Iteración 9 (Documentos). Rama `feat/panel-web` (el plan dice `panel-web`; el usuario
 la creó con otro nombre y hace los commits a mano).
 
 ## Current state
@@ -26,6 +26,15 @@ la creó con otro nombre y hace los commits a mano).
   alterna entre "Agregar vecino" (`POST /vecinos`) y "Editar vecino" (`POST /vecinos/edicion` + "Dar de
   baja" destructivo con `confirm_dialog` → `POST /vecinos/baja`), errores `DatoInvalido` en 422 junto al
   campo conservando lo escrito (`formularios.error_dato_invalido`, FR-118), y aviso "Mudanzas y bajas".
+- `/documentos` (FR-095 a FR-103, BR-003, BR-040..042): lista de `documentos.listar` (`data_table`),
+  avisos de edificio sin reglamento (`warning`, FR-096) y documentos pendientes de indexar (`info` con
+  `POST /documentos/reintentar` con `spinner`, FR-097), descargas `GET /documentos/plantilla/{tipo}` y
+  `GET /documentos/{doc_id}/original` (iguales con y sin `HX-Request`), baja de actas activas con
+  `confirm_dialog` destructivo (`POST /documentos/{doc_id}/baja`, FR-099; el reglamento no ofrece baja),
+  y bloque "Subir un documento" con `stepper`, `segmented` (Reglamento/Acta), `field` variante `file`,
+  `POST /documentos/revisar` (422 con errores y su línea si falla; si ok, vista previa con tabla y aviso
+  de reemplazo de reglamento) y `POST /documentos/confirmar` (con `spinner`, bytes en `app.state.revisiones`
+  según D-017). Se retiraron `rutas/provisorias.py` y `pages/en_construccion.*`.
 - `/casos` (FR-070, FR-071): historial de hasta 20 casos fuera de la bandeja con `data_table` o `empty_state`.
 - `/configuracion`: estado del chat de avisos, "Vincular chat de avisos"/"Cambiar de chat" que genera
   `/admin <código>`, datos de la cuenta y "Cerrar sesión".
@@ -33,18 +42,17 @@ la creó con otro nombre y hace los commits a mano).
   lista con refresco de 30 s, corte interactivo (`building_elevation` completa) y detalle.
 - `/casos/{id}`, `/casos/{id}/fotos/{n}`, `POST /casos/{id}/vista-previa` y `POST /casos/{id}/decision`
   (FR-050 a FR-064): caso completo, dictamen con hipótesis y citas, Ubicación, registro y "Tu decisión".
-- Provisoria ("En construcción", con FR-009): `/documentos` (9).
 - Componentes: `alert`, `app_header`, `avatar`, `badge`, `brand_panel`, `breadcrumbs`, `building_card`,
   `building_elevation` (`compact`, `compact` + `columna`, `completa`), `building_picker`, `button`, `card`,
   `case_header`, `citation`, `code_box`, `coefficient_bar`, `confirm_dialog`, `danger_disclosure`,
   `data_table` (`estandar`, `editable`), `definition_list`, `detail_header`, `empty_state`, `field`,
   `filter_tile`, `hidden_field`, `hypothesis_card`, `icon`, `icon_button`, `inbox_row`, `legend`,
   `message_box`, `nav_pills`, `photo_strip`, `section_header`, `segmented`, `spinner`, `status_header`,
-  `summary_band`, `toast`, `unit_cell`.
+  `stepper`, `summary_band`, `toast`, `unit_cell`.
 - Tokens = canvas; `tokens.css` y la spec §7.3 (v0.8) coinciden y un test lo verifica (D-007, D-010,
   D-013, D-014, D-016).
 - Streamlit (`eliseo/panel/app.py`) sigue intacto.
-- `tests/web`: 191 passed, 1 skipped (VC-125 c).
+- `tests/web`: 205 passed, 1 skipped (VC-125 c).
 
 ## File map
 
@@ -52,7 +60,7 @@ la creó con otro nombre y hace los commits a mano).
 babel.cfg                         extracción de textos (python: eliseo/web/**.py, jinja2: templates/**.html)
 eliseo/web/
   app.py                          crear_app(): middlewares, handlers (SinSesion, CsrfInvalido, SinEdificio,
-                                  servicio.NoEncontrado→404, HTTP), Jinja, estáticos, routers
+                                  servicio.NoEncontrado→404, HTTP), Jinja, estáticos, app.state.revisiones, routers
   sesion.py                       cookie, SesionesAbiertas, sesion_actual, edificio activo, CSRF, toasts
   i18n.py                         Babel es_AR: _, ngettext, filtros, compilar/cargar catálogo; CLI de mantenimiento
   plantillas.py                   entorno Jinja y render() (agrega edificios/edificio/origen para la barra)
@@ -66,18 +74,20 @@ eliseo/web/
   rutas/edificios.py              POST /edificio-activo, GET /edificios, GET /edificios/nuevo, POST /edificios,
                                   GET /edificios/{id}, POST /edificios/{id}/datos|unidades|baja
   rutas/vecinos.py                GET /vecinos, POST /vecinos/seleccion, POST /vecinos, /vecinos/edicion, /vecinos/baja
+  rutas/documentos.py             RevisionesPendientes, GET /documentos, /plantilla/{tipo}, /{doc_id}/original,
+                                  POST /documentos/revisar, /confirmar, /{doc_id}/baja, /reintentar
   rutas/configuracion.py          GET /configuracion, POST /configuracion/codigo-avisos
-  rutas/provisorias.py            GET /documentos "En construcción" (se borra en la iteración 9)
   templates/layouts/{_head,publico,app}.html
   templates/components/*.html     un macro por archivo (ver Public interfaces)
-  templates/pages/                ingreso, error, bandeja, casos, caso, bienvenida, en_construccion,
-                                  edificios, edificio, edificio_nuevo, vecinos, configuracion
+  templates/pages/                ingreso, error, bandeja, casos, caso, bienvenida,
+                                  edificios, edificio, edificio_nuevo, vecinos, documentos, configuracion
   templates/partials/codigo_avisos.html   bloque #codigo-avisos (respuesta HTMX de FR-106)
   templates/partials/bandeja_{resumen,filas,corte,lista,seleccion,detalle}.html,
                      detalle_{derivacion,caso,incompleto,unidad,vacio,sin_eleccion}.html,
                      caso_{decision,confirmacion,decision_resultado}.html,
                      edificio_{datos,unidades,reparto,unidades_resultado,nuevo_form}.html,
-                     vecinos_{contenido,panel}.html
+                     vecinos_{contenido,panel}.html,
+                     documentos_{contenido,subida}.html
   static/css/tokens.css           variables §7.3 (único :root)
   static/css/base.css             @font-face, reset, foco, .u-sr-only, armazón .l-app/.l-publico, reduced-motion
   static/css/components/*.css     un CSS por componente; components.css GENERADO (gitignored)
@@ -85,7 +95,7 @@ eliseo/web/
   static/js/htmx.min.js           htmx 2.0.7
   static/js/app.js                responseHandling (422), X-CSRF-Token, toasts, building_picker,
                                   paneles de decisión, ciclo de vida de confirm_dialog, tabla editable y
-                                  cálculo en vivo de coeficientes
+                                  cálculo en vivo de coeficientes, enlace dinámico de plantilla en documentos
   static/fonts/                   Plus Jakarta Sans 400/500/600/700, JetBrains Mono 400/500 + OFL
   locales/es_AR/LC_MESSAGES/messages.po
 tests/web/
@@ -102,6 +112,7 @@ tests/web/
   test_casos.py                   VC-070, VC-071 (+ BR-003 HTMX)
   test_edificio.py                VC-077..084, VC-118 unidades (+ aislamiento y CSRF)
   test_vecinos.py                 VC-085..088 (+ BR-002, BR-003, BR-004, FR-118 edición)
+  test_documentos.py              VC-095..103 (+ aislamiento BR-002, CSRF BR-004, Pinecone simulado)
 ```
 
 ## Public interfaces
@@ -130,30 +141,28 @@ tests/web/
 | `POST /edificios/{id}/datos`, `/unidades`, `/baja` | FR-078, FR-079/081/118 (422), FR-082 (baja lógica) |
 | `GET /vecinos`, `POST /vecinos/seleccion` | FR-085/087: padrón y selección en panel lateral (teléfono oculto, sin CSRF) |
 | `POST /vecinos`, `/vecinos/edicion`, `/vecinos/baja` | FR-086/087: alta/edición (422 junto al campo) y baja con `confirm_dialog` |
+| `GET /documentos`, `GET /documentos/plantilla/{tipo}`, `GET /documentos/{doc_id}/original` | FR-095..100, BR-003 |
+| `POST /documentos/revisar`, `/confirmar`, `/{doc_id}/baja`, `/reintentar` | FR-097, FR-099, FR-101..103, BR-040..042 |
 | `GET /casos` | FR-070/071: historial de hasta 20 casos (`requiere_edificio`) |
 | `GET /casos/{id}`, `/fotos/{n}`, `POST /vista-previa`, `/decision` | FR-050..064 |
 | `GET /configuracion`, `POST /configuracion/codigo-avisos` | FR-105/106 |
 | `GET /`, `/bandeja/lista`, `/bandeja/detalle`, `POST /derivaciones/{id}/respuesta\|descartar` | bandeja + corte + detalle |
-| `GET /documentos` | provisoria con `requiere_edificio` |
 
 **Plantillas (`render`)**: contexto común `es_htmx`, `pagina`, `sesion`, `csrf`, `demo`, `seccion`, `toast`,
 `edificios`, `edificio`, `origen`. Globals `_`, `ngettext`, `lang`, `producto`; filtros `fecha`, `fecha_hora`,
 `hace`, `decimal4`.
 
 **Componentes clave**
-- `icon_button(icono, etiqueta, href=None, tipo="button", activo=False, attrs={})` — botón (`<button>`) o
-  enlace (`<a>` si `href`) de solo ícono (18 px), 44 × 44 px (`--tap`), circular (`--radius-pill`).
-  `etiqueta` (traducida) es `aria-label`; `activo=True` aplica `--active` (y `aria-current="page"` si enlace).
-- `icon(nombre, etiqueta=None, tamano=20)` — incluye `"chevron"`.
+- `stepper(pasos, etiqueta=None, attrs={})` — indicador de pasos (`<ol class="c-stepper">`); cada paso es
+  `{texto, estado?}` (`"activo"`, `"completo"`, `"pendiente"`).
+- `alert(mensaje, tipo="info", titulo=None, accion=None)` — admite también `{% call alert(...) %}...{% endcall %}`
+  para contenido extra (ej. formulario de reintento o lista de errores de revisión).
 - `data_table(columnas, filas=[], variante="estandar", etiqueta=None, fila_plantilla=None, attrs={})` —
-  `columnas`: `[{texto, sr_only?, alineacion?}]`; `filas`: `[{celdas: [...], ocultos?: [(k, v)], attrs?: {...}}]`;
-  celdas con `tipo`: `"texto"`, `"enlace"`, `"badge"`, `"icono"`, `"campo"`, `"boton"`. En `tipo="icono"`,
-  pasar `accion` (+ `ocultos`, `form_attrs`, `activo`) envuelve el `icon_button` (`tipo="submit"`) en un
-  `<form method="post">` (útil para acciones por fila sin exponer datos en la URL).
-- `segmented(nombre, opciones, seleccionada=None, etiqueta=None, id_prefijo=None, attrs={})` — selector
-  segmentado de radios (reusable en iteración 9 para tipo de documento).
+  celdas con `tipo`: `"texto"` (`envolver?`), `"enlace"`, `"badge"`, `"icono"`, `"campo"`, `"boton"`, `"botones"`.
+- `icon_button(icono, etiqueta, href=None, tipo="button", activo=False, attrs={})` — 44 × 44 px (`--tap`).
+- `segmented(nombre, opciones, seleccionada=None, etiqueta=None, id_prefijo=None, attrs={})` — selector de radios.
 - `confirm_dialog(...)`: `attrs={"data-confirm-dialog": "manual"}` + `button(..., attrs={"data-abre-dialogo": "<id>"})`,
-  con `destructivo=True` y `hx_target`/`hx_swap` opcionales.
+  con `destructivo=True`, `con_spinner=True` y `hx_target`/`hx_swap` opcionales.
 
 ## Conventions & invariants
 
@@ -192,11 +201,11 @@ Fixtures de `tests/web/conftest.py`: `app_web`, `fabrica_clientes`, `cliente`, `
   estructura y el CSS están listos; se verifica con Playwright en la iteración 12.
 - VC-080 (recalculación en vivo del total de coeficientes en el navegador sin pedir nada al servidor):
   probado del lado servidor; verificación real en navegador queda para Playwright en la iteración 12.
-- VC-010: documentos llegan en la iteración 9.
-- VC-125 (c) en skip hasta la iteración 11.
-- VC-136/VC-137/VC-138: faltan las partes de documentos (9) y simulador (10).
+- VC-122: `/simulador` se suma en la iteración 10.
+- VC-125 (c) en skip hasta la iteración 11 (falta `chat_bubble` en la 10).
+- VC-138: falta el botón del simulador (iteración 10).
 - El selector muestra solo el nombre (no la dirección del canvas): `servicio.consorcios` no la trae.
 - `app_header` sin avatar con iniciales (VC-131 solo deja violeta en `.c-avatar--selected`).
 - Configuración: sin botón de copiar el código (alcanza con `user-select: all`, FR-106).
 - El selector necesita JS para abrirse (`app.js`); sin JS la lista queda oculta.
-- Sesiones en memoria (D-001); sin favicon.
+- Sesiones y revisiones pendientes de documentos en memoria del proceso (D-001, D-017); sin favicon.

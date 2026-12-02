@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from eliseo import cuentas
+from eliseo.panel import documentos as panel_docs
 from eliseo.panel import padron, servicio
 from scripts.seed_db import cuenta_demo
 
@@ -622,3 +623,106 @@ def test_vc137_dar_de_baja_vecino_es_destructive(cliente_admin):
         html,
     )
     assert botones == ["c-button c-button--destructive"]
+
+
+def test_vc122_una_ruta_dos_respuestas(cliente, cliente_admin, bandeja_demo):
+    """VC-122 (BR-003): páginas (documento completo sin HX-Request, fragmento con HX-Request),
+    fragmentos (303 sin HX-Request) y descargas (mismo archivo con y sin HX-Request).
+    `/simulador` se suma en la iteración 10."""
+    hx = {"HX-Request": "true"}
+
+    # Página pública: /ingreso
+    r_pub = cliente.get("/ingreso")
+    r_pub_hx = cliente.get("/ingreso", headers=hx)
+    assert r_pub.status_code == 200 and "<html" in r_pub.text
+    assert r_pub_hx.status_code == 200 and "<html" not in r_pub_hx.text
+
+    # Páginas autenticadas de BR-003
+    caso_id = bandeja_demo["PENDIENTE_ID"]
+    for ruta in ("/", "/casos", f"/casos/{caso_id}", "/edificios", "/edificios/nuevo",
+                 "/edificios/R4520", "/vecinos", "/documentos", "/configuracion"):
+        r_full = cliente_admin.get(ruta)
+        r_frag = cliente_admin.get(ruta, headers=hx)
+        assert r_full.status_code == 200 and "<html" in r_full.text, ruta
+        assert r_frag.status_code == 200 and "<html" not in r_frag.text, ruta
+
+    # Fragmentos GET sin HX-Request → 303 a la página equivalente
+    r_det = cliente_admin.get("/bandeja/detalle?sel=caso-12", follow_redirects=False)
+    assert r_det.status_code == 303 and r_det.headers["location"] == "/?sel=caso-12"
+    r_lis = cliente_admin.get("/bandeja/lista?grupo=urgencias", follow_redirects=False)
+    assert r_lis.status_code == 303 and r_lis.headers["location"] == "/?grupo=urgencias"
+
+    # Descargas: devuelven el mismo archivo con y sin HX-Request
+    doc_id = panel_docs.listar(cuentas.autenticar(*cuenta_demo()), "R4520")[0]["doc_id"]
+    for ruta in ("/documentos/plantilla/acta", f"/documentos/{doc_id}/original"):
+        r1 = cliente_admin.get(ruta)
+        r2 = cliente_admin.get(ruta, headers=hx)
+        assert r1.status_code == 200 and r2.status_code == 200
+        assert r1.content == r2.content and len(r1.content) > 0
+        assert r1.headers["content-disposition"] == r2.headers["content-disposition"]
+
+
+def test_vc136_baja_de_acta_pasa_por_confirm_dialog(cliente_admin):
+    """VC-136 (parte iteración 9): dar de baja un acta abre confirm_dialog antes de ejecutar."""
+    actas = [d for d in panel_docs.listar(cuentas.autenticar(*cuenta_demo()), "R4520")
+             if d["estado"] == "activo" and d["tipo"] == "Acta"]
+    assert actas
+    acta_id = actas[0]["doc_id"]
+    html = cliente_admin.get("/documentos").text
+    assert f'data-abre-dialogo="dialogo-baja-doc-{acta_id}"' in html
+    assert f'<dialog class="c-confirm-dialog" id="dialogo-baja-doc-{acta_id}"' in html
+    assert f'action="/documentos/{acta_id}/baja"' in html
+    assert html.count(f'action="/documentos/{acta_id}/baja"') == 1
+
+
+def test_vc137_dar_de_baja_acta_es_destructive(cliente_admin):
+    """VC-137 (parte iteración 9): los botones Dar de baja de actas usan la variante destructive."""
+    html = cliente_admin.get("/documentos").text
+    botones = re.findall(
+        r'<button class="([^"]*)"[^>]*><span class="c-button__texto">Dar de baja<',
+        html,
+    )
+    assert botones and all(b == "c-button c-button--destructive" for b in botones)
+
+
+def test_vc138_documentos_confirmar_y_reintentar_tienen_spinner_y_hx_disabled_elt(
+    cliente_admin, post_csrf,
+):
+    """VC-138 (parte iteración 9): Reintentar indexación y Confirmar llevan hx-disabled-elt="this"
+    y un spinner con hx-indicator."""
+    # En la siembra demo los documentos arrancan con indexado=0 → aparece Reintentar indexación.
+    html_docs = cliente_admin.get("/documentos").text
+    m_reint = re.search(
+        r'<button\b([^>]*)><span class="c-button__texto">Reintentar indexación</span>(.*?)</button>',
+        html_docs,
+        re.S,
+    )
+    assert m_reint, "No se encontró el botón Reintentar indexación"
+    assert 'hx-disabled-elt="this"' in m_reint.group(1)
+    assert 'hx-indicator="find .c-spinner"' in m_reint.group(1)
+    assert 'class="c-spinner"' in m_reint.group(2)
+
+    # Revisar un acta válida → aparece el botón Confirmar con progreso.
+    acta_nueva = (
+        "# Acta de Asamblea — 01/12/2026\n\n"
+        "<!-- fecha: 2026-12-01 -->\n\n"
+        "## ACTA-2026-12-01#1 · Firmantes\n"
+        "Se designa a los firmantes del acta.\n"
+    )
+    r_rev = post_csrf(
+        cliente_admin,
+        "/documentos/revisar",
+        {"tipo": "Acta"},
+        files={"archivo": ("acta-2026.md", acta_nueva.encode("utf-8"), "text/markdown")},
+        headers={"HX-Request": "true"},
+    )
+    assert r_rev.status_code == 200
+    m_conf = re.search(
+        r'<button\b([^>]*)><span class="c-button__texto">Confirmar</span>(.*?)</button>',
+        r_rev.text,
+        re.S,
+    )
+    assert m_conf, "No se encontró el botón Confirmar"
+    assert 'hx-disabled-elt="this"' in m_conf.group(1)
+    assert 'hx-indicator="find .c-spinner"' in m_conf.group(1)
+    assert 'class="c-spinner"' in m_conf.group(2)

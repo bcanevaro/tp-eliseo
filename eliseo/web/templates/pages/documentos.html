@@ -1,0 +1,14 @@
+{#- Documentos del edificio activo (GET /documentos, FR-095 a FR-103). -#}
+{% extends "layouts/app.html" %}
+{% from "components/section_header.html" import section_header %}
+{% block titulo %}{{ _("Documentos") }}{% endblock %}
+{% block contenido %}
+<div class="p-documentos">
+  {{ section_header(
+    _("Documentos"),
+    bajada=_("El reglamento y las actas son lo único que el bot usa para responder y para analizar reclamos."),
+  ) }}
+
+  {% include "partials/documentos_contenido.html" %}
+</div>
+{% endblock %}

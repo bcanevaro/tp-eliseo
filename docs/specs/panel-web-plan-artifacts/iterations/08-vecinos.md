@@ -1,6 +1,6 @@
 # Iteración 8 — Vecinos
 
-- **SHA:** (pending — user commits). Rama `feat/panel-web`.
+- **SHA:** `631540c`. Rama `feat/panel-web`.
 - **Decisiones:** Ninguna (no hicieron falta tokens nuevos ni cambios de arquitectura).
 
 ## Criterios

@@ -180,3 +180,16 @@
   se vería dentro del diálogo); valores literales en `confirm_dialog.css` (rompen VC-130).
 - **Consequences:** ninguno es par texto/fondo (NFR-003 sin cambios). `confirm_dialog` queda listo para
   reusarse en bajas (iteraciones 7–9).
+
+## D-017: El archivo revisado de Documentos vive en memoria del servidor entre `/revisar` y `/confirmar`  (Iteration 9)
+- **Context:** FR-101 a FR-103 separan revisar el `.md` de confirmarlo. Un reglamento supera el límite
+  de ~4 KB de la cookie de sesión, y `documentos.original` debe conservar los bytes exactos subidos
+  (incluyendo CRLF).
+- **Decision:** `app.state.revisiones` (`RevisionesPendientes`, en memoria del proceso, un solo worker §7.6)
+  guarda los bytes, nombre, tipo y `consorcio_id` indexados por `(sid, revision_id)` con TTL de 30 min y
+  tope de 5 revisiones por sesión. El formulario de confirmación solo envía el `revision_id` en un campo
+  oculto + `csrf_token`; al confirmar se re-valida en `panel.documentos.confirmar` y se borra la entrada.
+- **Rejected:** meter el archivo en la cookie (límite de ~4 KB); reenviarlo en base64 dentro del HTML
+  (infla la respuesta y duplica tráfico); escribir archivos temporales en `data/`.
+- **Consequences:** reiniciar el servidor vence las revisiones en curso (devuelve 422 pidiendo volver a
+  subir); el aislamiento queda asegurado por `sid` + `consorcio_id` y nunca crece sin cota.

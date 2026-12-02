@@ -1,0 +1,81 @@
+{#- Contenido dinámico de /documentos: avisos, lista con diálogos de baja y bloque de subida. -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/confirm_dialog.html" import confirm_dialog %}
+{% from "components/data_table.html" import data_table %}
+{% from "components/empty_state.html" import empty_state %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/section_header.html" import section_header %}
+<div class="p-documentos__contenido" id="documentos-contenido">
+  {% if sin_reglamento %}
+  {{ alert(
+    _("Este edificio no tiene reglamento: el bot no puede responder consultas de reglamento."),
+    tipo="warning",
+  ) }}
+  {% endif %}
+
+  {% if hay_sin_indexar %}
+  {% call alert(
+    _("Hay documentos pendientes de indexar: el bot los encuentra igual, pero la búsqueda es menos precisa."),
+    tipo="info",
+  ) %}
+  <form class="p-documentos__reintentar" method="post" action="/documentos/reintentar">
+    {{ hidden_field("csrf_token", csrf) }}
+    {{ button(
+      _("Reintentar indexación"),
+      variante="secondary",
+      tipo="submit",
+      con_spinner=True,
+      attrs={
+        "hx-post": "/documentos/reintentar",
+        "hx-target": "#documentos-contenido",
+        "hx-swap": "outerHTML",
+        "hx-include": "closest .p-documentos__reintentar",
+      },
+    ) }}
+  </form>
+  {% endcall %}
+  {% endif %}
+
+  {% if error_baja %}
+  {{ alert(error_baja, tipo="danger") }}
+  {% endif %}
+
+  <div class="p-documentos__columnas">
+    <section class="p-documentos__lista" aria-label="{{ _('Documentos de %(edificio)s', edificio=edificio_nombre) }}">
+      {% call card(variante="flush") %}
+      <div class="p-documentos__tabla-cabecera">
+        {{ section_header(edificio_nombre, nivel=2, tamano="card") }}
+      </div>
+      {% if filas_documentos %}
+      {{ data_table(columnas_documentos, filas_documentos, etiqueta=_("Documentos del edificio")) }}
+      {% else %}
+      {{ empty_state(
+        _("Todavía no hay documentos"),
+        _("Subí el reglamento de copropiedad para que el bot pueda responder consultas."),
+      ) }}
+      {% endif %}
+      {% endcall %}
+
+      {% for acta in actas_activas %}
+      {{ confirm_dialog(
+        id="dialogo-baja-doc-" ~ acta.doc_id,
+        titulo=_("Dar de baja %(ref)s", ref=acta.ref),
+        accion="/documentos/" ~ acta.doc_id ~ "/baja",
+        csrf=csrf,
+        cuerpo=_("Esta acta dejará de usarse en las búsquedas y citas nuevas del bot. Los casos anteriores conservan sus citas."),
+        texto_confirmar=_("Dar de baja"),
+        destructivo=True,
+        hx_target="#documentos-contenido",
+        hx_swap="outerHTML",
+        attrs={"data-confirm-dialog": "manual"},
+      ) }}
+      {% endfor %}
+    </section>
+
+    <section class="p-documentos__subida-col" aria-label="{{ _('Subir un documento') }}">
+      {% include "partials/documentos_subida.html" %}
+    </section>
+  </div>
+</div>

@@ -360,4 +360,30 @@
       recalcularCoeficientes(scope);
     }
   });
+
+  /* Documentos (FR-100): al cambiar el tipo (Reglamento/Acta), actualiza el enlace de descarga de
+     plantilla usando las URLs y textos que dibujó el servidor en atributos data-*. */
+  document.addEventListener("change", function (evento) {
+    var form = evento.target.closest && evento.target.closest("[data-doc-subida-form]");
+    if (!form || evento.target.name !== "tipo") {
+      return;
+    }
+    var bloque = form.closest("#documentos-subida");
+    var enlace = bloque && bloque.querySelector("[data-plantilla-enlace]");
+    if (!enlace) {
+      return;
+    }
+    var clave = evento.target.value.toLowerCase();
+    var href = enlace.getAttribute("data-href-" + clave);
+    var texto = enlace.getAttribute("data-texto-" + clave);
+    if (href) {
+      enlace.setAttribute("href", href);
+    }
+    if (texto) {
+      var span = enlace.querySelector(".c-button__texto");
+      if (span) {
+        span.textContent = texto;
+      }
+    }
+  });
 })();

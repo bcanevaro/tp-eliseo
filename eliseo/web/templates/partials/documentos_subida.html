@@ -1,0 +1,111 @@
+{#- Bloque de subida y revisión de un documento (#documentos-subida, FR-100 a FR-103). -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/data_table.html" import data_table %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/segmented.html" import segmented %}
+{% from "components/stepper.html" import stepper %}
+<div class="p-documentos__subida" id="documentos-subida">
+  {% call card() %}
+  <div class="p-documentos__subida-inner">
+    <div class="p-documentos__subida-cabecera">
+      {{ section_header(_("Subir un documento"), nivel=2, tamano="card") }}
+      {{ button(plantilla_texto, variante="secondary", href=plantilla_href, attrs=plantilla_attrs) }}
+    </div>
+
+    {{ stepper(pasos_subida, etiqueta=_("Pasos")) }}
+
+    {% if revision %}
+    {{ alert(
+      _("Vista previa · %(ref)s · %(fecha)s · %(cantidad)s", ref=revision.ref, fecha=revision.fecha, cantidad=revision.cantidad),
+      tipo="success",
+      titulo=revision.nombre_archivo,
+    ) }}
+
+    {% if revision.reemplaza_reglamento %}
+    {{ alert(_("Este reglamento va a reemplazar al vigente."), tipo="warning") }}
+    {% endif %}
+
+    {{ data_table(revision.columnas, revision.filas, etiqueta=_("Vista previa del documento")) }}
+
+    <div class="p-documentos__acciones">
+      {{ button(
+        _("Cancelar"),
+        variante="secondary",
+        href="/documentos",
+        attrs={"hx-get": "/documentos", "hx-target": ".p-documentos", "hx-swap": "outerHTML"},
+      ) }}
+      <form class="p-documentos__confirmar" method="post" action="/documentos/confirmar">
+        {{ hidden_field("csrf_token", csrf) }}
+        {{ hidden_field("revision_id", revision.revision_id) }}
+        {{ button(
+          _("Confirmar"),
+          variante="primary",
+          tipo="submit",
+          con_spinner=True,
+          attrs={
+            "hx-post": "/documentos/confirmar",
+            "hx-target": "#documentos-contenido",
+            "hx-swap": "outerHTML",
+            "hx-include": "closest .p-documentos__confirmar",
+          },
+        ) }}
+      </form>
+    </div>
+    {% else %}
+    <form
+      class="p-documentos__form"
+      method="post"
+      action="/documentos/revisar"
+      enctype="multipart/form-data"
+      hx-post="/documentos/revisar"
+      hx-encoding="multipart/form-data"
+      hx-target="#documentos-subida"
+      hx-swap="outerHTML"
+      data-doc-subida-form
+    >
+      {{ hidden_field("csrf_token", csrf) }}
+
+      {{ segmented(
+        "tipo",
+        tipos_documento,
+        seleccionada=tipo,
+        etiqueta=_("Tipo de documento"),
+        id_prefijo="doc-tipo",
+      ) }}
+
+      {{ field(
+        "archivo",
+        _("Archivo Markdown (.md)"),
+        tipo="file",
+        id="doc-archivo",
+        requerido=True,
+        ayuda=_("Un reglamento nuevo reemplaza al vigente. Descargá la plantilla para ver el formato."),
+        attrs={"accept": ".md,text/markdown,text/plain"},
+      ) }}
+
+      {% if errores_revision %}
+      {% call alert(
+        None,
+        tipo="danger",
+        titulo=_("No se puede guardar. Corregí esto y volvé a subirlo:"),
+      ) %}
+      <ul class="p-documentos__errores">
+        {% for err in errores_revision %}
+        <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+      {% endcall %}
+      {% endif %}
+
+      <div class="p-documentos__acciones">
+        {{ button(_("Revisar archivo"), variante="primary", tipo="submit") }}
+      </div>
+    </form>
+    {% endif %}
+  </div>
+  {% endcall %}
+</div>

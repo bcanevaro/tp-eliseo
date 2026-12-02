@@ -21,7 +21,7 @@
 {% macro _celda(celda, ocultos=[]) -%}
 {% set tipo = celda.get("tipo", "texto") if celda is mapping else "texto" %}
 {% set alineacion = celda.get("alineacion") if celda is mapping else None %}
-<td class="c-data-table__td{% if alineacion == 'right' %} c-data-table__td--derecha{% endif %}{% if celda is mapping and celda.get('fuerte') %} c-data-table__td--fuerte{% endif %}{% if celda is mapping and celda.get('apagado') %} c-data-table__td--apagado{% endif %}{% if celda is mapping and celda.get('mono') %} c-data-table__td--mono{% endif %}">
+<td class="c-data-table__td{% if alineacion == 'right' %} c-data-table__td--derecha{% endif %}{% if celda is mapping and celda.get('fuerte') %} c-data-table__td--fuerte{% endif %}{% if celda is mapping and celda.get('apagado') %} c-data-table__td--apagado{% endif %}{% if celda is mapping and celda.get('mono') %} c-data-table__td--mono{% endif %}{% if celda is mapping and celda.get('envolver') %} c-data-table__td--envolver{% endif %}">
   {% for nombre, valor in ocultos %}
   {{ hidden_field(nombre, valor) }}
   {% endfor %}
@@ -44,6 +44,12 @@
   {{ field(celda.nombre, celda.etiqueta, tipo=celda.get("tipo_campo", "text"), valor=celda.get("valor", ""), id=celda.get("id"), etiqueta_oculta=True, tamano=celda.get("tamano"), attrs=celda.get("attrs", {})) }}
   {% elif tipo == "boton" %}
   {{ button(celda.texto, variante=celda.get("variante", "secondary"), href=celda.get("href"), tipo=celda.get("tipo_boton", "button"), attrs=celda.get("attrs", {})) }}
+  {% elif tipo == "botones" %}
+  <div class="c-data-table__acciones">
+    {% for b in celda.botones %}
+    {{ button(b.texto, variante=b.get("variante", "secondary"), href=b.get("href"), tipo=b.get("tipo_boton", "button"), attrs=b.get("attrs", {})) }}
+    {% endfor %}
+  </div>
   {% else %}
   {{ celda.valor if celda is mapping else celda }}
   {% endif %}

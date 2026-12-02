@@ -1,0 +1,14 @@
+{#- stepper(pasos, etiqueta=None, attrs={})
+    Indicador de pasos numerados (spec §7.2, usado en Documentos).
+    `pasos`: lista de dicts `{texto, estado?}` con `estado` en "activo", "completo" o "pendiente"
+    (por defecto "pendiente"). `etiqueta`: aria-label traducido. Textos ya traducidos. -#}
+{% macro stepper(pasos, etiqueta=None, attrs={}) -%}
+<ol class="c-stepper"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}{{ attrs | xmlattr }}>
+  {% for paso in pasos %}
+  {% set estado = paso.get("estado", "pendiente") %}
+  <li class="c-stepper__paso c-stepper__paso--{{ estado }}"{% if estado == "activo" %} aria-current="step"{% endif %}>
+    {{ paso.texto }}
+  </li>
+  {% endfor %}
+</ol>
+{%- endmacro %}

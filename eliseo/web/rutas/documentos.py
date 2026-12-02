@@ -1,0 +1,473 @@
+"""Documentos del edificio activo: reglamento y actas (spec panel-web §4.10, FR-095 a FR-103).
+
+- `GET /documentos`: lista, avisos (FR-096, FR-097) y bloque de subida con revisión previa.
+- `GET /documentos/plantilla/{tipo}` y `GET /documentos/{doc_id}/original`: descargas que devuelven
+  el archivo tanto con `HX-Request` como sin él (BR-003).
+- `POST /documentos/revisar`: valida un `.md` en multipart (422 con errores y su línea si falla) y
+  guarda los bytes en memoria del proceso (`app.state.revisiones`) ligados a `(sid, revision_id)`.
+- `POST /documentos/confirmar`: guarda e indexa el archivo revisado (con progreso, BR-042).
+- `POST /documentos/{doc_id}/baja`: da de baja un acta tras `confirm_dialog` (BR-040, BR-041).
+- `POST /documentos/reintentar`: reintenta la indexación de los documentos activos (BR-042).
+"""
+from __future__ import annotations
+
+import re
+import secrets
+import time
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from starlette.responses import RedirectResponse, Response
+
+from eliseo import documentos as docs
+from eliseo.cuentas import Sesion
+from eliseo.panel import documentos as panel_docs
+from eliseo.panel import padron
+from eliseo.web import i18n, sesion as ses
+from eliseo.web.i18n import _, ngettext
+from eliseo.web.plantillas import render
+from eliseo.web.sesion import requiere_edificio, sesion_actual
+
+router = APIRouter()
+
+TTL_REVISION = 30 * 60  # 30 minutos en memoria del proceso
+MAX_REVISIONES_POR_SESION = 5
+_TIPOS = {"reglamento": "Reglamento", "acta": "Acta"}
+
+
+class RevisionesPendientes:
+    """Archivos revisados a la espera de confirmación (en memoria del proceso, un solo worker §7.6).
+
+    Evita guardar el archivo en la cookie (~4 KB) y conserva los bytes exactos para `original()`.
+    """
+
+    def __init__(self) -> None:
+        self._items: dict[tuple[str, str], dict] = {}
+
+    def _limpiar(self) -> None:
+        ahora = time.time()
+        for clave in [k for k, v in self._items.items() if ahora - v["creado"] > TTL_REVISION]:
+            del self._items[clave]
+
+    def guardar(
+        self,
+        sid: str,
+        consorcio_id: str,
+        tipo: str,
+        contenido: bytes,
+        nombre_archivo: str,
+        ref: str,
+    ) -> str:
+        self._limpiar()
+        del_sid = sorted(
+            ((k, v["creado"]) for k, v in self._items.items() if k[0] == sid),
+            key=lambda par: par[1],
+        )
+        while len(del_sid) >= MAX_REVISIONES_POR_SESION:
+            vieja, _ = del_sid.pop(0)
+            self._items.pop(vieja, None)
+        rid = secrets.token_urlsafe(16)
+        self._items[(sid, rid)] = {
+            "consorcio_id": consorcio_id,
+            "tipo": tipo,
+            "contenido": contenido,
+            "nombre_archivo": nombre_archivo,
+            "ref": ref,
+            "creado": time.time(),
+        }
+        return rid
+
+    def obtener(self, sid: str, revision_id: str, consorcio_id: str) -> dict | None:
+        self._limpiar()
+        item = self._items.get((sid, revision_id))
+        if item is None or item["consorcio_id"] != consorcio_id:
+            return None
+        return item
+
+    def borrar(self, sid: str, revision_id: str) -> None:
+        self._items.pop((sid, revision_id), None)
+
+
+def _revisiones(request: Request) -> RevisionesPendientes:
+    if not hasattr(request.app.state, "revisiones"):
+        request.app.state.revisiones = RevisionesPendientes()
+    return request.app.state.revisiones
+
+
+def _normalizar_tipo(valor: str | None) -> str:
+    return _TIPOS.get((valor or "").strip().lower(), "Reglamento")
+
+
+def _nombre_seguro(nombre: str) -> str:
+    limpio = re.sub(r'["\r\n\\]', "_", nombre).strip()
+    return limpio or "documento.md"
+
+
+def _columnas_documentos() -> list[dict]:
+    return [
+        {"texto": _("Tipo")},
+        {"texto": _("Referencia")},
+        {"texto": _("Fecha")},
+        {"texto": _("Estado")},
+        {"texto": _("Búsqueda")},
+        {"texto": _("Subido por")},
+        {"texto": _("Acciones"), "sr_only": True, "alineacion": "right"},
+    ]
+
+
+def _estado_badge(estado: str) -> tuple[str, str]:
+    if estado == "activo":
+        return _("Vigente"), "ok"
+    if estado == "reemplazado":
+        return _("Reemplazado"), "neutral"
+    return _("De baja"), "neutral"
+
+
+def _filas_documentos(lista: list[dict]) -> list[dict]:
+    filas = []
+    for d in lista:
+        etiqueta_estado, variante_estado = _estado_badge(d["estado"])
+        if d["estado"] == "activo":
+            celda_indexado = {
+                "tipo": "badge",
+                "texto": _("Indexado") if d["indexado"] else _("Pendiente de indexar"),
+                "variante": "ok" if d["indexado"] else "pendiente",
+            }
+        else:
+            celda_indexado = {"tipo": "texto", "valor": "—", "apagado": True}
+
+        autor = d["subido_por"] or "—"
+        cuando = i18n.fecha_hora(d["creado"]) if d.get("creado") else ""
+        subido_texto = _("%(autor)s · %(cuando)s", autor=autor, cuando=cuando) if cuando else autor
+
+        botones = [
+            {
+                "texto": _("Original"),
+                "variante": "secondary",
+                "href": f"/documentos/{d['doc_id']}/original",
+            }
+        ]
+        if d["estado"] == "activo" and d["tipo"] == "Acta":
+            botones.append(
+                {
+                    "texto": _("Dar de baja"),
+                    "variante": "destructive",
+                    "tipo_boton": "button",
+                    "attrs": {"data-abre-dialogo": f"dialogo-baja-doc-{d['doc_id']}"},
+                }
+            )
+
+        filas.append(
+            {
+                "celdas": [
+                    {"tipo": "texto", "valor": _("Reglamento") if d["tipo"] == "Reglamento" else _("Acta"), "fuerte": True},
+                    {"tipo": "texto", "valor": d["ref"], "mono": True},
+                    {"tipo": "texto", "valor": i18n.fecha(d["fecha"]) or (d["fecha"] or "—")},
+                    {"tipo": "badge", "texto": etiqueta_estado, "variante": variante_estado},
+                    celda_indexado,
+                    {"tipo": "texto", "valor": subido_texto, "apagado": True},
+                    {"tipo": "botones", "botones": botones, "alineacion": "right"},
+                ],
+            }
+        )
+    return filas
+
+
+def _pasos_subida(tipo: str, en_revision: bool) -> list[dict]:
+    tipo_txt = _("Reglamento") if tipo == "Reglamento" else _("Acta")
+    if en_revision:
+        return [
+            {"texto": _("1. Tipo: %(tipo)s", tipo=tipo_txt), "estado": "completo"},
+            {"texto": _("2. Archivo"), "estado": "completo"},
+            {"texto": _("3. Revisar y guardar"), "estado": "activo"},
+        ]
+    return [
+        {"texto": _("1. Tipo: %(tipo)s", tipo=tipo_txt), "estado": "activo"},
+        {"texto": _("2. Archivo"), "estado": "activo"},
+        {"texto": _("3. Revisar y guardar"), "estado": "pendiente"},
+    ]
+
+
+def _contexto_documentos(
+    sesion: Sesion,
+    consorcio_id: str,
+    *,
+    tipo: str = "Reglamento",
+    errores_revision: list[str] | None = None,
+    revision: dict | None = None,
+    error_baja: str | None = None,
+) -> dict:
+    datos_edificio = padron.consorcio(sesion, consorcio_id)
+    lista = panel_docs.listar(sesion, consorcio_id)
+    activos = [d for d in lista if d["estado"] == "activo"]
+    tiene_reglamento = any(d["tipo"] == "Reglamento" for d in activos)
+    hay_sin_indexar = any(not d["indexado"] for d in activos)
+    actas_activas = [d for d in activos if d["tipo"] == "Acta"]
+    tipo_norm = _normalizar_tipo(tipo)
+    plantilla_href = f"/documentos/plantilla/{tipo_norm.lower()}"
+    plantilla_texto = (
+        _("Descargar plantilla de reglamento")
+        if tipo_norm == "Reglamento"
+        else _("Descargar plantilla de acta")
+    )
+    return {
+        "seccion": "documentos",
+        "edificio_nombre": datos_edificio["nombre"],
+        "columnas_documentos": _columnas_documentos(),
+        "filas_documentos": _filas_documentos(lista),
+        "actas_activas": actas_activas,
+        "sin_reglamento": not tiene_reglamento,
+        "hay_sin_indexar": hay_sin_indexar,
+        "error_baja": error_baja,
+        "tipo": tipo_norm,
+        "tipos_documento": [
+            ("Reglamento", _("Reglamento")),
+            ("Acta", _("Acta")),
+        ],
+        "plantilla_href": plantilla_href,
+        "plantilla_texto": plantilla_texto,
+        "plantilla_attrs": {
+            "data-plantilla-enlace": "",
+            "data-href-reglamento": "/documentos/plantilla/reglamento",
+            "data-href-acta": "/documentos/plantilla/acta",
+            "data-texto-reglamento": _("Descargar plantilla de reglamento"),
+            "data-texto-acta": _("Descargar plantilla de acta"),
+        },
+        "pasos_subida": _pasos_subida(tipo_norm, revision is not None),
+        "errores_revision": errores_revision or [],
+        "revision": revision,
+    }
+
+
+def _armar_revision(
+    rev: docs.Revision,
+    *,
+    revision_id: str,
+    tipo: str,
+    nombre_archivo: str,
+    reemplaza_reglamento: bool,
+) -> dict:
+    cantidad = (
+        ngettext("%(num)d artículo", "%(num)d artículos", len(rev.secciones))
+        if tipo == "Reglamento"
+        else ngettext("%(num)d punto", "%(num)d puntos", len(rev.secciones))
+    )
+    columnas = [
+        {"texto": _("Id")},
+        {"texto": _("Título")},
+        {"texto": _("Modifica")},
+        {"texto": _("Texto")},
+    ]
+    filas = [
+        {
+            "celdas": [
+                {"tipo": "texto", "valor": s.ref, "mono": True},
+                {"tipo": "texto", "valor": s.titulo, "fuerte": True},
+                {
+                    "tipo": "texto",
+                    "valor": f"{s.modifica} ({s.efecto})" if s.modifica else "—",
+                    "apagado": not s.modifica,
+                },
+                {
+                    "tipo": "texto",
+                    "valor": (s.texto[:120] + "…") if len(s.texto) > 120 else s.texto,
+                    "envolver": True,
+                },
+            ],
+        }
+        for s in rev.secciones
+    ]
+    return {
+        "revision_id": revision_id,
+        "tipo": tipo,
+        "ref": rev.ref,
+        "fecha": i18n.fecha(rev.fecha) or (rev.fecha or ""),
+        "nombre_archivo": nombre_archivo,
+        "cantidad": cantidad,
+        "reemplaza_reglamento": reemplaza_reglamento,
+        "columnas": columnas,
+        "filas": filas,
+    }
+
+
+def _respuesta_actualizada(request: Request, sesion: Sesion, consorcio_id: str, toast: str):
+    if ses.es_htmx(request):
+        ctx = _contexto_documentos(sesion, consorcio_id)
+        resp = render(request, "partials/documentos_contenido.html", ctx)
+        return ses.disparar_toast(resp, toast)
+    ses.toast_despues(request, toast)
+    return RedirectResponse("/documentos", status_code=303)
+
+
+def _respuesta_error_subida(
+    request: Request,
+    sesion: Sesion,
+    consorcio_id: str,
+    *,
+    tipo: str,
+    errores: list[str],
+    retarget: bool = False,
+):
+    ctx = _contexto_documentos(sesion, consorcio_id, tipo=tipo, errores_revision=errores)
+    if ses.es_htmx(request):
+        resp = render(request, "partials/documentos_subida.html", ctx, status_code=422)
+        if retarget:
+            resp.headers["HX-Retarget"] = "#documentos-subida"
+            resp.headers["HX-Reswap"] = "outerHTML"
+        return resp
+    return render(request, "pages/documentos.html", ctx, status_code=422)
+
+
+@router.get("/documentos")
+def pagina(
+    request: Request,
+    tipo: str = "Reglamento",
+    sesion: Sesion = Depends(sesion_actual),
+    consorcio_id: str = Depends(requiere_edificio),
+):
+    """FR-095 a FR-100: lista de documentos, avisos y bloque de subida."""
+    return render(request, "pages/documentos.html", _contexto_documentos(sesion, consorcio_id, tipo=tipo))
+
+
+@router.get("/documentos/plantilla/{tipo}")
+def descargar_plantilla(tipo: str, _sesion: Sesion = Depends(sesion_actual)):
+    """FR-100 / BR-003: descarga la plantilla de reglamento o acta (igual con y sin HX-Request)."""
+    tipo_norm = _TIPOS.get(tipo.strip().lower())
+    if not tipo_norm:
+        raise HTTPException(status_code=404)
+    contenido = docs.PLANTILLA[tipo_norm].encode("utf-8")
+    nombre = f"plantilla-{tipo_norm.lower()}.md"
+    return Response(
+        content=contenido,
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
+    )
+
+
+@router.get("/documentos/{doc_id}/original")
+def descargar_original(doc_id: int, sesion: Sesion = Depends(sesion_actual)):
+    """FR-098 / BR-003: descarga el archivo original del documento (igual con y sin HX-Request)."""
+    nombre, contenido = panel_docs.original(sesion, doc_id)
+    return Response(
+        content=contenido,
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{_nombre_seguro(nombre)}"'},
+    )
+
+
+@router.post("/documentos/revisar")
+async def revisar(
+    request: Request,
+    sesion: Sesion = Depends(sesion_actual),
+    consorcio_id: str = Depends(requiere_edificio),
+):
+    """FR-101, FR-102: valida el archivo subido y devuelve errores (422) o la vista previa (200)."""
+    form = await request.form()
+    tipo = _normalizar_tipo(str(form.get("tipo") or "Reglamento"))
+    archivo = form.get("archivo")
+    if archivo is None or not hasattr(archivo, "read"):
+        return _respuesta_error_subida(
+            request, sesion, consorcio_id, tipo=tipo,
+            errores=[_("Elegí un archivo Markdown (.md) para revisar.")],
+        )
+    contenido = await archivo.read()
+    nombre_archivo = (getattr(archivo, "filename", None) or "").strip() or f"{tipo.lower()}.md"
+    if not contenido:
+        return _respuesta_error_subida(
+            request, sesion, consorcio_id, tipo=tipo,
+            errores=[_("El archivo está vacío.")],
+        )
+
+    rev = panel_docs.revisar(sesion, consorcio_id, tipo, contenido)
+    if not rev.ok:
+        return _respuesta_error_subida(
+            request, sesion, consorcio_id, tipo=tipo,
+            errores=[str(e) for e in rev.errores],
+        )
+
+    sid = request.session.get("sid", "")
+    rid = _revisiones(request).guardar(sid, consorcio_id, tipo, contenido, nombre_archivo, rev.ref or tipo.upper())
+    lista = panel_docs.listar(sesion, consorcio_id)
+    tiene_reglamento = any(d["estado"] == "activo" and d["tipo"] == "Reglamento" for d in lista)
+    vista = _armar_revision(
+        rev,
+        revision_id=rid,
+        tipo=tipo,
+        nombre_archivo=nombre_archivo,
+        reemplaza_reglamento=tipo == "Reglamento" and tiene_reglamento,
+    )
+    ctx = _contexto_documentos(sesion, consorcio_id, tipo=tipo, revision=vista)
+    plantilla = "partials/documentos_subida.html" if ses.es_htmx(request) else "pages/documentos.html"
+    return render(request, plantilla, ctx)
+
+
+@router.post("/documentos/confirmar")
+async def confirmar(
+    request: Request,
+    sesion: Sesion = Depends(sesion_actual),
+    consorcio_id: str = Depends(requiere_edificio),
+):
+    """FR-103 / BR-042: guarda e indexa el documento previamente revisado."""
+    form = await request.form()
+    revision_id = str(form.get("revision_id") or "").strip()
+    sid = request.session.get("sid", "")
+    pendiente = _revisiones(request).obtener(sid, revision_id, consorcio_id)
+    if pendiente is None:
+        return _respuesta_error_subida(
+            request, sesion, consorcio_id, tipo="Reglamento",
+            errores=[_("La revisión venció. Volvé a subir el archivo.")],
+            retarget=True,
+        )
+    try:
+        panel_docs.confirmar(
+            sesion,
+            consorcio_id,
+            pendiente["tipo"],
+            pendiente["contenido"],
+            pendiente["nombre_archivo"],
+        )
+    except docs.DocumentoInvalido as exc:
+        _revisiones(request).borrar(sid, revision_id)
+        return _respuesta_error_subida(
+            request, sesion, consorcio_id, tipo=pendiente["tipo"],
+            errores=[str(e) for e in exc.revision.errores],
+            retarget=True,
+        )
+    _revisiones(request).borrar(sid, revision_id)
+    return _respuesta_actualizada(
+        request, sesion, consorcio_id,
+        _("%(ref)s guardado: el bot ya lo usa.", ref=pendiente["ref"]),
+    )
+
+
+@router.post("/documentos/{doc_id}/baja")
+def dar_de_baja(
+    request: Request,
+    doc_id: int,
+    sesion: Sesion = Depends(sesion_actual),
+    consorcio_id: str = Depends(requiere_edificio),
+):
+    """FR-099 / BR-040: da de baja un acta activa."""
+    lista = panel_docs.listar(sesion, consorcio_id)
+    ref = next((d["ref"] for d in lista if d["doc_id"] == doc_id), str(doc_id))
+    try:
+        panel_docs.dar_de_baja(sesion, consorcio_id, doc_id)
+    except ValueError as exc:
+        ctx = _contexto_documentos(sesion, consorcio_id, error_baja=str(exc))
+        plantilla = "partials/documentos_contenido.html" if ses.es_htmx(request) else "pages/documentos.html"
+        return render(request, plantilla, ctx, status_code=422)
+    return _respuesta_actualizada(
+        request, sesion, consorcio_id,
+        _("%(ref)s dado de baja.", ref=ref),
+    )
+
+
+@router.post("/documentos/reintentar")
+def reintentar_indexacion(
+    request: Request,
+    sesion: Sesion = Depends(sesion_actual),
+    consorcio_id: str = Depends(requiere_edificio),
+):
+    """FR-097 / BR-042: reintenta indexar los documentos activos del edificio."""
+    ok = panel_docs.reintentar_indexacion(sesion, consorcio_id)
+    toast = _("Documentos indexados.") if ok else _("No se pudo indexar: probá más tarde.")
+    return _respuesta_actualizada(request, sesion, consorcio_id, toast)

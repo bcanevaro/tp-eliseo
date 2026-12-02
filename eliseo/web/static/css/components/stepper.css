@@ -1,0 +1,31 @@
+.c-stepper {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  font-size: var(--text-base);
+}
+
+.c-stepper__paso {
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+}
+
+.c-stepper__paso--activo,
+.c-stepper__paso--completo {
+  background: var(--color-neutral-bg);
+  color: var(--color-text);
+  font-weight: var(--weight-bold);
+  box-shadow: inset 0 -2px 0 var(--color-text);
+}
+
+@media (max-width: 520px) {
+  .c-stepper {
+    grid-template-columns: 1fr;
+  }
+}

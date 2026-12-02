@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 18:19-0300\n"
+"POT-Creation-Date: 2026-12-02 18:37-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -18,6 +18,10 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
+
+#, python-format
+msgid "%(autor)s · %(cuando)s"
+msgstr "%(autor)s · %(cuando)s"
 
 #, python-format
 msgid "%(edificio)s · %(unidad)s"
@@ -38,6 +42,20 @@ msgstr "%(nombre)s creado."
 #, python-format
 msgid "%(nombre)s dado de baja."
 msgstr "%(nombre)s dado de baja."
+
+#, python-format
+msgid "%(num)d artículo"
+msgid_plural "%(num)d artículos"
+msgstr[0] "%(num)d artículo"
+msgstr[1] "%(num)d artículos"
+msgstr[2] ""
+
+#, python-format
+msgid "%(num)d punto"
+msgid_plural "%(num)d puntos"
+msgstr[0] "%(num)d punto"
+msgstr[1] "%(num)d puntos"
+msgstr[2] ""
 
 #, python-format
 msgid "%(num)d unidad"
@@ -73,6 +91,14 @@ msgid_plural "%(num)s unidades"
 msgstr[0] "%(num)s unidad"
 msgstr[1] "%(num)s unidades"
 msgstr[2] ""
+
+#, python-format
+msgid "%(ref)s dado de baja."
+msgstr "%(ref)s dado de baja."
+
+#, python-format
+msgid "%(ref)s guardado: el bot ya lo usa."
+msgstr "%(ref)s guardado: el bot ya lo usa."
 
 #, python-format
 msgid "%(u)s: %(c)s"
@@ -118,8 +144,18 @@ msgstr "%(unidad)s, sin pendientes, %(vecino)s"
 msgid "%(unidades)s · %(vecinos)s"
 msgstr "%(unidades)s · %(vecinos)s"
 
+#, python-format
+msgid "1. Tipo: %(tipo)s"
+msgstr "1. Tipo: %(tipo)s"
+
 msgid "11 5555-1234"
 msgstr "11 5555-1234"
+
+msgid "2. Archivo"
+msgstr "2. Archivo"
+
+msgid "3. Revisar y guardar"
+msgstr "3. Revisar y guardar"
 
 msgid "911 · guardia de la administración"
 msgstr "911 · guardia de la administración"
@@ -134,8 +170,14 @@ msgstr "Abrir"
 msgid "Abrir el caso #%(n)s"
 msgstr "Abrir el caso #%(n)s"
 
+msgid "Acciones"
+msgstr "Acciones"
+
 msgid "Acción"
 msgstr "Acción"
+
+msgid "Acta"
+msgstr "Acta"
 
 msgid "Actualizado"
 msgstr "Actualizado"
@@ -173,6 +215,9 @@ msgstr "Aprobado"
 msgid "Aprobar"
 msgstr "Aprobar"
 
+msgid "Archivo Markdown (.md)"
+msgstr "Archivo Markdown (.md)"
+
 #, python-format
 msgid "Asignar según la hipótesis %(h)s"
 msgstr "Asignar según la hipótesis %(h)s"
@@ -185,6 +230,9 @@ msgstr "Bandeja"
 
 msgid "Bienvenida"
 msgstr "Bienvenida"
+
+msgid "Búsqueda"
+msgstr "Búsqueda"
 
 msgid "Cambiar de chat"
 msgstr "Cambiar de chat"
@@ -314,6 +362,10 @@ msgstr "Código del error: %(id)s"
 msgid "Dar de baja"
 msgstr "Dar de baja"
 
+#, python-format
+msgid "Dar de baja %(ref)s"
+msgstr "Dar de baja %(ref)s"
+
 msgid "Dar de baja este edificio"
 msgstr "Dar de baja este edificio"
 
@@ -329,12 +381,21 @@ msgstr "Datos del reclamo"
 msgid "Datos y unidades"
 msgstr "Datos y unidades"
 
+msgid "De baja"
+msgstr "De baja"
+
 msgid "Depto"
 msgstr "Depto"
 
 #, python-format
 msgid "Depto de %(u)s"
 msgstr "Depto de %(u)s"
+
+msgid "Descargar plantilla de acta"
+msgstr "Descargar plantilla de acta"
+
+msgid "Descargar plantilla de reglamento"
+msgstr "Descargar plantilla de reglamento"
 
 msgid "Desde"
 msgstr "Desde"
@@ -360,6 +421,16 @@ msgstr "Dirección"
 msgid "Documentos"
 msgstr "Documentos"
 
+#, python-format
+msgid "Documentos de %(edificio)s"
+msgstr "Documentos de %(edificio)s"
+
+msgid "Documentos del edificio"
+msgstr "Documentos del edificio"
+
+msgid "Documentos indexados."
+msgstr "Documentos indexados."
+
 msgid "Edificio"
 msgstr "Edificio"
 
@@ -380,6 +451,9 @@ msgstr "Editar o dar de baja a %(nombre)s"
 msgid "Editar vecino"
 msgstr "Editar vecino"
 
+msgid "El archivo está vacío."
+msgstr "El archivo está vacío."
+
 msgid "El bot no encontró una fuente que responda esto y no contestó."
 msgstr "El bot no encontró una fuente que responda esto y no contestó."
 
@@ -395,6 +469,12 @@ msgstr "El caso #%(n)s ya tenía una decisión: no se ejecutó nada de nuevo."
 
 msgid "El código sirve una sola vez y vence a los 15 minutos."
 msgstr "El código sirve una sola vez y vence a los 15 minutos."
+
+msgid "El reglamento y las actas son lo único que el bot usa para responder y para analizar reclamos."
+msgstr "El reglamento y las actas son lo único que el bot usa para responder y para analizar reclamos."
+
+msgid "Elegí un archivo Markdown (.md) para revisar."
+msgstr "Elegí un archivo Markdown (.md) para revisar."
 
 msgid "Elegí un elemento de la bandeja."
 msgstr "Elegí un elemento de la bandeja."
@@ -418,9 +498,6 @@ msgstr "Email o contraseña incorrectos"
 msgid "En análisis"
 msgstr "En análisis"
 
-msgid "En construcción"
-msgstr "En construcción"
-
 msgid "En contra"
 msgstr "En contra"
 
@@ -433,11 +510,15 @@ msgstr "Enviar respuesta"
 msgid "Escrito por la IA · revisalo antes de aprobar"
 msgstr "Escrito por la IA · revisalo antes de aprobar"
 
+msgid ""
+"Esta acta dejará de usarse en las búsquedas y citas nuevas del bot. Los casos anteriores "
+"conservan sus citas."
+msgstr ""
+"Esta acta dejará de usarse en las búsquedas y citas nuevas del bot. Los casos anteriores "
+"conservan sus citas."
+
 msgid "Esta dirección no acepta ese pedido."
 msgstr "Esta dirección no acepta ese pedido."
-
-msgid "Esta sección del panel nuevo todavía no está lista. Mientras tanto, usá el panel de siempre."
-msgstr "Esta sección del panel nuevo todavía no está lista. Mientras tanto, usá el panel de siempre."
 
 msgid "Estado"
 msgstr "Estado"
@@ -448,8 +529,14 @@ msgstr "Estado del chat de avisos"
 msgid "Estados del corte"
 msgstr "Estados del corte"
 
+msgid "Este edificio no tiene reglamento: el bot no puede responder consultas de reglamento."
+msgstr "Este edificio no tiene reglamento: el bot no puede responder consultas de reglamento."
+
 msgid "Este edificio todavía no tiene vecinos."
 msgstr "Este edificio todavía no tiene vecinos."
+
+msgid "Este reglamento va a reemplazar al vigente."
+msgstr "Este reglamento va a reemplazar al vigente."
 
 msgid "Este vecino no tiene Telegram vinculado: el mensaje queda en cola hasta que escriba al bot."
 msgstr "Este vecino no tiene Telegram vinculado: el mensaje queda en cola hasta que escriba al bot."
@@ -487,6 +574,13 @@ msgid "Guardar unidades"
 msgstr "Guardar unidades"
 
 msgid ""
+"Hay documentos pendientes de indexar: el bot los encuentra igual, pero la búsqueda es menos "
+"precisa."
+msgstr ""
+"Hay documentos pendientes de indexar: el bot los encuentra igual, pero la búsqueda es menos "
+"precisa."
+
+msgid ""
 "Hay urgencias y tu administración no tiene un chat de avisos vinculado: vinculalo para recibirlas"
 " por Telegram."
 msgstr ""
@@ -510,8 +604,14 @@ msgstr "Hola"
 msgid "Hola, %(nombre)s"
 msgstr "Hola, %(nombre)s"
 
+msgid "Id"
+msgstr "Id"
+
 msgid "Incompleto"
 msgstr "Incompleto"
+
+msgid "Indexado"
+msgstr "Indexado"
 
 msgid "Ingresar"
 msgstr "Ingresar"
@@ -530,6 +630,9 @@ msgstr "La página venció."
 
 msgid "La página venció. Recargala y probá de nuevo."
 msgstr "La página venció. Recargala y probá de nuevo."
+
+msgid "La revisión venció. Volvé a subir el archivo."
+msgstr "La revisión venció. Volvé a subir el archivo."
 
 msgid "Las urgencias de tus edificios llegan a ese chat."
 msgstr "Las urgencias de tus edificios llegan a ese chat."
@@ -578,6 +681,9 @@ msgstr "Mensaje final al vecino"
 msgid "Mensaje propuesto al vecino"
 msgstr "Mensaje propuesto al vecino"
 
+msgid "Modifica"
+msgstr "Modifica"
+
 msgid "Modificar"
 msgstr "Modificar"
 
@@ -620,6 +726,12 @@ msgstr "No se le envía ningún mensaje al vecino."
 msgid "No se pudo ejecutar la decisión. Revisá el estado del caso antes de reintentar."
 msgstr "No se pudo ejecutar la decisión. Revisá el estado del caso antes de reintentar."
 
+msgid "No se pudo indexar: probá más tarde."
+msgstr "No se pudo indexar: probá más tarde."
+
+msgid "No se puede guardar. Corregí esto y volvé a subirlo:"
+msgstr "No se puede guardar. Corregí esto y volvé a subirlo:"
+
 msgid "Nombre"
 msgstr "Nombre"
 
@@ -628,6 +740,9 @@ msgstr "Nombre y apellido"
 
 msgid "Nuevo edificio"
 msgstr "Nuevo edificio"
+
+msgid "Original"
+msgstr "Original"
 
 msgid "PB"
 msgstr "PB"
@@ -641,6 +756,9 @@ msgstr "Padrón de vecinos"
 msgid "Panel de la administración"
 msgstr "Panel de la administración"
 
+msgid "Pasos"
+msgstr "Pasos"
+
 msgid "Pedido"
 msgstr "Pedido"
 
@@ -649,6 +767,9 @@ msgstr "Pedido que se crea"
 
 msgid "Pendiente de aprobación"
 msgstr "Pendiente de aprobación"
+
+msgid "Pendiente de indexar"
+msgstr "Pendiente de indexar"
 
 msgid "Pide hablar con una persona"
 msgstr "Pide hablar con una persona"
@@ -727,6 +848,12 @@ msgstr "Recomendación: inspección."
 msgid "Reemplaza al mensaje propuesto por la IA."
 msgstr "Reemplaza al mensaje propuesto por la IA."
 
+msgid "Reemplazado"
+msgstr "Reemplazado"
+
+msgid "Referencia"
+msgstr "Referencia"
+
 msgid "Registrado"
 msgstr "Registrado"
 
@@ -736,6 +863,12 @@ msgstr "Registro"
 msgid "Registro de decisiones"
 msgstr "Registro de decisiones"
 
+msgid "Reglamento"
+msgstr "Reglamento"
+
+msgid "Reintentar indexación"
+msgstr "Reintentar indexación"
+
 msgid "Reparto de expensas"
 msgstr "Reparto de expensas"
 
@@ -744,6 +877,9 @@ msgstr "Respuesta al vecino (sale por Telegram como respuesta de la administraci
 
 msgid "Respuesta encolada para el vecino."
 msgstr "Respuesta encolada para el vecino."
+
+msgid "Revisar archivo"
+msgstr "Revisar archivo"
 
 msgid "Revisar y confirmar"
 msgstr "Revisar y confirmar"
@@ -822,6 +958,15 @@ msgstr "Solo quien está en el padrón puede usar el bot. El bot reconoce a cada
 msgid "Solo urgencias"
 msgstr "Solo urgencias"
 
+msgid "Subido por"
+msgstr "Subido por"
+
+msgid "Subir un documento"
+msgstr "Subir un documento"
+
+msgid "Subí el reglamento de copropiedad para que el bot pueda responder consultas."
+msgstr "Subí el reglamento de copropiedad para que el bot pueda responder consultas."
+
 msgid ""
 "Sus vecinos dejan de poder usar el bot y sus documentos salen de las búsquedas. El historial de "
 "casos se conserva."
@@ -841,8 +986,17 @@ msgstr "Teléfono"
 msgid "Teléfono de emergencias"
 msgstr "Teléfono de emergencias"
 
+msgid "Texto"
+msgstr "Texto"
+
 msgid "Texto de la fuente"
 msgstr "Texto de la fuente"
+
+msgid "Tipo"
+msgstr "Tipo"
+
+msgid "Tipo de documento"
+msgstr "Tipo de documento"
 
 msgid "Todas las citas existen y están vigentes"
 msgstr "Todas las citas existen y están vigentes"
@@ -858,6 +1012,9 @@ msgstr "Todavía no hay dictamen para este caso"
 
 msgid "Todavía no hay dictamen para este caso."
 msgstr "Todavía no hay dictamen para este caso."
+
+msgid "Todavía no hay documentos"
+msgstr "Todavía no hay documentos"
 
 msgid "Todavía no hay edificios"
 msgstr "Todavía no hay edificios"
@@ -883,11 +1040,17 @@ msgstr "Tu decisión"
 msgid "Tu respuesta al vecino (opcional)"
 msgstr "Tu respuesta al vecino (opcional)"
 
+msgid "Título"
+msgstr "Título"
+
 msgid "Ubicación"
 msgstr "Ubicación"
 
 msgid "Ubicación y decisión"
 msgstr "Ubicación y decisión"
+
+msgid "Un reglamento nuevo reemplaza al vigente. Descargá la plantilla para ver el formato."
+msgstr "Un reglamento nuevo reemplaza al vigente. Descargá la plantilla para ver el formato."
 
 msgid "Una unidad con vecinos o casos no se puede quitar. Los coeficientes tienen que sumar 1."
 msgstr "Una unidad con vecinos o casos no se puede quitar. Los coeficientes tienen que sumar 1."
@@ -944,6 +1107,9 @@ msgstr "Verificador"
 msgid "Verificador de citas"
 msgstr "Verificador de citas"
 
+msgid "Vigente"
+msgstr "Vigente"
+
 msgid "Vinculado"
 msgstr "Vinculado"
 
@@ -952,6 +1118,13 @@ msgstr "Vincular chat de avisos"
 
 msgid "Vincular en Configuración"
 msgstr "Vincular en Configuración"
+
+msgid "Vista previa del documento"
+msgstr "Vista previa del documento"
+
+#, python-format
+msgid "Vista previa · %(ref)s · %(fecha)s · %(cantidad)s"
+msgstr "Vista previa · %(ref)s · %(fecha)s · %(cantidad)s"
 
 msgid "responsable: el consorcio"
 msgstr "responsable: el consorcio"

@@ -199,7 +199,7 @@ def ruta_caso_de_prueba(app_web):
 
     def caso(request: Request, caso_id: int, sesion=Depends(ses.sesion_actual)):
         ses.activar_edificio_de(request, sesion, escritura.obtener_caso(get_conn(), caso_id))
-        return render(request, "pages/en_construccion.html", {"titulo": "-"})
+        return render(request, "pages/bienvenida.html", {})
 
     app_web.add_api_route("/_prueba/casos/{caso_id}", caso, methods=["GET"])
 
