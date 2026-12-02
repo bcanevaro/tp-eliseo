@@ -1,6 +1,6 @@
 # Iteración 9 — Documentos
 
-- **SHA:** (pending — user commits). Rama `feat/panel-web`.
+- **SHA:** `e001bac`. Rama `feat/panel-web`.
 - **Decisiones:** D-017 (archivo revisado en `app.state.revisiones` entre `/revisar` y `/confirmar`). Sin tokens nuevos.
 
 ## Criterios

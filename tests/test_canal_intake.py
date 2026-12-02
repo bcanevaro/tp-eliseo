@@ -137,6 +137,23 @@ def test_bot_vincula_saluda_y_responde_con_estado(db_path):
     assert textos_enviados[0] == "🔎 Buscando en el reglamento…" and "REG-18" in textos_enviados[-1]
 
 
+# VC-090 y VC-091 (spec panel-web §4.9, FR-090 y FR-091)
+def test_vc090_vc091_telefono_no_registrado_no_deriva_y_usa_texto_nuevo(db_path):
+    runtime._grafos.cache_clear()
+    runtime._checkpointer.cache_clear()
+    antes = get_conn().execute("SELECT COUNT(*) FROM derivaciones").fetchone()[0]
+    ctx = _context()
+    asyncio.run(bot.on_contacto(_update(user_id=99, contacto=SimpleNamespace(user_id=99, phone_number="5491199998888")), ctx))
+    respuesta = ctx.bot.send_message.call_args.args[1]
+    assert respuesta == (
+        "Tu número no figura en el registro de ningún consorcio. "
+        "Pedile a tu administración que te agregue y volvé a escribirme."
+    )
+    assert "Le pedí" not in respuesta
+    despues = get_conn().execute("SELECT COUNT(*) FROM derivaciones").fetchone()[0]
+    assert despues == antes
+
+
 def test_bot_vacia_la_outbox(db_path, monkeypatch):
     vincular_chat_demo("123")
     escritura.encolar_mensaje(get_conn(), "admin:R4520", MensajeSaliente(texto="🚨 prueba"), clave="t1")

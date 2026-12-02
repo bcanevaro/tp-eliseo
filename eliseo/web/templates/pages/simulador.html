@@ -1,0 +1,57 @@
+{#- Simulador de vecino en modo demo (GET /simulador, FR-110 a FR-113). -#}
+{% extends "layouts/app.html" %}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/empty_state.html" import empty_state %}
+{% from "components/field.html" import field %}
+{% from "components/section_header.html" import section_header %}
+{% block titulo %}{{ _("Simulador de vecino") }}{% endblock %}
+{% block contenido %}
+<div class="p-simulador">
+  {% if not vecinos %}
+  <div class="p-simulador__vacio">
+    {{ empty_state(
+      _("Este edificio todavía no tiene vecinos cargados."),
+      texto=_("Agregá un vecino en el padrón para probar el simulador."),
+      accion={"texto": _("Ir a vecinos"), "href": "/vecinos"},
+    ) }}
+  </div>
+  {% else %}
+  <aside class="p-simulador__lateral">
+    {% call card() %}
+    <div class="p-simulador__info">
+      {{ section_header(
+        _("Simulador de vecino"),
+        bajada=_("Para probar sin Telegram: usa el mismo asistente que el bot. Los mensajes que la administración aprueba en el panel aparecen acá."),
+      ) }}
+      <form
+        class="p-simulador__selector"
+        method="get"
+        action="/simulador"
+        hx-get="/simulador"
+        hx-trigger="change"
+        hx-target=".p-simulador"
+        hx-swap="outerHTML"
+      >
+        {{ field(
+          "vecino",
+          _("Vecino"),
+          tipo="select",
+          valor=vecino_idx,
+          id="sim-vecino",
+          opciones=opciones_vecinos,
+        ) }}
+        <noscript>
+          {{ button(_("Cambiar vecino"), variante="secondary", tipo="submit") }}
+        </noscript>
+      </form>
+    </div>
+    {% endcall %}
+    {{ alert(_("Solo para demostraciones. No aparece si el modo demo está apagado."), tipo="warning") }}
+  </aside>
+
+  {% include "partials/simulador_chat.html" %}
+  {% endif %}
+</div>
+{% endblock %}

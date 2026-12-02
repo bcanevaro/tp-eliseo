@@ -1,6 +1,7 @@
 """Test de humo de punta a punta con stubs (spec grafo-orquestacion). Sin LLM ni red."""
 import pytest
 
+from eliseo import textos
 from eliseo.grafo import runtime
 from eliseo.plataforma import escritura
 from eliseo.plataforma.db import get_conn
@@ -49,8 +50,9 @@ def test_telefono_no_registrado_no_corre_intake(db_path, monkeypatch):
     runtime._grafos.cache_clear()
     msg = MensajeEntrante(chat_id="c", usuario_canal_id="x", texto="hola", telefono_compartido="+5491100009999")
     (salida,) = runtime.procesar_mensaje(msg)
-    assert "no figura" in salida.texto and not llamado
-    assert _derivaciones("telefono_no_registrado")
+    assert salida.texto == textos.TELEFONO_NO_REGISTRADO
+    assert "no figura" in salida.texto and "Le pedí" not in salida.texto and not llamado
+    assert not _derivaciones("telefono_no_registrado")
 
 
 def test_saludo_con_nombre_y_unidad(bot):

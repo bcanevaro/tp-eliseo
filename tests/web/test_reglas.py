@@ -625,11 +625,11 @@ def test_vc137_dar_de_baja_vecino_es_destructive(cliente_admin):
     assert botones == ["c-button c-button--destructive"]
 
 
-def test_vc122_una_ruta_dos_respuestas(cliente, cliente_admin, bandeja_demo):
+def test_vc122_una_ruta_dos_respuestas(cliente, cliente_admin, bandeja_demo, monkeypatch):
     """VC-122 (BR-003): páginas (documento completo sin HX-Request, fragmento con HX-Request),
-    fragmentos (303 sin HX-Request) y descargas (mismo archivo con y sin HX-Request).
-    `/simulador` se suma en la iteración 10."""
+    fragmentos (303 sin HX-Request) y descargas (mismo archivo con y sin HX-Request)."""
     hx = {"HX-Request": "true"}
+    monkeypatch.setenv("ELISEO_DEMO", "1")
 
     # Página pública: /ingreso
     r_pub = cliente.get("/ingreso")
@@ -640,7 +640,7 @@ def test_vc122_una_ruta_dos_respuestas(cliente, cliente_admin, bandeja_demo):
     # Páginas autenticadas de BR-003
     caso_id = bandeja_demo["PENDIENTE_ID"]
     for ruta in ("/", "/casos", f"/casos/{caso_id}", "/edificios", "/edificios/nuevo",
-                 "/edificios/R4520", "/vecinos", "/documentos", "/configuracion"):
+                 "/edificios/R4520", "/vecinos", "/documentos", "/configuracion", "/simulador"):
         r_full = cliente_admin.get(ruta)
         r_frag = cliente_admin.get(ruta, headers=hx)
         assert r_full.status_code == 200 and "<html" in r_full.text, ruta
@@ -726,3 +726,20 @@ def test_vc138_documentos_confirmar_y_reintentar_tienen_spinner_y_hx_disabled_el
     assert 'hx-disabled-elt="this"' in m_conf.group(1)
     assert 'hx-indicator="find .c-spinner"' in m_conf.group(1)
     assert 'class="c-spinner"' in m_conf.group(2)
+
+
+def test_vc138_simulador_enviar_tiene_spinner_y_hx_disabled_elt(cliente_admin, monkeypatch):
+    """VC-138 (parte iteración 10): el botón Enviar del simulador lleva hx-disabled-elt="this"
+    y un spinner con hx-indicator (BR-042)."""
+    monkeypatch.setenv("ELISEO_DEMO", "1")
+    html = cliente_admin.get("/simulador").text
+    m = re.search(
+        r'<button\b([^>]*)><span class="c-button__texto">Enviar</span>(.*?)</button>',
+        html,
+        re.S,
+    )
+    assert m, "No se encontró el botón Enviar en /simulador"
+    assert 'hx-post="/simulador/mensaje"' in m.group(1)
+    assert 'hx-disabled-elt="this"' in m.group(1)
+    assert 'hx-indicator="find .c-spinner"' in m.group(1)
+    assert 'class="c-spinner"' in m.group(2)

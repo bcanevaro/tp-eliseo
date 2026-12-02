@@ -58,7 +58,6 @@ def identificar(state: EstadoConversacion) -> dict:
         return {"identidad": None, "salidas": [MensajeSaliente(texto=textos.PEDIR_CONTACTO, pedir_contacto=True)]}
     identidad = lectura.identidad_por_telefono(conn, telefono)
     if identidad is None:
-        escritura.crear_derivacion(conn, "telefono_no_registrado", msg.texto or "(sin texto)", telefono=telefono)
         return {"identidad": None, "salidas": [MensajeSaliente(texto=textos.TELEFONO_NO_REGISTRADO)]}
     return {"identidad": identidad}
 

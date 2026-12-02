@@ -1,0 +1,91 @@
+{#- Panel de conversación del simulador (#simulador-chat, FR-111 a FR-113, BR-042). -#}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/chat_bubble.html" import chat_bubble %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+<section class="p-simulador__chat" id="simulador-chat" aria-label="{{ _('Conversación') }}">
+  {% call card() %}
+  <div class="p-simulador__chat-inner">
+    <div class="p-simulador__mensajes">
+      {% for m in mensajes %}
+      {{ chat_bubble(m.texto, variante=m.variante) }}
+      {% endfor %}
+      {% for m in outbox %}
+      {{ chat_bubble(m.texto, variante=m.variante, etiqueta=m.etiqueta) }}
+      {% endfor %}
+    </div>
+
+    {% if botones %}
+    <div class="p-simulador__rapidas">
+      {% for b in botones %}
+      <form class="p-simulador__rapida" method="post" action="/simulador/mensaje">
+        {{ hidden_field("csrf_token", csrf) }}
+        {{ hidden_field("telefono", vecino_activo.telefono) }}
+        {{ hidden_field("texto", b) }}
+        {{ button(
+          b,
+          variante="secondary",
+          tipo="submit",
+          con_spinner=True,
+          attrs={
+            "hx-post": "/simulador/mensaje",
+            "hx-target": "#simulador-chat",
+            "hx-swap": "outerHTML",
+            "hx-include": "closest .p-simulador__rapida",
+          },
+        ) }}
+      </form>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="p-simulador__controles">
+      <form class="p-simulador__foto" method="post" action="/simulador/mensaje">
+        {{ hidden_field("csrf_token", csrf) }}
+        {{ hidden_field("telefono", vecino_activo.telefono) }}
+        {{ hidden_field("accion", "foto") }}
+        {{ button(
+          _("Mandar foto"),
+          variante="secondary",
+          tipo="submit",
+          con_spinner=True,
+          attrs={
+            "hx-post": "/simulador/mensaje",
+            "hx-target": "#simulador-chat",
+            "hx-swap": "outerHTML",
+            "hx-include": "closest .p-simulador__foto",
+          },
+        ) }}
+      </form>
+
+      <form class="p-simulador__form" method="post" action="/simulador/mensaje">
+        {{ hidden_field("csrf_token", csrf) }}
+        {{ hidden_field("telefono", vecino_activo.telefono) }}
+        <div class="p-simulador__campo">
+          {{ field(
+            "texto",
+            _("Mensaje"),
+            tipo="text",
+            id="sim-texto",
+            placeholder=_("Escribí como el vecino…"),
+            etiqueta_oculta=True,
+          ) }}
+        </div>
+        {{ button(
+          _("Enviar"),
+          variante="primary",
+          tipo="submit",
+          con_spinner=True,
+          attrs={
+            "hx-post": "/simulador/mensaje",
+            "hx-target": "#simulador-chat",
+            "hx-swap": "outerHTML",
+            "hx-include": "closest .p-simulador__form",
+          },
+        ) }}
+      </form>
+    </div>
+  </div>
+  {% endcall %}
+</section>

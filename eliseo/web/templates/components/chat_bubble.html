@@ -1,0 +1,9 @@
+{#- chat_bubble(texto, variante="bot", etiqueta=None): burbuja de conversación del simulador.
+    `variante`: "vecino" (inverso), "bot" (superficie), "administracion" (outbox de la administración).
+    `etiqueta`: prefijo en negrita (ej. "De la administración:") ya traducido. -#}
+{% macro chat_bubble(texto, variante="bot", etiqueta=None) -%}
+<div class="c-chat-bubble c-chat-bubble--{{ variante }}">
+  {%- if etiqueta %}<strong class="c-chat-bubble__etiqueta">{{ etiqueta }}</strong> {% endif -%}
+  <span class="c-chat-bubble__texto">{{ texto }}</span>
+</div>
+{%- endmacro %}

@@ -12,8 +12,8 @@ PEDIR_CONTACTO = (
     "Para saber de qué unidad sos, necesito tu número: tocá el botón para compartirlo."
 )
 TELEFONO_NO_REGISTRADO = (
-    "Tu número no figura en el registro de la administración. Le pedí que lo valide y te "
-    "avisamos por acá. Mientras tanto no puedo mostrarte datos del consorcio."
+    "Tu número no figura en el registro de ningún consorcio. "
+    "Pedile a tu administración que te agregue y volvé a escribirme."
 )
 SALUDO = "Hola, {nombre} ({unidad}). Soy Eliseo, el asistente de {administracion}. ¿En qué te ayudo?"
 DERIVADO_SIN_FUENTE = (

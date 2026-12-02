@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 18:37-0300\n"
+"POT-Creation-Date: 2026-12-02 18:48-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -144,6 +144,9 @@ msgstr "%(unidad)s, sin pendientes, %(vecino)s"
 msgid "%(unidades)s · %(vecinos)s"
 msgstr "%(unidades)s · %(vecinos)s"
 
+msgid "(foto)"
+msgstr "(foto)"
+
 #, python-format
 msgid "1. Tipo: %(tipo)s"
 msgstr "1. Tipo: %(tipo)s"
@@ -200,6 +203,9 @@ msgstr "Agregar vecino"
 msgid "Agregá el primero desde el formulario para que pueda usar el bot."
 msgstr "Agregá el primero desde el formulario para que pueda usar el bot."
 
+msgid "Agregá un vecino en el padrón para probar el simulador."
+msgstr "Agregá un vecino en el padrón para probar el simulador."
+
 msgid "Agregá una fila por unidad. Los coeficientes tienen que sumar 1."
 msgstr "Agregá una fila por unidad. Los coeficientes tienen que sumar 1."
 
@@ -236,6 +242,9 @@ msgstr "Búsqueda"
 
 msgid "Cambiar de chat"
 msgstr "Cambiar de chat"
+
+msgid "Cambiar vecino"
+msgstr "Cambiar vecino"
 
 msgid "Cancelar"
 msgstr "Cancelar"
@@ -339,6 +348,9 @@ msgstr "Consultas sin fuente"
 msgid "Contraseña"
 msgstr "Contraseña"
 
+msgid "Conversación"
+msgstr "Conversación"
+
 msgid "Corrientes 1200, CABA"
 msgstr "Corrientes 1200, CABA"
 
@@ -383,6 +395,9 @@ msgstr "Datos y unidades"
 
 msgid "De baja"
 msgstr "De baja"
+
+msgid "De la administración:"
+msgstr "De la administración:"
 
 msgid "Depto"
 msgstr "Depto"
@@ -504,8 +519,14 @@ msgstr "En contra"
 msgid "Encabezado del caso"
 msgstr "Encabezado del caso"
 
+msgid "Enviar"
+msgstr "Enviar"
+
 msgid "Enviar respuesta"
 msgstr "Enviar respuesta"
+
+msgid "Escribí como el vecino…"
+msgstr "Escribí como el vecino…"
 
 msgid "Escrito por la IA · revisalo antes de aprobar"
 msgstr "Escrito por la IA · revisalo antes de aprobar"
@@ -531,6 +552,9 @@ msgstr "Estados del corte"
 
 msgid "Este edificio no tiene reglamento: el bot no puede responder consultas de reglamento."
 msgstr "Este edificio no tiene reglamento: el bot no puede responder consultas de reglamento."
+
+msgid "Este edificio todavía no tiene vecinos cargados."
+msgstr "Este edificio todavía no tiene vecinos cargados."
 
 msgid "Este edificio todavía no tiene vecinos."
 msgstr "Este edificio todavía no tiene vecinos."
@@ -622,6 +646,9 @@ msgstr "Inspección"
 msgid "Ir a la bandeja"
 msgstr "Ir a la bandeja"
 
+msgid "Ir a vecinos"
+msgstr "Ir a vecinos"
+
 msgid "Ir al ingreso"
 msgstr "Ir al ingreso"
 
@@ -666,11 +693,17 @@ msgstr "Los reclamos de tus edificios, ordenados y con fuente."
 msgid "Los últimos 20 casos que ya no esperan una decisión. Los que la esperan están en la bandeja."
 msgstr "Los últimos 20 casos que ya no esperan una decisión. Los que la esperan están en la bandeja."
 
+msgid "Mandar foto"
+msgstr "Mandar foto"
+
 msgid "Marcada como resuelta sin responder."
 msgstr "Marcada como resuelta sin responder."
 
 msgid "Marcar como resuelta sin responder"
 msgstr "Marcar como resuelta sin responder"
+
+msgid "Mensaje"
+msgstr "Mensaje"
 
 msgid "Mensaje al vecino"
 msgstr "Mensaje al vecino"
@@ -755,6 +788,13 @@ msgstr "Padrón de vecinos"
 
 msgid "Panel de la administración"
 msgstr "Panel de la administración"
+
+msgid ""
+"Para probar sin Telegram: usa el mismo asistente que el bot. Los mensajes que la administración "
+"aprueba en el panel aparecen acá."
+msgstr ""
+"Para probar sin Telegram: usa el mismo asistente que el bot. Los mensajes que la administración "
+"aprueba en el panel aparecen acá."
 
 msgid "Pasos"
 msgstr "Pasos"
@@ -928,6 +968,9 @@ msgstr "Si vinculás otro chat, el anterior deja de recibir avisos."
 msgid "Simulador"
 msgstr "Simulador"
 
+msgid "Simulador de vecino"
+msgstr "Simulador de vecino"
+
 msgid "Sin hipótesis con fuente: la IA no asigna responsabilidad."
 msgstr "Sin hipótesis con fuente: la IA no asigna responsabilidad."
 
@@ -948,6 +991,9 @@ msgstr "Solo dictámenes"
 
 msgid "Solo incompletos"
 msgstr "Solo incompletos"
+
+msgid "Solo para demostraciones. No aparece si el modo demo está apagado."
+msgstr "Solo para demostraciones. No aparece si el modo demo está apagado."
 
 msgid "Solo pedidos de hablar"
 msgstr "Solo pedidos de hablar"
