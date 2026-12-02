@@ -48,7 +48,7 @@
 }
 
 .c-button--secondary:hover:not(:disabled) {
-  background: var(--color-brand-tint);
+  background: var(--color-brand-soft-hover);
 }
 
 .c-button--destructive {

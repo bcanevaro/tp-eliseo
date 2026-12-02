@@ -20,5 +20,6 @@
 }
 
 .c-section-header--display .c-section-header__titulo {
+  font-size: var(--text-title);
   letter-spacing: -0.01em;
 }

@@ -31,7 +31,7 @@
 
 .c-alert--danger {
   background: var(--color-danger-bg);
-  color: var(--color-danger-fg);
+  color: var(--color-danger-text);
 }
 
 .c-alert--success {

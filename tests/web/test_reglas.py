@@ -429,3 +429,24 @@ def test_vc135_mensajes_del_servicio_tal_cual(app_web):
         '{% from "components/alert.html" import alert %}{% from "components/field.html" import field %}'
         '{{ alert(m, tipo="danger") }}{{ field("nombre", "x", error=m) }}').render(m=mensaje)
     assert html.count(">Falta el nombre.<") == 2
+
+
+# ------------------------------------------------------------------ tokens.css = spec §7.3 (BR-020)
+
+def _tokens_de_la_spec() -> dict[str, str]:
+    spec = (RAIZ / "docs" / "specs" / "panel-web.md").read_text(encoding="utf-8")
+    seccion = spec.split("### 7.3", 1)[1].split("### 7.4", 1)[0]
+    tokens = {n: v.strip() for n, v in re.findall(r"`(--[\w-]+) ([^`]+)`", seccion)}
+    for estado, valores in re.findall(r"`([a-z]+) (#[0-9a-f]{6}(?: / #[0-9a-f]{6})*)`", seccion):
+        for parte, valor in zip(("bg", "fg", "border"), valores.split(" / ")):
+            tokens[f"--color-{estado}-{parte}"] = valor
+    return tokens
+
+
+def _tokens_del_css() -> dict[str, str]:
+    css = _sin_comentarios((CSS / "tokens.css").read_text(encoding="utf-8"))
+    return {n: re.sub(r"\s+", " ", v.strip()) for n, v in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", css)}
+
+
+def test_tokens_css_coincide_con_la_spec():
+    assert _tokens_del_css() == _tokens_de_la_spec()

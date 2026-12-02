@@ -1,7 +1,8 @@
-{#- card(variante="padded", etiqueta=None, tag="section"): superficie blanca. Se usa con
-    {% call card() %}…{% endcall %}. Variantes: padded (con relleno), flush (sin relleno). -#}
-{% macro card(variante="padded", etiqueta=None, tag="section") -%}
-<{{ tag }} class="c-card c-card--{{ variante }}"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
+{#- card(variante="padded", etiqueta=None, tag="section", xl=False): superficie blanca. Se usa con
+    {% call card() %}…{% endcall %}. Variantes: padded (con relleno), flush (sin relleno);
+    `xl=True` suma c-card--xl (radio de 24px, como los paneles del ingreso). -#}
+{% macro card(variante="padded", etiqueta=None, tag="section", xl=False) -%}
+<{{ tag }} class="c-card c-card--{{ variante }}{% if xl %} c-card--xl{% endif %}"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
   {{- caller() -}}
 </{{ tag }}>
 {%- endmacro %}

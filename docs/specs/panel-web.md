@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.3 |
+| Versión | 0.4 |
 | Última actualización | 2026-12-02 |
 | Estado | Borrador para revisión |
 | Dueño | Federico Viera |
@@ -211,7 +211,7 @@ Prioridad MoSCoW: **M** = Must, **S** = Should, **C** = Could.
 
 - **BR-020 Un único archivo de variables.** `static/css/tokens.css` define en `:root` las variables comunes de §7.3: colores, espaciado, radios, tamaños y familias de fuente, sombras, tamaño mínimo de toque y anillo de foco. Ningún otro archivo define variables globales.
 - **BR-021 Nada de valores sueltos para lo común.** Fuera de `tokens.css`, los colores, los `font-size`, los `padding`, `margin` y `gap`, y los `border-radius` se escriben con `var(--…)` o con `0`. Se permiten valores literales para anchos de borde (1px, 2px), dimensiones propias de un componente (por ejemplo, el ancho de una columna) y porcentajes. *Razón:* cambiar el sistema visual tocando un solo archivo.
-- **BR-022 El violeta es solo para acciones, selección y marca.** `--color-brand` y sus variantes (`-strong`, `-soft`, `-tint`) se usan únicamente en: enlaces y anillo de foco (`base.css`); controles interactivos (`button`, `icon_button`, `nav_pills`, `building_picker`, `filter_tile`, `inbox_row`, `unit_cell`, `segmented`, `field`, `breadcrumbs`); el elemento seleccionado (`avatar` en su variante `selected`); y la marca (`app_header`, `summary_band`, `brand_panel`). Los estados usan sus propias variables (§7.3) y las burbujas del simulador usan `--color-inverse-*` para el vecino. *Razón:* auditoría HIG del canvas: un color de acción que también marca estados confunde.
+- **BR-022 El violeta es solo para acciones, selección y marca.** `--color-brand` y sus variantes (`-strong`, `-soft`, `-tint`, `-hover`, `-soft-hover`) se usan únicamente en: enlaces y anillo de foco (`base.css`); controles interactivos (`button`, `icon_button`, `nav_pills`, `building_picker`, `filter_tile`, `inbox_row`, `unit_cell`, `segmented`, `field`, `breadcrumbs`); el elemento seleccionado (`avatar` en su variante `selected`); y la marca (`app_header`, `summary_band`, `brand_panel`). Los estados usan sus propias variables (§7.3) y las burbujas del simulador usan `--color-inverse-*` para el vecino. *Razón:* auditoría HIG del canvas: un color de acción que también marca estados confunde.
 - **BR-023 Orden de carga.** Cada página carga, en este orden: `tokens.css`, `base.css`, `components.css` (todos los componentes) y `pages/<pagina>.css`. `crear_app()` genera `static/css/components.css` al arrancar, concatenando `static/css/components/*.css` en orden alfabético; el archivo generado está en `.gitignore` y no se edita a mano. *Razón:* un solo pedido de CSS para los componentes sin agregar un paso de build.
 
 ### 5.4 Textos e idioma
@@ -319,16 +319,16 @@ Valores tomados del canvas. Solo lo común; un valor propio de un componente viv
 
 | Grupo | Variables y valores |
 |---|---|
-| Marca | `--color-brand #6d35e8`, `--color-brand-strong #5b21d6`, `--color-brand-soft #f5f2ff`, `--color-brand-tint #efe9ff`, `--color-on-brand #ffffff` |
+| Marca | `--color-brand #6d35e8`, `--color-brand-strong #5b21d6`, `--color-brand-soft #f5f2ff`, `--color-brand-tint #efe9ff`, `--color-brand-hover #4417ad` (hover de enlaces), `--color-brand-soft-hover #ece6fd` (hover de botones suaves), `--color-on-brand #ffffff` |
 | Superficies | `--color-bg #f5f4fa`, `--color-surface #ffffff`, `--color-surface-alt #faf9fd`, `--color-border #ecebf3`, `--color-border-strong #ddd6f3` |
 | Texto | `--color-text #1c1a27`, `--color-text-2 #4a4757`, `--color-text-muted #6b6878` |
-| Estados (fondo / texto / borde) | `urgente #fde7e7 / #c62a2f / #e5484d`; `pendiente #fdf1dc / #9a5b06 / #e7b25c`; `consulta #e3edfd / #1f5fbf / #7fa6e6`; `persona #dcf3ee / #0e7266 / #6cc4b5`; `incompleto #f0eff4 / #5f5c6b / #a9a6b6` (borde punteado); `ok #e8f6f2 / #0e7266`; `danger #fdecec / #c62a2f / #f3b9bb`; `neutral #f0eff4 / #4a4757`; `inverse #1c1a27 / #ffffff`. Nombres: `--color-<estado>-bg`, `--color-<estado>-fg`, `--color-<estado>-border` |
-| Espaciado | `--space-1 4px`, `--space-2 8px`, `--space-3 12px`, `--space-4 16px`, `--space-5 24px`, `--space-6 32px`, `--space-7 40px` |
-| Radios | `--radius-sm 8px`, `--radius-md 12px`, `--radius-lg 20px`, `--radius-pill 999px` |
-| Tipografía | `--font-sans "Plus Jakarta Sans", system-ui, sans-serif`; `--font-mono "JetBrains Mono", ui-monospace, monospace`; `--text-sm 0.8125rem`; `--text-base 0.875rem`; `--text-md 0.9375rem`; `--text-lg 1.0625rem`; `--text-xl 1.375rem`; `--text-2xl 1.5rem`; `--text-3xl 2.25rem`; `--weight-regular 400`, `--weight-semibold 600`, `--weight-bold 700` |
-| Otros | `--tap 44px`; `--focus-ring 2px solid var(--color-brand)`; `--shadow-pop 0 20px 50px rgb(40 24 90 / 0.16)`; `--shadow-card 0 10px 30px rgb(76 46 160 / 0.08)` |
+| Estados (fondo / texto / borde) | `urgente #fde7e7 / #c62a2f / #e5484d`; `pendiente #fdf1dc / #9a5b06 / #e7b25c`; `consulta #e3edfd / #1f5fbf / #7fa6e6`; `persona #dcf3ee / #0e7266 / #6cc4b5`; `incompleto #f0eff4 / #5f5c6b / #a9a6b6` (borde punteado); `ok #e8f6f2 / #0e7266`; `danger #fdecec / #c62a2f / #f3b9bb` (y `--color-danger-text #a32025`, el texto del `alert` danger); `neutral #f0eff4 / #4a4757`; `inverse #1c1a27 / #ffffff`. Nombres: `--color-<estado>-bg`, `--color-<estado>-fg`, `--color-<estado>-border` |
+| Espaciado | `--space-half 2px`, `--space-1 4px`, `--space-2 8px`, `--space-2-5 10px`, `--space-3 12px`, `--space-4 16px`, `--space-5 24px`, `--space-6 32px`, `--space-7 40px` |
+| Radios | `--radius-sm 8px`, `--radius-mark-sm 10px` (logo de la barra), `--radius-mark-md 11px` (logo del ingreso), `--radius-md 12px`, `--radius-lg 20px`, `--radius-xl 24px`, `--radius-pill 999px` |
+| Tipografía | `--font-sans "Plus Jakarta Sans", system-ui, sans-serif`; `--font-mono "JetBrains Mono", ui-monospace, monospace`; `--text-sm 0.8125rem`; `--text-base 0.875rem`; `--text-md 0.9375rem`; `--text-lead 1rem`; `--text-lg 1.0625rem`; `--text-brand 1.1875rem`; `--text-xl 1.375rem`; `--text-2xl 1.5rem`; `--text-title 1.625rem`; `--text-3xl 2.25rem`; `--weight-regular 400`, `--weight-medium 500`, `--weight-semibold 600`, `--weight-bold 700` |
+| Otros | `--tap 44px`; `--focus-ring 2px solid var(--color-brand)`; `--shadow-pop 0 20px 50px rgb(40 24 90 / 0.16)`; `--shadow-card 0 10px 30px rgb(76 46 160 / 0.08)`; `--shadow-pill 0 1px 2px rgb(28 26 39 / 0.06)` (píldora activa) |
 
-Pares de contraste que verifica NFR-003: `--color-text`, `--color-text-2` y `--color-text-muted` sobre `--color-surface`, `--color-bg` y `--color-surface-alt`; cada `--color-<estado>-fg` sobre su `--color-<estado>-bg`; `--color-on-brand` sobre `--color-brand`; `--color-brand-strong` sobre `--color-surface`.
+Pares de contraste que verifica NFR-003: `--color-text`, `--color-text-2` y `--color-text-muted` sobre `--color-surface`, `--color-bg` y `--color-surface-alt`; cada `--color-<estado>-fg` sobre su `--color-<estado>-bg`; `--color-danger-text` sobre `--color-danger-bg`; `--color-on-brand` sobre `--color-brand`; `--color-brand-strong` y `--color-brand-hover` sobre `--color-surface`.
 
 ### 7.4 Cambio en la capa de servicio
 
@@ -533,6 +533,7 @@ Ninguna.
 
 ## Changelog
 
+- 0.4 (2026-12-02): §7.3 sigue exactamente al canvas: se agregan `--color-brand-hover`, `--color-brand-soft-hover`, `--color-danger-text`, `--space-half`, `--space-2-5`, `--radius-mark-sm`, `--radius-mark-md`, `--radius-xl`, `--text-lead`, `--text-brand`, `--text-title`, `--weight-medium` y `--shadow-pill` (se sirve Plus Jakarta Sans 500); BR-022 y NFR-003 los incluyen.
 - 0.3 (2026-12-02): segunda revisión: FR-011 (abrir un caso o ficha cambia el edificio activo), FR-007 define a dónde va cada página al cambiar de edificio, BR-012 aclara que los componentes se anidan por macro, BR-040 sin la justificación incorrecta, texto exacto en FR-003, Scope lista todos los cambios de presentación.
 - 0.2 (2026-12-02): después de /review-spec: errores no previstos (FR-115 a FR-118), BR-003 distingue páginas, fragmentos y descargas, BR-022 enumera quién puede usar el violeta y suma `brand_panel`, `components.css` se genera al arrancar, BR-013 alcanza parciales y layouts, sin `{% trans %}`, `Server-Timing`, Playwright y un solo worker en §7.6, cambios de presentación listados en Scope.
 - 0.1 (2026-12-02): primera versión.

@@ -15,7 +15,9 @@ el usuario la creó con otro nombre y hace los commits a mano).
   `hidden_field`, `icon`, `icon_button`, `nav_pills`, `section_header`, `spinner`, `toast`.
 - `app_header` todavía no tiene selector de edificio (hueco `data-hueco="building_picker"`).
 - Streamlit (`eliseo/panel/app.py`) sigue intacto y funcionando en paralelo.
-- `pytest -q`: 351 passed, 2 skipped (incluye `tests/web`: 56 passed, 1 skipped = VC-125 (c)).
+- Los tokens siguen exactamente al canvas; `tokens.css` y la spec §7.3 (v0.4) tienen las mismas
+  variables y un test lo verifica (D-007).
+- `pytest -q`: 352 passed, 2 skipped (incluye `tests/web`: 57 passed, 1 skipped = VC-125 (c)).
 
 ## File map
 
@@ -36,20 +38,20 @@ eliseo/web/
   templates/pages/error.html      p-error; extiende app.html si hay sesión, publico.html si no
   templates/pages/bandeja.html    p-bandeja provisoria (empty_state "En construcción")
   templates/partials/             vacío (.gitkeep)
-  static/css/tokens.css           variables §7.3 (único :root)
+  static/css/tokens.css           variables §7.3 (único :root; = tabla de la spec, lo verifica test_reglas)
   static/css/base.css             @font-face, reset, foco, .u-sr-only, armazón .l-app/.l-publico, reduced-motion
   static/css/components/*.css     un CSS por componente
   static/css/components.css       GENERADO al arrancar (gitignored)
   static/css/pages/{ingreso,error,bandeja}.css
   static/js/htmx.min.js           htmx 2.0.7 (jsdelivr, htmx.org@2.0.7/dist/htmx.min.js)
   static/js/app.js                responseHandling (422 hace swap), X-CSRF-Token, toasts
-  static/fonts/                   Plus Jakarta Sans 400/600/700 y JetBrains Mono 400/500 (latin, fontsource 5.2.5) + OFL
+  static/fonts/                   Plus Jakarta Sans 400/500/600/700 y JetBrains Mono 400/500 (latin, fontsource 5.2.5) + OFL
   locales/es_AR/LC_MESSAGES/messages.po   catálogo (msgstr = msgid); el .mo se genera al arrancar
 tests/web/
   conftest.py                     fixtures (ver Conventions) + registro de URLs (VC-124)
   test_ingreso.py                 VC-001..005 + CSRF, toast tras redirección, fragmentos HTMX, nav demo
   test_errores.py                 VC-115, VC-116 (ruta de prueba), 404 de VC-010
-  test_reglas.py                  VC-120, 124, 125ab (c skip), 126..135
+  test_reglas.py                  VC-120, 124, 125ab (c skip), 126..135, tokens.css = §7.3
   test_cookie.py                  NFR-009 (atributos, renovación, vencimiento, arranque sin secreto)
 ```
 
@@ -106,7 +108,7 @@ tests/web/
   autocomplete=None, placeholder=None, opciones=[], filas=4, attrs={})` — tipos text, email, password,
   tel, select (`opciones=[(valor, texto)]`), textarea, file. id por defecto `campo-<nombre>`.
 - `hidden_field(nombre, valor)`; `alert(mensaje, tipo="info"|"warning"|"danger"|"success", titulo=None)`;
-  `card(variante="padded"|"flush", etiqueta=None, tag="section")` con `{% call card() %}…{% endcall %}`;
+  `card(variante="padded"|"flush", etiqueta=None, tag="section", xl=False)` (`xl`: radio 24px) con `{% call card() %}…{% endcall %}`;
   `toast(mensaje=None)` (región `#toasts`, la usa el layout); `spinner(etiqueta, id=None)`;
   `empty_state(titulo, texto=None, icono="info", accion=None)` (`accion={"texto","href"}`);
   `brand_panel(titulo, texto)`; `section_header(titulo, bajada=None, nivel=1, tamano="page"|"display")`;
@@ -125,6 +127,10 @@ tests/web/
 - Sin texto fijo en plantillas: todo por `{{ _("…") }}`; también los literales pasados a macros
   (`button(_("Guardar"))`); `aria-label`/`title`/`placeholder`/`alt` siempre `{{ … }}`. Nombres de marca
   por global (`producto`). Comentarios `{# #}` libres.
+- Token nuevo: agregarlo en `tokens.css` Y en la tabla de §7.3 de la spec (test_tokens_css_coincide_con_la_spec).
+  Tokens del canvas además de los originales: `--color-brand-hover`, `--color-brand-soft-hover`,
+  `--color-danger-text` (texto del alert danger), `--space-half`, `--space-2-5`, `--radius-mark-sm/md`,
+  `--radius-xl`, `--text-lead`, `--text-brand`, `--text-title`, `--weight-medium`, `--shadow-pill`.
 - CSS fuera de `tokens.css`: colores, font-size, padding/margin/gap/border-radius solo con `var(--…)`,
   `0`, `%` o `auto`. Anchos de borde y dimensiones propias (px) permitidas.
 - `--color-brand*` solo en base.css y en los componentes de BR-022 (lista `COMPONENTES_CON_MARCA` en

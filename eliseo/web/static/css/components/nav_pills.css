@@ -2,7 +2,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-half);
   padding: var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-bg);
@@ -36,4 +36,5 @@
   background: var(--color-surface);
   color: var(--color-brand-strong);
   font-weight: var(--weight-semibold);
+  box-shadow: var(--shadow-pill);
 }

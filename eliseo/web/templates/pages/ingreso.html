@@ -11,7 +11,7 @@
 <div class="p-ingreso">
   {{ brand_panel(_("Los reclamos de tus edificios, ordenados y con fuente."),
                  _("Eliseo atiende a los vecinos por Telegram, analiza cada reclamo con el reglamento y las actas, y te deja la decisión a vos. Nada sale sin tu firma.")) }}
-  {% call card(variante="flush") %}
+  {% call card(variante="flush", xl=True) %}
   <div class="p-ingreso__formulario">
     <div class="p-ingreso__columna">
       {{ section_header(_("Ingresar"), bajada=_("Panel de la administración"), nivel=2, tamano="display") }}

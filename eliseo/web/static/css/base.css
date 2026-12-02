@@ -10,6 +10,13 @@
 @font-face {
   font-family: "Plus Jakarta Sans";
   font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/static/fonts/plus-jakarta-sans-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
   font-weight: 600;
   font-display: swap;
   src: url("/static/fonts/plus-jakarta-sans-latin-600-normal.woff2") format("woff2");
@@ -98,7 +105,7 @@ a {
 }
 
 a:hover {
-  text-decoration: underline;
+  color: var(--color-brand-hover);
 }
 
 :focus {

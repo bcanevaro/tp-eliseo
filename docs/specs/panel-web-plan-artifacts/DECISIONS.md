@@ -64,3 +64,17 @@
   global `producto`, no un texto del catálogo.
 - **Rejected:** lecturas más laxas (dejarían pasar textos sin catálogo).
 - **Consequences:** si un caso legítimo choca con estos chequeos, ajustar el test con una nota, no la regla.
+
+## D-007: Los tokens siguen al canvas; la spec §7.3 se actualizó  (Iteration 1)
+- **Context:** el canvas "Eliseo Panel" usaba valores sin token en §7.3 (radio 24px, títulos de
+  1.625rem, textos de 1rem, texto de error `#a32025`, sombra de la píldora activa, hovers, radios del
+  logo, separaciones de 2px y 10px, Plus Jakarta Sans 500). El usuario decidió seguir el canvas exacto.
+- **Decision:** `tokens.css` suma `--color-brand-hover #4417ad`, `--color-brand-soft-hover #ece6fd`,
+  `--color-danger-text #a32025`, `--space-half 2px`, `--space-2-5 10px`, `--radius-mark-sm 10px`,
+  `--radius-mark-md 11px`, `--radius-xl 24px`, `--text-lead 1rem`, `--text-brand 1.1875rem`,
+  `--text-title 1.625rem`, `--weight-medium 500`, `--shadow-pill`; se sirve Plus Jakarta Sans 500.
+  La spec pasa a v0.4 con §7.3, BR-022 (variantes `-hover`, `-soft-hover`) y NFR-003 al día.
+  `test_tokens_css_coincide_con_la_spec` compara tokens.css con la tabla de §7.3.
+- **Rejected:** aproximar con los tokens existentes (versión anterior de esta iteración).
+- **Consequences:** un valor nuevo del canvas se agrega en tokens.css Y en §7.3, o falla el test.
+  Contraste: `#a32025` sobre `#fdecec` 6,59:1; `#4417ad` sobre blanco 10,65:1 (AA).

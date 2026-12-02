@@ -1,7 +1,7 @@
 # Iteración 1 — Fundaciones (app, sesión, idioma, estilos, ingreso)
 
-- **SHA:** (pending — user commits). Rama `feat/panel-web`, todo sin commitear.
-- **Decisiones:** D-001 a D-006 en `DECISIONS.md`.
+- **SHA:** `8db3600` (fundaciones) más el commit siguiente, que iguala los tokens al canvas (D-007). Rama `feat/panel-web`.
+- **Decisiones:** D-001 a D-007 en `DECISIONS.md`.
 
 ## Criterios
 
@@ -10,10 +10,10 @@
 | Rama | `git branch --show-current` | PASS: `feat/panel-web` (el usuario la creó con ese nombre; equivale a `panel-web`) |
 | VC-001..005 | `.venv/bin/pytest tests/web/test_ingreso.py -q` | PASS: 16 passed (VC-002 parcial, ver desvíos) |
 | VC-115, VC-116 (+404 VC-010) | `.venv/bin/pytest tests/web/test_errores.py -q` | PASS: 6 passed |
-| VC-120, 124..135 (sin 125 c) | `.venv/bin/pytest tests/web/test_reglas.py -q` | PASS: 23 passed, 1 skipped (VC-125 c) |
+| VC-120, 124..135 (sin 125 c) | `.venv/bin/pytest tests/web/test_reglas.py -q` | PASS: 24 passed, 1 skipped (VC-125 c); incluye tokens.css = §7.3 |
 | NFR-009 | `.venv/bin/pytest tests/web/test_cookie.py -q` | PASS: 11 passed |
 | Manual: ingreso sin dominios externos | uvicorn en el puerto 8765 con base descartable; `curl -s localhost:8765/ingreso \| grep -c "https://"` | PASS: `0`; fuentes `200 font/woff2` desde `/static/fonts/`; capturas de Chrome headless a 1440 y 375 px con las fuentes cargadas |
-| Suite completa | `.venv/bin/pytest -q` | PASS: 351 passed, 2 skipped, 4 deselected |
+| Suite completa | `.venv/bin/pytest -q` | PASS: 352 passed, 2 skipped, 4 deselected |
 | Artefactos | revisión | PASS: este registro, `CONTEXT.md`, `DECISIONS.md` |
 
 ## Archivos
@@ -22,14 +22,14 @@
   `eliseo/web/rutas/{__init__,ingreso,inicio}.py`; `eliseo/web/templates/layouts/{_head,publico,app}.html`;
   `eliseo/web/templates/components/{alert,app_header,brand_panel,button,card,empty_state,field,hidden_field,icon,icon_button,nav_pills,section_header,spinner,toast}.html`
   y sus `static/css/components/*.css`; `templates/pages/{ingreso,error,bandeja}.html` y `static/css/pages/*.css`;
-  `static/css/{tokens,base}.css`; `static/js/{htmx.min,app}.js`; `static/fonts/*` (5 woff2 + 2 OFL);
+  `static/css/{tokens,base}.css`; `static/js/{htmx.min,app}.js`; `static/fonts/*` (6 woff2 + 2 OFL);
   `locales/es_AR/LC_MESSAGES/messages.po`; `templates/partials/.gitkeep`;
   `tests/web/{conftest,test_ingreso,test_errores,test_reglas,test_cookie}.py`; los artefactos.
-- **Cambiados:** `.gitignore` (components.css, `*.mo`, `messages.pot`). `requirements.txt` ya lo había
+- **Cambiados:** `.gitignore` (components.css, `*.mo`, `messages.pot`); `docs/specs/panel-web.md` v0.4 (§7.3, BR-022, NFR-003, changelog; D-007). `requirements.txt` ya lo había
   cambiado el usuario (fastapi 0.165.0, babel 2.19.0, annotated-doc, opentelemetry-api): no se tocó.
 - **Borrados:** ninguno. Nada fuera de `eliseo/web/`, `tests/web/`, `babel.cfg`, `.gitignore` y `docs/`.
 - **Descargas:** htmx 2.0.7 (`https://cdn.jsdelivr.net/npm/htmx.org@2.0.7/dist/htmx.min.js`); fontsource
-  5.2.5 latin: `@fontsource/plus-jakarta-sans@5.2.5/files/plus-jakarta-sans-latin-{400,600,700}-normal.woff2`,
+  5.2.5 latin: `@fontsource/plus-jakarta-sans@5.2.5/files/plus-jakarta-sans-latin-{400,500,600,700}-normal.woff2`,
   `@fontsource/jetbrains-mono@5.2.5/files/jetbrains-mono-latin-{400,500}-normal.woff2` y los `LICENSE` (OFL).
 
 ## Desvíos del plan y por qué
@@ -44,21 +44,13 @@
 - Una edición de texto de `rutas/ingreso.py` se hizo con `python3` del sistema (solo reemplazo de texto,
   sin correr código del proyecto); el resto, con `.venv/bin/python`.
 
-## Diseño: canvas vs spec §7.3 (se usó la spec)
+## Diseño: canvas y tokens
 
-El canvas (Ingreso, TopBar, Config, Edificios, Casos, Main) coincide en colores, fuentes y espaciados
-base. Diferencias, todas resueltas con el valor de la spec o el token más cercano:
-1. Paneles del ingreso con radio 24px → `--radius-lg` (20px).
-2. Título "Ingresar" 1.625rem → `--text-2xl` (1.5rem). Texto del panel de marca 1rem → `--text-md` (0.9375rem).
-3. Texto del alert de error del ingreso `#a32025` → `--color-danger-fg` (`#c62a2f`).
-4. Sombra de la píldora activa `0 1px 2px rgba(28,26,39,.06)` → sin token; se omitió.
-5. Hover de enlaces `#4417ad` y de botones suaves `#ece6fd` → sin token; subrayado y `--color-brand-tint`.
-6. Radios del logo 10px (barra) y 11px (ingreso) → `--radius-sm` (8) y `--radius-md` (12).
-7. Separación entre píldoras 2px y gaps de 10px → `--space-1` (4px) y `--space-3` (12px).
-8. El canvas carga Plus Jakarta Sans 500; los tokens solo tienen 400/600/700 → no se sirve el 500.
-9. Botón de ingreso de 48px de alto: se respeta como dimensión propia de `button--block` (no es un token).
-10. La nota al pie del ingreso del canvas es una anotación de diseño, no texto del producto: no se dibuja.
-11. El avatar con iniciales de la barra se deja para cuando exista `avatar` (iteración 3).
+Las 8 diferencias entre el canvas y §7.3 se resolvieron a favor del canvas (decisión del usuario, D-007):
+tokens nuevos en tokens.css y en §7.3 (spec v0.4), usados en brand_panel, card (`xl`), section_header
+(`display`), alert, nav_pills, button, app_header y base.css; se sirve Plus Jakarta Sans 500. También
+`--text-brand` (1.1875rem, nombre en la barra). Quedan como decisiones de diseño: botón de ingreso de 48px
+(dimensión propia), la nota al pie del canvas (anotación, no producto) y el avatar con iniciales (iteración 3).
 
 ## Problemas encontrados
 
