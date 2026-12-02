@@ -149,3 +149,34 @@
 - **Rejected:** copiar "Hall y portería" del canvas (rompe VC-031); `width: max-content` (nombres largos
   de vecinos ensanchan columnas y disparan scroll con pocos deptos).
 - **Consequences:** ninguno es par texto/fondo (NFR-003 sin cambios). `corte.grilla` conserva su forma.
+
+## D-015: La decisión viaja en campos ocultos entre vista previa y confirmación  (Iteration 6)
+- **Context:** FR-059 a FR-062 piden mostrar una vista previa en `confirm_dialog` y luego ejecutar
+  `servicio.decidir` al confirmar, sin guardar estado mutable del caso en la cookie (~4 KB) ni en memoria
+  del servidor.
+- **Decision:** `POST /casos/{id}/vista-previa` valida con `servicio.armar_decision`, calcula
+  `servicio.vista_previa` y devuelve `confirm_dialog` con tres campos ocultos (`accion`, `mensaje_final`,
+  `motivo`) + `csrf_token`. `POST /casos/{id}/decision` vuelve a armar y validar la `DecisionAdmin` con
+  `servicio.armar_decision(..., sesion)` (ignorando cualquier autor que mande el navegador; además
+  `servicio.decidir` fija `sesion.email`). En el formulario de decisión, los textareas de Modificar y
+  Rechazar usan nombres distintos (`mensaje_modificar`, `mensaje_rechazar`) para que el textarea oculto
+  precargado de Modificar no contamine un rechazo sin respuesta.
+- **Rejected:** guardar la decisión pendiente en la cookie o en un dict en memoria (se pierde al reiniciar
+  o choca con pestañas múltiples).
+- **Consequences:** el flujo es sin estado en el servidor y re-validable; si se manipulan los campos
+  ocultos, `armar_decision` devuelve 422.
+
+## D-016: Tokens del diálogo modal y 422 con `HX-Retarget`  (Iteration 6)
+- **Context:** D-007 exige llevar los valores del canvas a `tokens.css` y §7.3; además, el formulario de
+  decisión apunta por HTMX a `#caso-confirmacion` (para abrir el diálogo en 200), pero en 422 (FR-118)
+  debe reemplazar el propio formulario `#caso-decision` con los errores sin abrir diálogo.
+- **Decision:** se agregan `--color-backdrop rgb(28 26 39 / 0.35)` y
+  `--shadow-dialog 0 30px 80px rgb(40 24 90 / 0.25)` en `tokens.css` y §7.3 (spec v0.8). Las respuestas
+  422 de `/vista-previa` devuelven `partials/caso_decision.html` con `HX-Retarget: #caso-decision` y
+  `HX-Reswap: outerHTML`; los errores inesperados en `servicio.decidir` (FR-117) responden 200 con
+  `partials/caso_confirmacion.html` (`abierto=True`) para que HTMX reemplace el diálogo manteniéndolo
+  abierto con el `alert` de tipo `danger`.
+- **Rejected:** devolver 500 en FR-117 (por FR-116, HTMX no reemplaza contenido en 5xx y el `alert` no
+  se vería dentro del diálogo); valores literales en `confirm_dialog.css` (rompen VC-130).
+- **Consequences:** ninguno es par texto/fondo (NFR-003 sin cambios). `confirm_dialog` queda listo para
+  reusarse en bajas (iteraciones 7–9).

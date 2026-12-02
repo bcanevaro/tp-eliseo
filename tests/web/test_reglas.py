@@ -453,7 +453,56 @@ def test_tokens_css_coincide_con_la_spec():
     assert _tokens_del_css() == _tokens_de_la_spec()
 
 
-# ------------------------------------------------------------------ VC-137 (BR-041), VC-139 (BR-043)
+# ------------------------------------------------------------------ VC-136..139 (BR-040..043)
+
+def test_vc136_decision_pasa_por_confirm_dialog_y_derivaciones_no(
+    cliente_admin, caso_esperando_decision, bandeja_demo, post_csrf,
+):
+    """VC-136 (parte iteración 6): decidir un caso abre confirm_dialog vía /vista-previa;
+    responder o descartar una derivación ejecutan directo sin diálogo."""
+    html_caso = cliente_admin.get(f"/casos/{caso_esperando_decision}").text
+    assert f'action="/casos/{caso_esperando_decision}/vista-previa"' in html_caso
+    assert f'action="/casos/{caso_esperando_decision}/decision"' not in html_caso
+
+    r_prev = post_csrf(
+        cliente_admin,
+        f"/casos/{caso_esperando_decision}/vista-previa",
+        {"accion": "APROBAR"},
+        headers={"HX-Request": "true"},
+    )
+    assert r_prev.status_code == 200
+    assert '<dialog class="c-confirm-dialog"' in r_prev.text
+    assert f'action="/casos/{caso_esperando_decision}/decision"' in r_prev.text
+
+    html_der = cliente_admin.get(f"/?sel={bandeja_demo['URGENCIA']}").text
+    assert f'action="/derivaciones/{bandeja_demo["URGENCIA_ID"]}/respuesta"' in html_der
+    assert f'action="/derivaciones/{bandeja_demo["URGENCIA_ID"]}/descartar"' in html_der
+    assert "c-confirm-dialog" not in html_der
+
+
+def test_vc138_confirmar_decision_tiene_spinner_y_hx_disabled_elt(
+    cliente_admin, caso_esperando_decision, post_csrf,
+):
+    """VC-138 (parte iteración 6): el botón Confirmar y enviar lleva hx-disabled-elt sobre sí mismo
+    y un spinner con hx-indicator."""
+    r = post_csrf(
+        cliente_admin,
+        f"/casos/{caso_esperando_decision}/vista-previa",
+        {"accion": "APROBAR"},
+        headers={"HX-Request": "true"},
+    )
+    assert r.status_code == 200
+    m = re.search(
+        r'<button\b([^>]*)><span class="c-button__texto">Confirmar y enviar</span>(.*?)</button>',
+        r.text,
+        re.S,
+    )
+    assert m, "No se encontró el botón Confirmar y enviar"
+    attrs, interior = m.group(1), m.group(2)
+    assert 'hx-disabled-elt="this"' in attrs
+    assert 'hx-indicator="find .c-spinner"' in attrs
+    assert 'class="c-spinner"' in interior
+
 
 def test_vc137_marcar_como_resuelta_es_destructive(cliente_admin, bandeja_demo):
     """Parte de la iteración 3: "Marcar como resuelta sin responder". "Cerrar sesión" está en

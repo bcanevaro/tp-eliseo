@@ -1,19 +1,22 @@
-"""Página del caso (spec panel-web §4.5, FR-050 a FR-055 y FR-064) y descarga de fotos."""
+"""Página del caso (spec panel-web §4.5, FR-050 a FR-064), fotos y decisión con confirmación."""
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
+from pydantic import ValidationError
 
 from eliseo.cuentas import Sesion
 from eliseo.panel import padron, servicio
-from eliseo.schemas import EstadoCaso
+from eliseo.schemas import AccionAdmin, DecisionAdmin, EstadoCaso
 from eliseo.web import corte, i18n
 from eliseo.web.i18n import _
 from eliseo.web.plantillas import render
-from eliseo.web.sesion import activar_edificio_de, sesion_actual
+from eliseo.web.sesion import activar_edificio_de, disparar_toast, es_htmx, sesion_actual, toast_despues
 
+log = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -135,10 +138,7 @@ def _registro(det: servicio.DetalleCaso) -> tuple[list[dict], list[dict]]:
     return decisiones, pedidos
 
 
-@router.get("/casos/{caso_id}")
-def detalle(request: Request, caso_id: int, sesion: Sesion = Depends(sesion_actual)):
-    det = servicio.detalle_caso(sesion, caso_id)
-    activar_edificio_de(request, sesion, det.caso)
+def _contexto_caso(sesion: Sesion, det: servicio.DetalleCaso) -> dict:
     estado_texto, estado_variante = _estado_caso(det.caso.estado)
     r = det.caso.reclamo
     gotea = _("Sí") if r.gotea is True else (_("No") if r.gotea is False else None)
@@ -160,7 +160,7 @@ def detalle(request: Request, caso_id: int, sesion: Sesion = Depends(sesion_actu
         )
     decisiones_vista, pedidos_vista = _registro(det)
     esperando = det.esperando_decision and det.caso.estado is EstadoCaso.PENDIENTE_APROBACION
-    return render(request, "pages/caso.html", {
+    return {
         "seccion": "casos",
         "det": det,
         "caso": det.caso,
@@ -177,7 +177,171 @@ def detalle(request: Request, caso_id: int, sesion: Sesion = Depends(sesion_actu
         "esperando": esperando,
         "decisiones_vista": decisiones_vista,
         "pedidos_vista": pedidos_vista,
-    })
+    }
+
+
+def _campos_decision(decision: DecisionAdmin) -> list[tuple[str, str]]:
+    return [
+        ("accion", decision.accion.value),
+        ("mensaje_final", decision.mensaje_final or ""),
+        ("motivo", decision.motivo or ""),
+    ]
+
+
+def _texto_error_validacion(exc: ValidationError | ValueError) -> str:
+    if isinstance(exc, ValidationError):
+        return exc.errors()[0]["msg"].removeprefix("Value error, ")
+    return str(exc)
+
+
+def _respuesta_error_formulario(
+    request: Request,
+    sesion: Sesion,
+    det: servicio.DetalleCaso,
+    *,
+    accion: str,
+    valor_modificar: str,
+    valor_motivo: str,
+    valor_rechazar: str,
+    mensaje_error: str,
+):
+    errores: dict[str, str] = {}
+    error_general: str | None = None
+    if accion == AccionAdmin.RECHAZAR.value:
+        errores["motivo"] = mensaje_error
+    elif accion == AccionAdmin.MODIFICAR.value:
+        errores["mensaje_modificar"] = mensaje_error
+    else:
+        error_general = mensaje_error
+        accion = AccionAdmin.APROBAR.value
+    ctx = {
+        **_contexto_caso(sesion, det),
+        "accion_elegida": accion,
+        "valor_modificar": valor_modificar,
+        "valor_motivo": valor_motivo,
+        "valor_rechazar": valor_rechazar,
+        "errores_decision": errores,
+        "error_decision": error_general,
+    }
+    if es_htmx(request):
+        resp = render(request, "partials/caso_decision.html", ctx, status_code=422)
+        resp.headers["HX-Retarget"] = "#caso-decision"
+        resp.headers["HX-Reswap"] = "outerHTML"
+        return resp
+    return render(request, "pages/caso.html", ctx, status_code=422)
+
+
+@router.get("/casos/{caso_id}")
+def detalle(request: Request, caso_id: int, sesion: Sesion = Depends(sesion_actual)):
+    det = servicio.detalle_caso(sesion, caso_id)
+    activar_edificio_de(request, sesion, det.caso)
+    return render(request, "pages/caso.html", _contexto_caso(sesion, det))
+
+
+@router.post("/casos/{caso_id}/vista-previa")
+async def vista_previa(request: Request, caso_id: int, sesion: Sesion = Depends(sesion_actual)):
+    det = servicio.detalle_caso(sesion, caso_id)
+    activar_edificio_de(request, sesion, det.caso)
+    form = await request.form()
+    accion = str(form.get("accion") or AccionAdmin.APROBAR.value).strip()
+    defecto_mod = det.dictamen.mensaje_vecino if det.dictamen else ""
+    valor_modificar = str(form["mensaje_modificar"]) if "mensaje_modificar" in form else defecto_mod
+    valor_motivo = str(form.get("motivo") or "")
+    valor_rechazar = str(form.get("mensaje_rechazar") or "")
+
+    if accion == AccionAdmin.MODIFICAR.value:
+        mensaje_final = str(form["mensaje_modificar"]) if "mensaje_modificar" in form else str(form.get("mensaje_final") or "")
+    elif accion == AccionAdmin.RECHAZAR.value:
+        mensaje_final = str(form["mensaje_rechazar"]) if "mensaje_rechazar" in form else str(form.get("mensaje_final") or "")
+    else:
+        mensaje_final = None
+
+    try:
+        decision = servicio.armar_decision(accion, sesion, mensaje_final=mensaje_final, motivo=valor_motivo)
+    except (ValidationError, ValueError) as exc:
+        return _respuesta_error_formulario(
+            request, sesion, det,
+            accion=accion,
+            valor_modificar=valor_modificar,
+            valor_motivo=valor_motivo,
+            valor_rechazar=valor_rechazar,
+            mensaje_error=_texto_error_validacion(exc),
+        )
+
+    if det.dictamen is None and decision.accion is not AccionAdmin.RECHAZAR:
+        raise HTTPException(status_code=404)
+
+    prev = servicio.vista_previa(det, decision)
+    ctx_conf = {
+        "caso": det.caso,
+        "prev": prev,
+        "decision": decision,
+        "campos_decision": _campos_decision(decision),
+        "abierto_dialogo": not es_htmx(request),
+    }
+    if es_htmx(request):
+        return render(request, "partials/caso_confirmacion.html", ctx_conf)
+    return render(request, "pages/caso.html", {**_contexto_caso(sesion, det), "confirmacion": True, **ctx_conf})
+
+
+@router.post("/casos/{caso_id}/decision")
+async def decidir(request: Request, caso_id: int, sesion: Sesion = Depends(sesion_actual)):
+    det = servicio.detalle_caso(sesion, caso_id)
+    activar_edificio_de(request, sesion, det.caso)
+    form = await request.form()
+    accion = str(form.get("accion") or "").strip()
+    mensaje_final = str(form.get("mensaje_final") or "")
+    motivo = str(form.get("motivo") or "")
+
+    try:
+        decision = servicio.armar_decision(accion, sesion, mensaje_final=mensaje_final, motivo=motivo)
+    except (ValidationError, ValueError) as exc:
+        defecto_mod = det.dictamen.mensaje_vecino if det.dictamen else ""
+        return _respuesta_error_formulario(
+            request, sesion, det,
+            accion=accion,
+            valor_modificar=mensaje_final if accion == AccionAdmin.MODIFICAR.value else defecto_mod,
+            valor_motivo=motivo,
+            valor_rechazar=mensaje_final if accion == AccionAdmin.RECHAZAR.value else "",
+            mensaje_error=_texto_error_validacion(exc),
+        )
+
+    try:
+        caso = servicio.decidir(sesion, caso_id, decision)
+    except ValueError:
+        mensaje_ya = _("El caso #%(n)s ya tenía una decisión: no se ejecutó nada de nuevo.", n=caso_id)
+        det_actual = servicio.detalle_caso(sesion, caso_id)
+        ctx = {**_contexto_caso(sesion, det_actual), "aviso_decision": mensaje_ya}
+        if es_htmx(request):
+            resp = render(request, "partials/caso_decision_resultado.html", ctx)
+            disparar_toast(resp, mensaje_ya)
+            return resp
+        return render(request, "pages/caso.html", ctx)
+    except Exception:
+        log.exception("Error al ejecutar la decisión del caso #%s", caso_id)
+        prev = servicio.vista_previa(det, decision)
+        error_ejecucion = _("No se pudo ejecutar la decisión. Revisá el estado del caso antes de reintentar.")
+        ctx_conf = {
+            "caso": det.caso,
+            "prev": prev,
+            "decision": decision,
+            "campos_decision": _campos_decision(decision),
+            "error_ejecucion": error_ejecucion,
+            "abierto_dialogo": True,
+        }
+        if es_htmx(request):
+            return render(request, "partials/caso_confirmacion.html", ctx_conf)
+        return render(request, "pages/caso.html", {**_contexto_caso(sesion, det), "confirmacion": True, **ctx_conf})
+
+    det_nuevo = servicio.detalle_caso(sesion, caso_id)
+    estado_texto, _variante = _estado_caso(caso.estado)
+    mensaje_toast = _("Caso #%(n)s: %(estado)s", n=caso_id, estado=estado_texto)
+    if es_htmx(request):
+        resp = render(request, "partials/caso_decision_resultado.html", _contexto_caso(sesion, det_nuevo))
+        disparar_toast(resp, mensaje_toast)
+        return resp
+    toast_despues(request, mensaje_toast)
+    return RedirectResponse(f"/casos/{caso_id}", status_code=303)
 
 
 @router.get("/casos/{caso_id}/fotos/{indice}")

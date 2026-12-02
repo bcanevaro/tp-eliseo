@@ -204,12 +204,13 @@ def test_vc055_tarjeta_ubicacion_4b_y_1a(cliente_admin):
     assert celdas_1a == ["3°A", "2°A", "1°A"]
 
 
-def test_placeholder_decision_solo_si_esperando_decision(cliente_admin, caso_esperando_decision):
-    """Iteración 5: el panel 'Tu decisión' muestra el placeholder solo cuando esperando_decision."""
+def test_panel_decision_solo_si_esperando_decision(cliente_admin, caso_esperando_decision):
+    """El panel 'Tu decisión' aparece con el formulario de decisión cuando esperando_decision."""
     html = cliente_admin.get(f"/casos/{caso_esperando_decision}").text
     assert 'id="caso-decision"' in html
     assert "Tu decisión" in html
-    assert "Decisión: en la iteración 6" in html
+    assert "Revisar y confirmar" in html
+    assert "Decisión: en la iteración 6" not in html
 
 
 def test_vc064_caso_aprobado_muestra_registro_sin_panel_decision(cliente_admin, caso_esperando_decision):

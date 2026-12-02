@@ -128,4 +128,159 @@
       }
     });
   });
+
+  /* Decisión del caso (FR-056 a FR-058): alterna los paneles según el radio elegido en
+     [data-decision-form] y deshabilita "Revisar y confirmar" en Rechazar mientras el motivo
+     esté vacío. El servidor sigue validando con armar_decision (422). */
+  function actualizarFormularioDecision(form) {
+    var elegida = form.querySelector('input[name="accion"]:checked');
+    var accion = elegida ? elegida.value : "APROBAR";
+    Array.prototype.forEach.call(form.querySelectorAll("[data-decision-panel]"), function (panel) {
+      panel.hidden = panel.getAttribute("data-decision-panel") !== accion;
+    });
+    var boton = form.querySelector("[data-decision-submit]");
+    var motivo = form.querySelector("[data-motivo-rechazo]");
+    if (boton) {
+      boton.disabled = accion === "RECHAZAR" && (!motivo || !motivo.value.trim());
+    }
+  }
+
+  document.addEventListener("change", function (evento) {
+    var form = evento.target.closest && evento.target.closest("[data-decision-form]");
+    if (form && evento.target.name === "accion") {
+      actualizarFormularioDecision(form);
+    }
+  });
+
+  document.addEventListener("input", function (evento) {
+    var form = evento.target.closest && evento.target.closest("[data-decision-form]");
+    if (form && evento.target.hasAttribute("data-motivo-rechazo")) {
+      actualizarFormularioDecision(form);
+    }
+  });
+
+  /* confirm_dialog (FR-059 a FR-063, BR-040, NFR-005): abre <dialog> con showModal(), atrapa
+     el foco con Tab/Shift+Tab, cierra con Escape, botón Cancelar o clic en el fondo, y devuelve
+     el foco al elemento que disparó la apertura. */
+  var ultimoDisparador = null;
+  var FOCABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function focablesEn(contenedor) {
+    return Array.prototype.filter.call(contenedor.querySelectorAll(FOCABLES), function (el) {
+      return !el.hidden && el.offsetParent !== null;
+    });
+  }
+
+  function enviandoDialogo(dialogo) {
+    return !!dialogo.querySelector(".c-button:disabled[hx-disabled-elt]");
+  }
+
+  function abrirDialogo(dialogo) {
+    if (!dialogo || typeof dialogo.showModal !== "function") {
+      return;
+    }
+    if (dialogo.open) {
+      if (dialogo.matches(":modal")) {
+        return;
+      }
+      dialogo.removeAttribute("open");
+    }
+    dialogo.showModal();
+    var lista = focablesEn(dialogo);
+    if (lista.length) {
+      lista[lista.length - 1].focus();
+    }
+  }
+
+  function cerrarDialogo(dialogo) {
+    if (!dialogo || !dialogo.open || enviandoDialogo(dialogo)) {
+      return;
+    }
+    dialogo.close();
+  }
+
+  function activarDialogos(raiz) {
+    var scope = raiz || document;
+    var lista = scope.matches && scope.matches("[data-confirm-dialog]")
+      ? [scope]
+      : scope.querySelectorAll("[data-confirm-dialog]");
+    Array.prototype.forEach.call(lista, function (dialogo) {
+      if (dialogo.getAttribute("data-confirm-dialog") === "auto") {
+        abrirDialogo(dialogo);
+      }
+    });
+  }
+
+  document.addEventListener("htmx:beforeRequest", function (evento) {
+    var activo = document.activeElement;
+    if (activo && (!activo.closest || !activo.closest("dialog"))) {
+      ultimoDisparador = activo;
+    }
+  });
+
+  document.addEventListener("htmx:afterSwap", function (evento) {
+    activarDialogos(evento.detail && evento.detail.target ? evento.detail.target : document);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-decision-form]"), actualizarFormularioDecision);
+  });
+
+  document.addEventListener("DOMContentLoaded", function () {
+    activarDialogos(document);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-decision-form]"), actualizarFormularioDecision);
+  });
+
+  document.addEventListener("click", function (evento) {
+    var abridor = evento.target.closest && evento.target.closest("[data-abre-dialogo]");
+    if (abridor) {
+      ultimoDisparador = abridor;
+      abrirDialogo(document.getElementById(abridor.getAttribute("data-abre-dialogo")));
+      return;
+    }
+    var cerrador = evento.target.closest && evento.target.closest("[data-dialog-cerrar]");
+    if (cerrador) {
+      cerrarDialogo(cerrador.closest("dialog"));
+      return;
+    }
+    if (evento.target && evento.target.tagName === "DIALOG" && evento.target.hasAttribute("data-confirm-dialog")) {
+      cerrarDialogo(evento.target);
+    }
+  });
+
+  document.addEventListener("cancel", function (evento) {
+    var dialogo = evento.target;
+    if (dialogo && dialogo.tagName === "DIALOG" && enviandoDialogo(dialogo)) {
+      evento.preventDefault();
+    }
+  }, true);
+
+  document.addEventListener("close", function (evento) {
+    var dialogo = evento.target;
+    if (dialogo && dialogo.tagName === "DIALOG" && dialogo.hasAttribute("data-confirm-dialog")) {
+      if (ultimoDisparador && document.contains(ultimoDisparador) && typeof ultimoDisparador.focus === "function") {
+        ultimoDisparador.focus();
+      }
+    }
+  }, true);
+
+  document.addEventListener("keydown", function (evento) {
+    if (evento.key !== "Tab") {
+      return;
+    }
+    var dialogo = document.querySelector("dialog[open][data-confirm-dialog]");
+    if (!dialogo) {
+      return;
+    }
+    var lista = focablesEn(dialogo);
+    if (!lista.length) {
+      return;
+    }
+    var primero = lista[0];
+    var ultimo = lista[lista.length - 1];
+    if (evento.shiftKey && (document.activeElement === primero || !dialogo.contains(document.activeElement))) {
+      evento.preventDefault();
+      ultimo.focus();
+    } else if (!evento.shiftKey && (document.activeElement === ultimo || !dialogo.contains(document.activeElement))) {
+      evento.preventDefault();
+      primero.focus();
+    }
+  });
 })();

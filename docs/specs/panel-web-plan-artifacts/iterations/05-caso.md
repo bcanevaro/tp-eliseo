@@ -1,6 +1,6 @@
 # Iteración 5 — Página del caso (lectura)
 
-- **SHA:** (pending — user commits). Rama `feat/panel-web`.
+- **SHA:** `c864af5`. Rama `feat/panel-web`.
 - **Decisiones:** Ninguna (se siguieron las reglas existentes; no hicieron falta tokens nuevos).
 
 ## Criterios

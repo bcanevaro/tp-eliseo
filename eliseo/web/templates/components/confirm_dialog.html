@@ -1,0 +1,50 @@
+{#- confirm_dialog(id, titulo, accion, csrf, cuerpo=None, texto_confirmar=None, texto_cancelar=None,
+                   metodo="post", campos_ocultos=[], destructivo=False, con_spinner=False,
+                   abierto=False, hx_target=None, hx_swap=None, confirm_attrs={}, attrs={})
+    Diálogo modal nativo (<dialog>, BR-040, NFR-005).
+    Acepta `cuerpo` (texto simple) y/o contenido rico vía `{% call confirm_dialog(...) %}...{% endcall %}`.
+    `campos_ocultos`: lista de `(nombre, valor)` enviados en el POST al confirmar (además de `csrf_token`).
+    `destructivo`: usa variante `destructive` en el botón de confirmar (BR-041, para bajas).
+    `con_spinner`: agrega `spinner` y `hx-disabled-elt="this"` al botón de confirmar (BR-042).
+    `hx_target` / `hx_swap`: si se pasa `hx_target`, el botón de confirmar envía por HTMX (`hx-post`).
+    `app.js` abre automáticamente cualquier `[data-confirm-dialog="auto"]` inyectado con HTMX,
+    atrapa el foco con Tab/Shift+Tab, cierra con Escape/clic fuera/Cancelar y devuelve el foco al
+    control que lo abrió. -#}
+{% from "components/button.html" import button %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% macro confirm_dialog(id, titulo, accion, csrf, cuerpo=None, texto_confirmar=None, texto_cancelar=None,
+                        metodo="post", campos_ocultos=[], destructivo=False, con_spinner=False,
+                        abierto=False, hx_target=None, hx_swap=None, confirm_attrs={}, attrs={}) -%}
+{% set extra = dict(attrs) %}
+{% if "data-confirm-dialog" not in extra %}{% set _sin_uso = extra.update({"data-confirm-dialog": "auto"}) %}{% endif %}
+{% set btn_attrs = dict(confirm_attrs) %}
+{% if hx_target %}
+  {% set _sin_uso = btn_attrs.update({
+    "hx-post": accion,
+    "hx-target": hx_target,
+    "hx-swap": hx_swap or "innerHTML",
+    "hx-include": "closest .c-confirm-dialog__form",
+  }) %}
+{% endif %}
+<dialog class="c-confirm-dialog" id="{{ id }}" aria-labelledby="{{ id }}-titulo"{% if abierto %} open{% endif %}{{ extra | xmlattr }}>
+  <div class="c-confirm-dialog__caja">
+    <h2 class="c-confirm-dialog__titulo" id="{{ id }}-titulo">{{ titulo }}</h2>
+    <div class="c-confirm-dialog__cuerpo">
+      {% if cuerpo %}<p class="c-confirm-dialog__texto">{{ cuerpo }}</p>{% endif %}
+      {% if caller is defined %}{{ caller() }}{% endif %}
+    </div>
+    <form class="c-confirm-dialog__form" method="{{ metodo }}" action="{{ accion }}">
+      {{ hidden_field("csrf_token", csrf) }}
+      {% for nombre, valor in campos_ocultos %}
+      {{ hidden_field(nombre, valor) }}
+      {% endfor %}
+      <div class="c-confirm-dialog__acciones">
+        {{ button(texto_cancelar or _("Cancelar"), variante="secondary", tipo="button",
+                  attrs={"data-dialog-cerrar": ""}) }}
+        {{ button(texto_confirmar or _("Confirmar"), variante="destructive" if destructivo else "primary",
+                  tipo="submit", con_spinner=con_spinner, attrs=btn_attrs) }}
+      </div>
+    </form>
+  </div>
+</dialog>
+{%- endmacro %}

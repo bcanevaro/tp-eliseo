@@ -1,0 +1,12 @@
+{#- Respuesta HTMX tras decidir un caso (o al detectar idempotencia FR-063):
+    deja vacío #caso-confirmacion (cierra el diálogo) y actualiza #caso-encabezado y #caso-decision OOB. -#}
+{% from "components/card.html" import card %}
+{% from "components/case_header.html" import case_header %}
+<div id="caso-encabezado" hx-swap-oob="outerHTML">
+  {% call card(etiqueta=_("Encabezado del caso")) %}
+  {{ case_header(det.vecino.unidad, titulo_caso, estado_texto, estado_variante,
+                 det.vecino.nombre, det.vecino.telefono) }}
+  {% endcall %}
+</div>
+{% set oob = True %}
+{% include "partials/caso_decision.html" %}

@@ -73,8 +73,14 @@
 }
 
 .p-caso__decision,
-.p-caso__registro-item {
+.p-caso__registro-item,
+.p-caso__form-decision,
+.p-caso__panel-opcion {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+.p-caso__panel-opcion[hidden] {
+  display: none;
 }

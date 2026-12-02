@@ -1,6 +1,4 @@
-{#- Página del caso (/casos/<id>), FR-050 a FR-055 y FR-064.
-    El contenedor `#caso-decision` aloja el panel "Tu decisión" (en la iteración 6) cuando
-    `esperando` es True, o el registro de decisiones/pedidos/precedente (FR-064). -#}
+{#- Página del caso (/casos/<id>), FR-050 a FR-064. -#}
 {% extends "layouts/app.html" %}
 {% from "components/alert.html" import alert %}
 {% from "components/badge.html" import badge %}
@@ -20,10 +18,12 @@
 <div class="p-caso">
   {{ breadcrumbs([(_("Bandeja"), "/"), (_("Caso #%(n)s", n=caso.caso_id), None)]) }}
 
-  {% call card(etiqueta=_("Encabezado del caso")) %}
-  {{ case_header(det.vecino.unidad, titulo_caso, estado_texto, estado_variante,
-                 det.vecino.nombre, det.vecino.telefono) }}
-  {% endcall %}
+  <div id="caso-encabezado">
+    {% call card(etiqueta=_("Encabezado del caso")) %}
+    {{ case_header(det.vecino.unidad, titulo_caso, estado_texto, estado_variante,
+                   det.vecino.nombre, det.vecino.telefono) }}
+    {% endcall %}
+  </div>
 
   <div class="p-caso__columnas">
     <div class="p-caso__principal">
@@ -103,37 +103,14 @@
       {% endcall %}
       {% endif %}
 
-      <div id="caso-decision" class="p-caso__decision">
-        {% if esperando %}
-        {% call card(etiqueta=_("Tu decisión")) %}
-        <div class="p-caso__bloque">
-          {{ section_header(_("Tu decisión"), nivel=2, tamano="card") }}
-          {{ alert(_("Decisión: en la iteración 6"), tipo="info") }}
-        </div>
-        {% endcall %}
-        {% elif decisiones_vista or pedidos_vista or det.precedente %}
-        {% call card(etiqueta=_("Registro de decisiones")) %}
-        <div class="p-caso__bloque">
-          {{ section_header(_("Registro"), nivel=2, tamano="card") }}
-          {% for dec in decisiones_vista %}
-          <div class="p-caso__registro-item">
-            {{ definition_list(dec.datos) }}
-            {% if dec.mensaje_final %}
-            {{ message_box(texto=dec.mensaje_final, etiqueta=_("Mensaje final al vecino")) }}
-            {% endif %}
-          </div>
-          {% endfor %}
-          {% for ped in pedidos_vista %}
-          {{ definition_list(ped.datos) }}
-          {% endfor %}
-          {% if det.precedente %}
-          {{ alert(_("Guardado como precedente %(id)s para casos futuros.", id=det.precedente.prec_id), tipo="info") }}
-          {% endif %}
-        </div>
-        {% endcall %}
-        {% endif %}
-      </div>
+      {% include "partials/caso_decision.html" %}
     </aside>
+  </div>
+
+  <div id="caso-confirmacion">
+    {% if confirmacion | default(False) %}
+    {% include "partials/caso_confirmacion.html" %}
+    {% endif %}
   </div>
 </div>
 {% endblock %}

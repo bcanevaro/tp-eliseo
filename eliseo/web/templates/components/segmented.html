@@ -1,0 +1,15 @@
+{#- segmented(nombre, opciones, seleccionada=None, etiqueta=None, id_prefijo=None, attrs={})
+    Control segmentado de opciones excluyentes (FR-056, §7.2; usado en decisión del caso y tipo de
+    documento). Usa <input type="radio"> nativo (teclado con flechas y envío directo en formularios).
+    `opciones`: lista de `(valor, texto)` con textos ya traducidos. `etiqueta`: aria-label traducido. -#}
+{% macro segmented(nombre, opciones, seleccionada=None, etiqueta=None, id_prefijo=None, attrs={}) -%}
+{% set elegida = seleccionada if seleccionada is not none else (opciones[0][0] if opciones else "") %}
+{% set prefijo = id_prefijo or nombre %}
+<div class="c-segmented" role="radiogroup"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}{{ attrs | xmlattr }}>
+  {% for valor, texto in opciones %}
+  {% set oid = prefijo ~ "-" ~ loop.index %}
+  <input class="c-segmented__input" type="radio" id="{{ oid }}" name="{{ nombre }}" value="{{ valor }}"{% if valor | string == elegida | string %} checked{% endif %}>
+  <label class="c-segmented__opcion" for="{{ oid }}">{{ texto }}</label>
+  {% endfor %}
+</div>
+{%- endmacro %}

@@ -1,0 +1,45 @@
+{#- Diálogo de confirmación de la decisión del caso (FR-059 a FR-063, FR-117). -#}
+{% from "components/alert.html" import alert %}
+{% from "components/confirm_dialog.html" import confirm_dialog %}
+{% from "components/message_box.html" import message_box %}
+{% from "components/status_header.html" import status_header %}
+{% call confirm_dialog(
+    id="dialogo-decision-" ~ caso.caso_id,
+    titulo=_("Confirmá antes de ejecutar"),
+    accion="/casos/" ~ caso.caso_id ~ "/decision",
+    csrf=csrf,
+    texto_confirmar=_("Confirmar y enviar"),
+    texto_cancelar=_("Cancelar"),
+    campos_ocultos=campos_decision,
+    con_spinner=True,
+    abierto=abierto_dialogo | default(False),
+    hx_target="#caso-confirmacion",
+    hx_swap="innerHTML",
+) %}
+  {% if error_ejecucion | default(None) %}
+  {{ alert(error_ejecucion, tipo="danger",
+           accion={"texto": _("Recargar el caso"), "href": "/casos/" ~ caso.caso_id}) }}
+  {% endif %}
+
+  {% if prev.mensaje %}
+    {% if prev.de_la_administracion %}
+      {% set etiqueta_envio = _("Se le envía a %(dest)s (como respuesta de la administración)", dest=prev.destinatario) %}
+    {% else %}
+      {% set etiqueta_envio = _("Se le envía a %(dest)s", dest=prev.destinatario) %}
+    {% endif %}
+    {{ message_box(texto=prev.mensaje, etiqueta=etiqueta_envio) }}
+    {% if not prev.canal_vinculado %}
+    {{ alert(_("Este vecino no tiene Telegram vinculado: el mensaje queda en cola hasta que escriba al bot."), tipo="warning") }}
+    {% endif %}
+  {% else %}
+    {{ alert(_("No se le envía ningún mensaje al vecino."), tipo="info") }}
+  {% endif %}
+
+  {% if prev.pedido %}
+  {{ status_header(_("Pedido que se crea"), texto=prev.pedido, icono="buscar", tono="neutral") }}
+  {% endif %}
+
+  {% if decision.accion.value == "RECHAZAR" %}
+  {{ message_box(texto=decision.motivo, etiqueta=_("Motivo del rechazo (queda registrado)")) }}
+  {% endif %}
+{% endcall %}

@@ -1,0 +1,83 @@
+{#- Panel lateral "Tu decisión" (FR-056 a FR-058) o registro de decisiones (FR-064).
+    Se incluye desde pages/caso.html, en 422 de /vista-previa (FR-118) y OOB tras /decision. -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/definition_list.html" import definition_list %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/message_box.html" import message_box %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/segmented.html" import segmented %}
+{% set accion_actual = accion_elegida | default("APROBAR") %}
+{% set errores = errores_decision | default({}) %}
+{% set msg_mod = valor_modificar if valor_modificar is defined else (det.dictamen.mensaje_vecino if det.dictamen else "") %}
+{% set mot_val = valor_motivo | default("") %}
+{% set msg_rech = valor_rechazar | default("") %}
+{% set opciones_accion = [("APROBAR", _("Aprobar")), ("MODIFICAR", _("Modificar")), ("RECHAZAR", _("Rechazar"))] %}
+<div id="caso-decision" class="p-caso__decision"{% if oob | default(False) %} hx-swap-oob="outerHTML"{% endif %}>
+  {% if aviso_decision | default(None) %}
+  {{ alert(aviso_decision, tipo="info") }}
+  {% endif %}
+  {% if esperando %}
+  {% call card(etiqueta=_("Tu decisión")) %}
+  <div class="p-caso__bloque">
+    {{ section_header(_("Tu decisión"), nivel=2, tamano="card") }}
+    {% if error_decision | default(None) %}
+    {{ alert(error_decision, tipo="danger") }}
+    {% endif %}
+    <form class="p-caso__form-decision" method="post" action="/casos/{{ caso.caso_id }}/vista-previa"
+          hx-post="/casos/{{ caso.caso_id }}/vista-previa" hx-target="#caso-confirmacion" hx-swap="innerHTML"
+          data-decision-form>
+      {{ hidden_field("csrf_token", csrf) }}
+      {{ segmented("accion", opciones_accion, seleccionada=accion_actual,
+                   etiqueta=_("Acción"), id_prefijo="decision-accion-" ~ caso.caso_id) }}
+
+      <div class="p-caso__panel-opcion" data-decision-panel="APROBAR"{% if accion_actual != "APROBAR" %} hidden{% endif %}>
+        {% if det.dictamen %}
+        {{ message_box(texto=det.dictamen.mensaje_vecino, etiqueta=_("Mensaje propuesto al vecino")) }}
+        {% endif %}
+        {{ alert(_("Se envía el mensaje propuesto por la IA y se crea el pedido de la recomendación."), tipo="info") }}
+      </div>
+
+      <div class="p-caso__panel-opcion" data-decision-panel="MODIFICAR"{% if accion_actual != "MODIFICAR" %} hidden{% endif %}>
+        {{ field("mensaje_modificar", _("Mensaje al vecino"), tipo="textarea", valor=msg_mod, filas=5,
+                 error=errores.get("mensaje_modificar"), ayuda=_("Reemplaza al mensaje propuesto por la IA.")) }}
+      </div>
+
+      <div class="p-caso__panel-opcion" data-decision-panel="RECHAZAR"{% if accion_actual != "RECHAZAR" %} hidden{% endif %}>
+        {{ field("motivo", _("Motivo del rechazo (obligatorio)"), tipo="textarea", valor=mot_val, filas=3,
+                 error=errores.get("motivo"), ayuda=_("Queda registrado en el caso."),
+                 attrs={"data-motivo-rechazo": ""}) }}
+        {{ field("mensaje_rechazar", _("Tu respuesta al vecino (opcional)"), tipo="textarea", valor=msg_rech, filas=3,
+                 ayuda=_("Si escribís una respuesta, sale como de la administración.")) }}
+      </div>
+
+      {{ button(_("Revisar y confirmar"), tipo="submit", variante="primary", ancho_completo=True,
+                deshabilitado=(accion_actual == "RECHAZAR" and not mot_val.strip()),
+                attrs={"data-decision-submit": ""}) }}
+    </form>
+  </div>
+  {% endcall %}
+  {% elif decisiones_vista or pedidos_vista or det.precedente %}
+  {% call card(etiqueta=_("Registro de decisiones")) %}
+  <div class="p-caso__bloque">
+    {{ section_header(_("Registro"), nivel=2, tamano="card") }}
+    {% for dec in decisiones_vista %}
+    <div class="p-caso__registro-item">
+      {{ definition_list(dec.datos) }}
+      {% if dec.mensaje_final %}
+      {{ message_box(texto=dec.mensaje_final, etiqueta=_("Mensaje final al vecino")) }}
+      {% endif %}
+    </div>
+    {% endfor %}
+    {% for ped in pedidos_vista %}
+    {{ definition_list(ped.datos) }}
+    {% endfor %}
+    {% if det.precedente %}
+    {{ alert(_("Guardado como precedente %(id)s para casos futuros.", id=det.precedente.prec_id), tipo="info") }}
+    {% endif %}
+  </div>
+  {% endcall %}
+  {% endif %}
+</div>

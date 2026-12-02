@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 17:23-0300\n"
+"POT-Creation-Date: 2026-12-02 17:46-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -131,6 +131,9 @@ msgstr "Bienvenida"
 msgid "Cambiar de chat"
 msgstr "Cambiar de chat"
 
+msgid "Cancelar"
+msgstr "Cancelar"
+
 msgid "Cargá el primero con \"Nuevo edificio\"."
 msgstr "Cargá el primero con \"Nuevo edificio\"."
 
@@ -149,6 +152,10 @@ msgstr "Caso #%(n)s · %(unidad)s"
 #, python-format
 msgid "Caso #%(n)s · %(vecino)s"
 msgstr "Caso #%(n)s · %(vecino)s"
+
+#, python-format
+msgid "Caso #%(n)s: %(estado)s"
+msgstr "Caso #%(n)s: %(estado)s"
 
 msgid "Casos"
 msgstr "Casos"
@@ -179,6 +186,15 @@ msgstr "Con fallas: %(fallas)s"
 msgid "Configuración"
 msgstr "Configuración"
 
+msgid "Confirmar"
+msgstr "Confirmar"
+
+msgid "Confirmar y enviar"
+msgstr "Confirmar y enviar"
+
+msgid "Confirmá antes de ejecutar"
+msgstr "Confirmá antes de ejecutar"
+
 msgid "Consulta sin fuente"
 msgstr "Consulta sin fuente"
 
@@ -204,9 +220,6 @@ msgstr "Código del error: %(id)s"
 
 msgid "Datos del reclamo"
 msgstr "Datos del reclamo"
-
-msgid "Decisión: en la iteración 6"
-msgstr "Decisión: en la iteración 6"
 
 msgid "Desde"
 msgstr "Desde"
@@ -244,6 +257,10 @@ msgstr "El bot no encontró una fuente que responda esto y no contestó."
 
 msgid "El bot no entendió"
 msgstr "El bot no entendió"
+
+#, python-format
+msgid "El caso #%(n)s ya tenía una decisión: no se ejecutó nada de nuevo."
+msgstr "El caso #%(n)s ya tenía una decisión: no se ejecutó nada de nuevo."
 
 msgid "El código sirve una sola vez y vence a los 15 minutos."
 msgstr "El código sirve una sola vez y vence a los 15 minutos."
@@ -296,6 +313,9 @@ msgstr "Estado del chat de avisos"
 
 msgid "Estados del corte"
 msgstr "Estados del corte"
+
+msgid "Este vecino no tiene Telegram vinculado: el mensaje queda en cola hasta que escriba al bot."
+msgstr "Este vecino no tiene Telegram vinculado: el mensaje queda en cola hasta que escriba al bot."
 
 msgid "Fecha"
 msgstr "Fecha"
@@ -397,6 +417,9 @@ msgstr "Marcada como resuelta sin responder."
 msgid "Marcar como resuelta sin responder"
 msgstr "Marcar como resuelta sin responder"
 
+msgid "Mensaje al vecino"
+msgstr "Mensaje al vecino"
+
 msgid "Mensaje final al vecino"
 msgstr "Mensaje final al vecino"
 
@@ -408,6 +431,12 @@ msgstr "Modificar"
 
 msgid "Motivo"
 msgstr "Motivo"
+
+msgid "Motivo del rechazo (obligatorio)"
+msgstr "Motivo del rechazo (obligatorio)"
+
+msgid "Motivo del rechazo (queda registrado)"
+msgstr "Motivo del rechazo (queda registrado)"
 
 msgid "Motivo:"
 msgstr "Motivo:"
@@ -430,6 +459,12 @@ msgstr "No"
 msgid "No existe"
 msgstr "No existe"
 
+msgid "No se le envía ningún mensaje al vecino."
+msgstr "No se le envía ningún mensaje al vecino."
+
+msgid "No se pudo ejecutar la decisión. Revisá el estado del caso antes de reintentar."
+msgstr "No se pudo ejecutar la decisión. Revisá el estado del caso antes de reintentar."
+
 msgid "Nombre"
 msgstr "Nombre"
 
@@ -444,6 +479,9 @@ msgstr "Panel de la administración"
 
 msgid "Pedido"
 msgstr "Pedido"
+
+msgid "Pedido que se crea"
+msgstr "Pedido que se crea"
 
 msgid "Pendiente de aprobación"
 msgstr "Pendiente de aprobación"
@@ -466,11 +504,17 @@ msgstr "Principal"
 msgid "Procesando"
 msgstr "Procesando"
 
+msgid "Queda registrado en el caso."
+msgstr "Queda registrado en el caso."
+
 msgid "Qué pasó"
 msgstr "Qué pasó"
 
 msgid "Recargala y probá de nuevo."
 msgstr "Recargala y probá de nuevo."
+
+msgid "Recargar el caso"
+msgstr "Recargar el caso"
 
 msgid "Rechazado"
 msgstr "Rechazado"
@@ -500,6 +544,9 @@ msgstr "Recomendación: asignar según la hipótesis %(h)s."
 msgid "Recomendación: inspección."
 msgstr "Recomendación: inspección."
 
+msgid "Reemplaza al mensaje propuesto por la IA."
+msgstr "Reemplaza al mensaje propuesto por la IA."
+
 msgid "Registrado"
 msgstr "Registrado"
 
@@ -515,6 +562,9 @@ msgstr "Respuesta al vecino (sale por Telegram como respuesta de la administraci
 msgid "Respuesta encolada para el vecino."
 msgstr "Respuesta encolada para el vecino."
 
+msgid "Revisar y confirmar"
+msgstr "Revisar y confirmar"
+
 msgid "Revisar y decidir"
 msgstr "Revisar y decidir"
 
@@ -523,6 +573,20 @@ msgstr "Ruta"
 
 msgid "Salir"
 msgstr "Salir"
+
+msgid "Se envía el mensaje propuesto por la IA y se crea el pedido de la recomendación."
+msgstr "Se envía el mensaje propuesto por la IA y se crea el pedido de la recomendación."
+
+#, python-format
+msgid "Se le envía a %(dest)s"
+msgstr "Se le envía a %(dest)s"
+
+#, python-format
+msgid "Se le envía a %(dest)s (como respuesta de la administración)"
+msgstr "Se le envía a %(dest)s (como respuesta de la administración)"
+
+msgid "Si escribís una respuesta, sale como de la administración."
+msgstr "Si escribís una respuesta, sale como de la administración."
 
 msgid "Si vinculás otro chat, el anterior deja de recibir avisos."
 msgstr "Si vinculás otro chat, el anterior deja de recibir avisos."
@@ -595,6 +659,9 @@ msgstr "Tu cuenta"
 
 msgid "Tu decisión"
 msgstr "Tu decisión"
+
+msgid "Tu respuesta al vecino (opcional)"
+msgstr "Tu respuesta al vecino (opcional)"
 
 msgid "Ubicación"
 msgstr "Ubicación"

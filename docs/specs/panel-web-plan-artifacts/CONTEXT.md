@@ -1,6 +1,6 @@
 # CONTEXT — panel-web (estado del código)
 
-Última actualización: Iteración 5 (Página del caso — lectura). Rama `feat/panel-web` (el
+Última actualización: Iteración 6 (Decisión del caso con confirmación). Rama `feat/panel-web` (el
 plan dice `panel-web`; el usuario la creó con otro nombre y hace los commits a mano).
 
 ## Current state
@@ -22,23 +22,26 @@ plan dice `panel-web`; el usuario la creó con otro nombre y hace los commits a 
   completa con `unit_cell`, `legend`, huecos, PB, prioridad/contador, unidad de arriba y scroll horizontal
   dentro de la tarjeta) y detalle (derivación con responder/descartar, caso por aprobar, incompleto y
   unidad sin elementos con `sel=unidad-<unidad_id>`). `servicio.Item` tiene `unidad_id` (§7.4).
-- `/casos/{id}` (FR-050 a FR-055, FR-064) y `/casos/{id}/fotos/{n}`: activa el edificio del caso (FR-011),
-  muestra encabezado (`case_header`), reclamo con miniaturas de fotos (`photo_strip`), dictamen completo
-  marcado con "Escrito por la IA · revisalo antes de aprobar" (FR-053), hipótesis con citas desplegables
-  `<details>` (`verificada`/`rechazada`, FR-054), estado sin dictamen (FR-052), tarjeta Ubicación con
-  corte reducido de la columna (FR-055) y registro de decisiones, pedidos y precedente (FR-064). Si
-  `esperando_decision`, `#caso-decision` muestra un placeholder para la iteración 6.
+- `/casos/{id}` (FR-050 a FR-064), `/casos/{id}/fotos/{n}`, `POST /casos/{id}/vista-previa` y
+  `POST /casos/{id}/decision`: activa el edificio del caso (FR-011), muestra encabezado (`case_header`),
+  reclamo con miniaturas (`photo_strip`), dictamen marcado con "Escrito por la IA · revisalo antes de
+  aprobar" (FR-053), hipótesis con citas desplegables `<details>` (FR-054), estado sin dictamen (FR-052),
+  tarjeta Ubicación con corte reducido de la columna (FR-055), registro de decisiones/pedidos/precedente
+  (FR-064) y panel "Tu decisión" (`segmented` Aprobar/Modificar/Rechazar, validación 422 con `HX-Retarget`,
+  diálogo modal nativo `confirm_dialog` con vista previa de `servicio.vista_previa`, aviso sin Telegram,
+  progreso con `spinner` + `hx-disabled-elt`, idempotencia FR-063, error FR-117 dentro del diálogo y toast
+  "Caso #N: <estado>").
 - Provisorias ("En construcción", ya con FR-009): `/casos` (7), `/vecinos` (8), `/documentos` (9).
 - Componentes: `alert`, `app_header`, `avatar`, `badge`, `brand_panel`, `breadcrumbs`, `building_card`,
   `building_elevation` (`compact`, `compact` + `columna`, `completa`), `building_picker`, `button`, `card`,
-  `case_header`, `citation`, `code_box`, `definition_list`, `detail_header`, `empty_state`, `field`,
-  `filter_tile`, `hidden_field`, `hypothesis_card`, `icon`, `icon_button`, `inbox_row`, `legend`,
-  `message_box`, `nav_pills`, `photo_strip`, `section_header`, `spinner`, `status_header`, `summary_band`,
-  `toast`, `unit_cell`.
-- Tokens = canvas; `tokens.css` y la spec §7.3 (v0.7) coinciden y un test lo verifica (D-007, D-010,
-  D-013, D-014).
+  `case_header`, `citation`, `code_box`, `confirm_dialog`, `definition_list`, `detail_header`, `empty_state`,
+  `field`, `filter_tile`, `hidden_field`, `hypothesis_card`, `icon`, `icon_button`, `inbox_row`, `legend`,
+  `message_box`, `nav_pills`, `photo_strip`, `section_header`, `segmented`, `spinner`, `status_header`,
+  `summary_band`, `toast`, `unit_cell`.
+- Tokens = canvas; `tokens.css` y la spec §7.3 (v0.8) coinciden y un test lo verifica (D-007, D-010,
+  D-013, D-014, D-016).
 - Streamlit (`eliseo/panel/app.py`) sigue intacto.
-- `tests/web`: 146 passed, 1 skipped (VC-125 c).
+- `tests/web`: 158 passed, 1 skipped (VC-125 c).
 
 ## File map
 
@@ -54,7 +57,7 @@ eliseo/web/
   bandeja.py                      presentación de la bandeja: armar() → Vista, url(), clave(), clave_unidad(), ESTADOS
   rutas/ingreso.py                GET/POST /ingreso, POST /salir
   rutas/inicio.py                 bandeja: GET /, /bandeja/lista, /bandeja/detalle; POST /derivaciones/{id}/respuesta|descartar
-  rutas/casos.py                  GET /casos/{id}, GET /casos/{id}/fotos/{n}
+  rutas/casos.py                  GET /casos/{id}, GET /casos/{id}/fotos/{n}, POST /casos/{id}/vista-previa, POST /casos/{id}/decision
   rutas/edificios.py              POST /edificio-activo, GET /edificios, /edificios/nuevo, /edificios/{id}
   rutas/configuracion.py          GET /configuracion, POST /configuracion/codigo-avisos
   rutas/provisorias.py            GET /casos, /vecinos, /documentos "En construcción" (cada iteración saca la suya)
@@ -64,13 +67,15 @@ eliseo/web/
                                   edificios, edificio (provisoria), configuracion
   templates/partials/codigo_avisos.html   bloque #codigo-avisos (respuesta HTMX de FR-106)
   templates/partials/bandeja_{resumen,filas,corte,lista,seleccion,detalle}.html,
-                     detalle_{derivacion,caso,incompleto,unidad,vacio,sin_eleccion}.html
+                     detalle_{derivacion,caso,incompleto,unidad,vacio,sin_eleccion}.html,
+                     caso_{decision,confirmacion,decision_resultado}.html
   static/css/tokens.css           variables §7.3 (único :root)
   static/css/base.css             @font-face, reset, foco, .u-sr-only, armazón .l-app/.l-publico, reduced-motion
   static/css/components/*.css     un CSS por componente; components.css GENERADO (gitignored)
   static/css/pages/*.css          uno por página (solo disposición)
   static/js/htmx.min.js           htmx 2.0.7
-  static/js/app.js                responseHandling (422), X-CSRF-Token, toasts, abrir/cerrar building_picker
+  static/js/app.js                responseHandling (422), X-CSRF-Token, toasts, building_picker,
+                                  alternancia de paneles de decisión y ciclo de vida de confirm_dialog
   static/fonts/                   Plus Jakarta Sans 400/500/600/700, JetBrains Mono 400/500 + OFL
   locales/es_AR/LC_MESSAGES/messages.po
 tests/web/
@@ -82,7 +87,8 @@ tests/web/
   test_bandeja.py                 VC-020..027 (+ Item.unidad_id, BR-003 de fragmentos)
   test_detalle_bandeja.py         VC-040..044 (+ VC-010 derivaciones, VC-123, VC-136)
   test_corte.py                   VC-030..037 (+ VC-025 celda selected, OOB, estructura >8 deptos)
-  test_caso.py                    VC-050..055, VC-064 (+ VC-010/011 casos/fotos, BR-003, placeholder decisión)
+  test_caso.py                    VC-050..055, VC-064 (+ VC-010/011 casos/fotos, BR-003)
+  test_decision.py                VC-056..063, VC-117, VC-118 vista previa (+ CSRF y aislamiento)
 ```
 
 ## Public interfaces
@@ -123,6 +129,7 @@ que escape de una ruta → 404 "No existe" (no hace falta capturarlo). Las pági
 | `GET /`, `/bandeja/lista`, `/bandeja/detalle` | bandeja + corte + detalle (`requiere_edificio`) |
 | `POST /derivaciones/{id}/respuesta`, `/descartar` | responder/descartar derivación |
 | `GET /casos/{caso_id}`, `GET /casos/{caso_id}/fotos/{indice}` | caso completo (FR-011, FR-050..055, FR-064) y fotos en disco (FR-051) |
+| `POST /casos/{caso_id}/vista-previa`, `POST /casos/{caso_id}/decision` | vista previa (422 o `confirm_dialog`), ejecución con `servicio.decidir`, idempotencia FR-063, error FR-117 |
 | `GET /casos`, `/vecinos`, `/documentos` | provisorias con `requiere_edificio` |
 
 **Bandeja y corte (`eliseo/web/bandeja.py`, `eliseo/web/corte.py`)**
@@ -135,7 +142,7 @@ que escape de una ruta → 404 "No existe" (no hace falta capturarlo). Las pági
 - `corte.grilla_bandeja(unidades, vecinos, grupos, *, grupo_activo=None, elegido=None, unidad_elegida=None) -> dict`.
 - `corte.leyenda() -> list[dict]`.
 - Ids HTMX en `/`: `#bandeja`, `#bandeja-resumen`, `#bandeja-filas`, `#bandeja-corte`, `#bandeja-detalle`.
-- Id HTMX en `/casos/{id}`: `#caso-decision` (contenedor del panel de decisión / registro en `pages/caso.html`).
+- Ids HTMX en `/casos/{id}`: `#caso-encabezado`, `#caso-decision`, `#caso-confirmacion`.
 
 **Plantillas (`render`)**: contexto común `es_htmx`, `pagina`, `sesion`, `csrf`, `demo`, `seccion`, `toast`,
 `edificios`, `edificio`, `origen` (= `request.url.path`). Globals `_`, `ngettext`, `lang`, `producto`;
@@ -147,16 +154,15 @@ filtros `fecha`, `fecha_hora`, `hace`, `decimal4`.
 - `button`, `card`, `section_header`, `building_picker`, `legend`, `badge`, `avatar`, `filter_tile`,
   `summary_band`, `inbox_row`, `detail_header`, `building_card`, `definition_list`, `code_box`,
   `status_header`, `field`, `hidden_field`, `alert`, `toast`, `spinner`, `empty_state`, `brand_panel`,
-  `nav_pills`, `icon_button`, `app_header`.
-- `building_elevation(grilla, variante="compact"|"completa", etiqueta=None)` — `compact`: miniatura neutra
-  o columna con etiquetas si `grilla.get("con_etiquetas")` (FR-055); `completa`: corte interactivo de la bandeja.
-- `unit_cell(etiqueta, subtitulo=None, estado="vacia", cantidad=0, selected=False, arriba=False, href=None, aria_label=None, attrs={})` — `<a>` con `href`, `<div>` estático sin `href`.
-- `breadcrumbs(items, etiqueta=None)` — lista de `(texto, href)` (`href=None` en el último).
-- `citation(ref, texto, variante="verificada"|"rechazada", resumen=None, motivo=None)` — `<details>` con ícono ok/error.
-- `hypothesis_card(hipotesis, citas)` — cabecera + badge responsable + descripción + `citation`s + A favor/En contra + Lo confirmaría.
-- `case_header(unidad, titulo, estado_texto, estado_variante, vecino_nombre, vecino_telefono=None)`.
-- `message_box(texto=None, etiqueta=None, items=None, cita=False)`.
-- `photo_strip(fotos)` — lista de `{url, alt}`.
+  `nav_pills`, `icon_button`, `app_header`, `breadcrumbs`, `citation`, `hypothesis_card`, `case_header`,
+  `message_box`, `photo_strip`, `building_elevation`, `unit_cell`.
+- `segmented(nombre, opciones, seleccionada=None, etiqueta=None, id_prefijo=None, attrs={})` — radios nativos
+  con `role="radiogroup"`; `opciones` = lista de `(valor, texto)`.
+- `confirm_dialog(id, titulo, accion, csrf, cuerpo=None, texto_confirmar=None, texto_cancelar=None,
+  metodo="post", campos_ocultos=[], destructivo=False, con_spinner=False, abierto=False, hx_target=None,
+  hx_swap=None, confirm_attrs={}, attrs={})` — `<dialog>` nativo; admite `cuerpo` o `{% call %}`; se abre
+  automáticamente al inyectarse por HTMX (`data-confirm-dialog="auto"`) o desde un botón con
+  `data-abre-dialogo="<id>"` (pasando `attrs={"data-confirm-dialog": "manual"}`).
 
 ## Conventions & invariants
 
@@ -200,19 +206,17 @@ sin ella, Rivadavia 4520.
 
 ## Known gaps
 
-- Panel "Tu decisión" en `/casos/{id}` cuando `esperando_decision`: hoy es una `card` dentro de
-  `#caso-decision` con el texto "Decisión: en la iteración 6"; lo reemplaza la iteración 6.
 - VC-038 (scroll horizontal dentro de la tarjeta con >8 deptos a 375 px sin scroll en el documento): la
   estructura y el CSS están listos; se verifica con Playwright en la iteración 12.
 - VC-011: probado con `/edificios/{id}` y `/casos/{id}` real; "/vecinos lista sus vecinos" se verifica
   hoy solo por el selector (iteración 8).
-- VC-010: hoy edificios, `POST /edificio-activo`, derivaciones, casos y fotos; documentos en la iteración 9.
+- VC-010: hoy edificios, `POST /edificio-activo`, derivaciones, casos, fotos y decisión; documentos en la iteración 9.
 - VC-115/VC-116 siguen con la ruta de prueba; pasar a `GET /edificios/{id}` (iteración 7).
 - VC-125 (c) en skip hasta la iteración 11.
 - El selector muestra solo el nombre (no la dirección del canvas): `servicio.consorcios` no la trae.
 - `app_header` sin avatar con iniciales (VC-131 solo deja violeta en `.c-avatar--selected`).
 - VC-139: probado con responder sin HTMX (303 → `/`); se vuelve a probar con "crear edificio" (iteración 7).
-- VC-137: falta "Dar de baja" (iteraciones 7–9).
+- VC-136/VC-137/VC-138: faltan las partes de edificios (7), vecinos (8), documentos (9) y simulador (10).
 - Configuración: sin botón de copiar el código (alcanza con user-select: all, FR-106).
 - El selector necesita JS para abrirse (app.js); sin JS la lista queda oculta.
 - Fechas de la base (texto UTC) se muestran tal cual con `fecha`/`fecha_hora`; `hace` las toma como UTC.
