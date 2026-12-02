@@ -1,14 +1,3 @@
-.p-edificios {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  width: 100%;
-  max-width: 1600px;
-  margin: 0 auto;
-}
-
-.p-edificios__lista {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: var(--space-4);
-}
+.p-edificios { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 1600px; margin: 0 auto; }
+.p-edificios__resultados { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.p-edificios__lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: var(--space-4); }

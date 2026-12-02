@@ -65,24 +65,29 @@
 </tr>
 {%- endmacro %}
 
-{% macro data_table(columnas, filas=[], variante="estandar", etiqueta=None, fila_plantilla=None, attrs={}) -%}
+{% macro data_table(columnas, filas=[], variante="estandar", etiqueta=None, fila_plantilla=None, pie=None, attrs={}) -%}
 <div class="c-data-table{% if variante != 'estandar' %} c-data-table--{{ variante }}{% endif %}"{{ attrs | xmlattr }}>
-  <table class="c-data-table__tabla"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
-    <thead class="c-data-table__cabeza">
-      <tr class="c-data-table__fila-cabeza">
-        {% for col in columnas %}
-        <th scope="col" class="c-data-table__th{% if col.get('alineacion') == 'right' %} c-data-table__th--derecha{% endif %}">
-          {%- if col.get("sr_only") %}<span class="u-sr-only">{{ col.texto }}</span>{% else %}{{ col.texto }}{% endif -%}
-        </th>
+  <div class="c-data-table__desplazamiento">
+    <table class="c-data-table__tabla"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
+      <thead class="c-data-table__cabeza">
+        <tr class="c-data-table__fila-cabeza">
+          {% for col in columnas %}
+          <th scope="col" class="c-data-table__th{% if col.get('alineacion') == 'right' %} c-data-table__th--derecha{% endif %}">
+            {%- if col.get("sr_only") %}<span class="u-sr-only">{{ col.texto }}</span>{% else %}{{ col.texto }}{% endif -%}
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody class="c-data-table__cuerpo" data-tabla-cuerpo>
+        {% for fila in filas %}
+        {{ _fila(fila) }}
         {% endfor %}
-      </tr>
-    </thead>
-    <tbody class="c-data-table__cuerpo" data-tabla-cuerpo>
-      {% for fila in filas %}
-      {{ _fila(fila) }}
-      {% endfor %}
-    </tbody>
-  </table>
+      </tbody>
+    </table>
+  </div>
+  {% if pie %}
+  <div class="c-data-table__pie">{{ pie }}</div>
+  {% endif %}
   {% if fila_plantilla %}
   <template class="c-data-table__plantilla" data-tabla-plantilla>
     {{ _fila(fila_plantilla) }}

@@ -1,33 +1,5 @@
-.c-empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-7) var(--space-5);
-  text-align: center;
-}
-
-.c-empty-state__icono {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-pill);
-  background: var(--color-neutral-bg);
-  color: var(--color-neutral-fg);
-}
-
-.c-empty-state__titulo {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-}
-
-.c-empty-state__texto {
-  max-width: 32rem;
-  color: var(--color-text-muted);
-}
-
-.c-empty-state__accion {
-  margin-top: var(--space-2);
-}
+.c-empty-state {display:flex;flex-direction:column;align-items:center;gap:var(--space-3);padding:var(--space-7) var(--space-5);text-align:center}
+.c-empty-state__icono {display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:var(--radius-pill);background:var(--color-neutral-bg);color:var(--color-neutral-fg)}
+.c-empty-state__titulo {font-size:var(--text-lg);font-weight:var(--weight-bold)}
+.c-empty-state__texto {max-width:32rem;color:var(--color-text-muted)}
+.c-empty-state__accion {margin-top:var(--space-2)}

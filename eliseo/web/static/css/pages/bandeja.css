@@ -1,95 +1,15 @@
-/* Bandeja (/): franja arriba y tres columnas (lista | edificio | detalle) que se apilan en pantallas
-   chicas (canvas, artboard "Inicio"). Solo disposición (BR-014). */
-.p-bandeja {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  width: 100%;
-  max-width: 1600px;
-  margin: 0 auto;
-}
-
-.p-bandeja__resumen {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.p-bandeja__columnas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: var(--space-4);
-}
-
-.p-bandeja__lista,
-.p-bandeja__corte,
-.p-bandeja__detalle {
-  min-width: 0;
-  max-width: 100%;
-  min-height: 600px;
-}
-
-.p-bandeja__lista {
-  flex: 1 1 340px;
-}
-
-.p-bandeja__corte {
-  flex: 1.4 1 440px;
-}
-
-.p-bandeja__detalle {
-  flex: 1 1 320px;
-}
-
-.p-bandeja__lista-cabecera {
-  padding: var(--space-4) var(--space-4) var(--space-2);
-}
-
-/* Las filas se desplazan dentro de la tarjeta: su alto lo marcan las otras columnas. */
-.p-bandeja__filas {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: var(--space-half);
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0 var(--space-2) var(--space-2);
-}
-
-.p-bandeja__refresco {
-  display: none;
-}
-
-.p-bandeja__corte-cuerpo {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5) var(--space-5);
-}
-
-.p-bandeja__detalle-cuerpo {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  gap: var(--space-4);
-  padding: var(--space-4);
-}
-
-.p-bandeja__acciones {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: auto 0 0;
-}
-
-.p-bandeja__botones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.p-bandeja__botones > * {
-  flex: 1 1 auto;
-}
+.p-bandeja { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 1600px; margin: 0 auto; }
+.p-bandeja__resumen { display: flex; flex-direction: column; gap: var(--space-4); }
+.p-bandeja__columnas { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-4); }
+.p-bandeja__lista, .p-bandeja__corte, .p-bandeja__detalle { min-width: 0; max-width: 100%; min-height: 600px; }
+.p-bandeja__lista { flex: 1 1 340px; }
+.p-bandeja__corte { flex: 1.4 1 440px; }
+.p-bandeja__detalle { flex: 1 1 320px; }
+.p-bandeja__lista-cabecera { padding: var(--space-4) var(--space-4) var(--space-2); }
+.p-bandeja__filas { display: flex; flex: 1 1 0; flex-direction: column; gap: var(--space-half); min-height: 0; overflow-y: auto; padding: 0 var(--space-2) var(--space-2); }
+.p-bandeja__refresco { display: none; }
+.p-bandeja__corte-cuerpo { display: flex; flex-direction: column; flex-grow: 1; gap: var(--space-3); padding: var(--space-4) var(--space-5) var(--space-5); }
+.p-bandeja__detalle-cuerpo { display: flex; flex-direction: column; flex-grow: 1; gap: var(--space-4); padding: var(--space-4); }
+.p-bandeja__acciones { display: flex; flex-direction: column; gap: var(--space-2); margin: auto 0 0; }
+.p-bandeja__botones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.p-bandeja__botones > * { flex: 1 1 auto; }

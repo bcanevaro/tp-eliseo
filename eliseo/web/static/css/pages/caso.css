@@ -1,86 +1,11 @@
-/* Página del caso (/casos/<id>): encabezado arriba y dos columnas (reclamo + dictamen | ubicación +
-   decisión/registro). Solo disposición (BR-014). */
-.p-caso {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-}
-
-.p-caso__columnas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-5);
-}
-
-.p-caso__principal {
-  display: flex;
-  flex: 1.6 1 520px;
-  flex-direction: column;
-  gap: var(--space-5);
-  min-width: 0;
-  max-width: 100%;
-}
-
-.p-caso__lateral {
-  position: sticky;
-  top: var(--space-4);
-  display: flex;
-  flex: 1 1 340px;
-  flex-direction: column;
-  gap: var(--space-5);
-  min-width: 0;
-  max-width: 100%;
-}
-
-.p-caso__bloque {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.p-caso__dictamen-cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2-5);
-}
-
-.p-caso__hipotesis {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.p-caso__ubicacion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.p-caso__ubicacion-info {
-  display: flex;
-  flex: 1 1 180px;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.p-caso__decision,
-.p-caso__registro-item,
-.p-caso__form-decision,
-.p-caso__panel-opcion {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.p-caso__panel-opcion[hidden] {
-  display: none;
-}
+.p-caso { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 1440px; margin: 0 auto; }
+.p-caso__columnas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-5); }
+.p-caso__principal { display: flex; flex: 1.6 1 520px; flex-direction: column; gap: var(--space-5); min-width: 0; max-width: 100%; }
+.p-caso__lateral { position: sticky; top: var(--space-4); display: flex; flex: 1 1 340px; flex-direction: column; gap: var(--space-5); min-width: 0; max-width: 100%; }
+.p-caso__bloque { display: flex; flex-direction: column; gap: var(--space-4); }
+.p-caso__dictamen-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2-5); }
+.p-caso__hipotesis { display: flex; flex-direction: column; gap: var(--space-4); }
+.p-caso__ubicacion { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.p-caso__ubicacion-info { display: flex; flex: 1 1 180px; flex-direction: column; align-items: flex-start; gap: var(--space-3); min-width: 0; }
+.p-caso__decision, .p-caso__registro-item, .p-caso__form-decision, .p-caso__panel-opcion { display: flex; flex-direction: column; gap: var(--space-3); }
+.p-caso__panel-opcion[hidden] { display: none; }

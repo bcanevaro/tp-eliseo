@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 19:22-0300\n"
+"POT-Creation-Date: 2026-12-02 20:12-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -182,6 +182,9 @@ msgstr "Acción"
 msgid "Acta"
 msgstr "Acta"
 
+msgid "Actas"
+msgstr "Actas"
+
 msgid "Actualizado"
 msgstr "Actualizado"
 
@@ -206,8 +209,12 @@ msgstr "Agregá el primero desde el formulario para que pueda usar el bot."
 msgid "Agregá un vecino en el padrón para probar el simulador."
 msgstr "Agregá un vecino en el padrón para probar el simulador."
 
-msgid "Agregá una fila por unidad. Los coeficientes tienen que sumar 1."
-msgstr "Agregá una fila por unidad. Los coeficientes tienen que sumar 1."
+msgid ""
+"Agregá una fila por unidad. El coeficiente es el porcentual de expensas y mayorías (tienen que "
+"sumar 1)."
+msgstr ""
+"Agregá una fila por unidad. El coeficiente es el porcentual de expensas y mayorías (tienen que "
+"sumar 1)."
 
 msgid "Algo falló. Probá de nuevo en un momento."
 msgstr "Algo falló. Probá de nuevo en un momento."
@@ -217,6 +224,9 @@ msgstr "Ambiente"
 
 msgid "Aprobado"
 msgstr "Aprobado"
+
+msgid "Aprobados"
+msgstr "Aprobados"
 
 msgid "Aprobar"
 msgstr "Aprobar"
@@ -236,6 +246,18 @@ msgstr "Bandeja"
 
 msgid "Bienvenida"
 msgstr "Bienvenida"
+
+msgid "Buscar edificio por nombre o dirección"
+msgstr "Buscar edificio por nombre o dirección"
+
+msgid "Buscar por #caso o unidad"
+msgstr "Buscar por #caso o unidad"
+
+msgid "Buscar por nombre o unidad"
+msgstr "Buscar por nombre o unidad"
+
+msgid "Buscar por referencia o autor"
+msgstr "Buscar por referencia o autor"
 
 msgid "Búsqueda"
 msgstr "Búsqueda"
@@ -290,6 +312,9 @@ msgstr "Celular (el que usa en Telegram)"
 
 msgid "Cerrado"
 msgstr "Cerrado"
+
+msgid "Cerrados"
+msgstr "Cerrados"
 
 msgid "Cerrar sesión"
 msgstr "Cerrar sesión"
@@ -482,6 +507,13 @@ msgstr "El bot se lo pasa al vecino cuando detecta una urgencia."
 msgid "El caso #%(n)s ya tenía una decisión: no se ejecutó nada de nuevo."
 msgstr "El caso #%(n)s ya tenía una decisión: no se ejecutó nada de nuevo."
 
+msgid ""
+"El coeficiente es el porcentual de expensas y mayorías de cada unidad (tienen que sumar 1). Una "
+"unidad con vecinos o casos no se puede quitar."
+msgstr ""
+"El coeficiente es el porcentual de expensas y mayorías de cada unidad (tienen que sumar 1). Una "
+"unidad con vecinos o casos no se puede quitar."
+
 msgid "El código sirve una sola vez y vence a los 15 minutos."
 msgstr "El código sirve una sola vez y vence a los 15 minutos."
 
@@ -493,13 +525,6 @@ msgstr "Elegí un archivo Markdown (.md) para revisar."
 
 msgid "Elegí un elemento de la bandeja."
 msgstr "Elegí un elemento de la bandeja."
-
-msgid ""
-"Eliseo atiende a los vecinos por Telegram, analiza cada reclamo con el reglamento y las actas, y "
-"te deja la decisión a vos. Nada sale sin tu firma."
-msgstr ""
-"Eliseo atiende a los vecinos por Telegram, analiza cada reclamo con el reglamento y las actas, y "
-"te deja la decisión a vos. Nada sale sin tu firma."
 
 msgid "Eliseo, inicio"
 msgstr "Eliseo, inicio"
@@ -571,8 +596,17 @@ msgstr "Fecha"
 msgid "Ficha del edificio"
 msgstr "Ficha del edificio"
 
+msgid "Filtrar"
+msgstr "Filtrar"
+
 msgid "Filtrar la bandeja"
 msgstr "Filtrar la bandeja"
+
+msgid "Filtrar por estado"
+msgstr "Filtrar por estado"
+
+msgid "Filtrar por tipo de documento"
+msgstr "Filtrar por tipo de documento"
 
 #, python-format
 msgid "Foto %(n)s del reclamo"
@@ -620,6 +654,9 @@ msgstr "Hipótesis %(id)s"
 
 msgid "Historial de casos"
 msgstr "Historial de casos"
+
+msgid "Históricos"
+msgstr "Históricos"
 
 msgid "Hola"
 msgstr "Hola"
@@ -671,6 +708,12 @@ msgstr ""
 "Las urgencias de tus edificios llegan a un chat de Telegram. Si no hay uno vinculado, quedan solo"
 " en la bandeja."
 
+msgid "Limpiar"
+msgstr "Limpiar"
+
+msgid "Limpiar filtros"
+msgstr "Limpiar filtros"
+
 msgid "Lista de edificios"
 msgstr "Lista de edificios"
 
@@ -686,9 +729,6 @@ msgstr "Los casos que esperan una decisión aparecen en la bandeja."
 #, python-format
 msgid "Los edificios activos de la %(administracion)s."
 msgstr "Los edificios activos de la %(administracion)s."
-
-msgid "Los reclamos de tus edificios, ordenados y con fuente."
-msgstr "Los reclamos de tus edificios, ordenados y con fuente."
 
 msgid "Los últimos 20 casos que ya no esperan una decisión. Los que la esperan están en la bandeja."
 msgstr "Los últimos 20 casos que ya no esperan una decisión. Los que la esperan están en la bandeja."
@@ -720,6 +760,10 @@ msgstr "Modifica"
 msgid "Modificar"
 msgstr "Modificar"
 
+#, python-format
+msgid "Mostrando %(n)d de %(total)d"
+msgstr "Mostrando %(n)d de %(total)d"
+
 msgid "Motivo"
 msgstr "Motivo"
 
@@ -746,6 +790,15 @@ msgstr "Nada pendiente"
 
 msgid "Nada pendiente en esta unidad"
 msgstr "Nada pendiente en esta unidad"
+
+msgid "Ningún caso coincide con esos filtros"
+msgstr "Ningún caso coincide con esos filtros"
+
+msgid "Ningún documento coincide con esos filtros"
+msgstr "Ningún documento coincide con esos filtros"
+
+msgid "Ningún vecino coincide con esos filtros"
+msgstr "Ningún vecino coincide con esos filtros"
 
 msgid "No"
 msgstr "No"
@@ -823,6 +876,10 @@ msgstr "Piden una persona"
 msgid "Piso"
 msgstr "Piso"
 
+#, python-format
+msgid "Piso %(n)d"
+msgstr "Piso %(n)d"
+
 msgid "Piso (0 = PB)"
 msgstr "Piso (0 = PB)"
 
@@ -835,6 +892,18 @@ msgstr "Por aprobar"
 
 msgid "Principal"
 msgstr "Principal"
+
+msgid "Probá con otro nombre o dirección."
+msgstr "Probá con otro nombre o dirección."
+
+msgid "Probá con otro nombre o elegí otro piso."
+msgstr "Probá con otro nombre o elegí otro piso."
+
+msgid "Probá limpiar la búsqueda o elegir otro estado."
+msgstr "Probá limpiar la búsqueda o elegir otro estado."
+
+msgid "Probá limpiar la búsqueda o elegir otro tipo."
+msgstr "Probá limpiar la búsqueda o elegir otro tipo."
 
 msgid "Procesando"
 msgstr "Procesando"
@@ -860,6 +929,9 @@ msgstr "Recargar el caso"
 msgid "Rechazado"
 msgstr "Rechazado"
 
+msgid "Rechazados"
+msgstr "Rechazados"
+
 msgid "Rechazar"
 msgstr "Rechazar"
 
@@ -871,6 +943,9 @@ msgstr "Reclamo del vecino"
 
 msgid "Reclamo incompleto"
 msgstr "Reclamo incompleto"
+
+msgid "Reclamos con fuente. Decisión tuya."
+msgstr "Reclamos con fuente. Decisión tuya."
 
 msgid "Reclamos incompletos"
 msgstr "Reclamos incompletos"
@@ -971,6 +1046,9 @@ msgstr "Simulador"
 msgid "Simulador de vecino"
 msgstr "Simulador de vecino"
 
+msgid "Sin edificios para esa búsqueda"
+msgstr "Sin edificios para esa búsqueda"
+
 msgid "Sin hipótesis con fuente: la IA no asigna responsabilidad."
 msgstr "Sin hipótesis con fuente: la IA no asigna responsabilidad."
 
@@ -1044,6 +1122,9 @@ msgstr "Tipo"
 msgid "Tipo de documento"
 msgstr "Tipo de documento"
 
+msgid "Todas"
+msgstr "Todas"
+
 msgid "Todas las citas existen y están vigentes"
 msgstr "Todas las citas existen y están vigentes"
 
@@ -1068,6 +1149,9 @@ msgstr "Todavía no hay edificios"
 msgid "Todavía no vinculaste un chat: las urgencias quedan solo en la bandeja."
 msgstr "Todavía no vinculaste un chat: las urgencias quedan solo en la bandeja."
 
+msgid "Todos"
+msgstr "Todos"
+
 msgid "Total"
 msgstr "Total"
 
@@ -1086,6 +1170,9 @@ msgstr "Tu decisión"
 msgid "Tu respuesta al vecino (opcional)"
 msgstr "Tu respuesta al vecino (opcional)"
 
+msgid "Tus edificios, ordenados."
+msgstr "Tus edificios, ordenados."
+
 msgid "Título"
 msgstr "Título"
 
@@ -1097,9 +1184,6 @@ msgstr "Ubicación y decisión"
 
 msgid "Un reglamento nuevo reemplaza al vigente. Descargá la plantilla para ver el formato."
 msgstr "Un reglamento nuevo reemplaza al vigente. Descargá la plantilla para ver el formato."
-
-msgid "Una unidad con vecinos o casos no se puede quitar. Los coeficientes tienen que sumar 1."
-msgstr "Una unidad con vecinos o casos no se puede quitar. Los coeficientes tienen que sumar 1."
 
 msgid "Unidad"
 msgstr "Unidad"
@@ -1155,6 +1239,9 @@ msgstr "Verificador de citas"
 
 msgid "Vigente"
 msgstr "Vigente"
+
+msgid "Vigentes"
+msgstr "Vigentes"
 
 msgid "Vinculado"
 msgstr "Vinculado"

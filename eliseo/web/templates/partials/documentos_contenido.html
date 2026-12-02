@@ -5,6 +5,7 @@
 {% from "components/confirm_dialog.html" import confirm_dialog %}
 {% from "components/data_table.html" import data_table %}
 {% from "components/empty_state.html" import empty_state %}
+{% from "components/filter_bar.html" import filter_bar %}
 {% from "components/hidden_field.html" import hidden_field %}
 {% from "components/section_header.html" import section_header %}
 <div class="p-documentos__contenido" id="documentos-contenido">
@@ -44,18 +45,39 @@
 
   <div class="p-documentos__columnas">
     <section class="p-documentos__lista" aria-label="{{ _('Documentos de %(edificio)s', edificio=edificio_nombre) }}">
-      {% call card(variante="flush") %}
-      <div class="p-documentos__tabla-cabecera">
+      {% call card() %}
+      <div id="documentos-tabla" class="p-documentos__bloque">
         {{ section_header(edificio_nombre, nivel=2, tamano="card") }}
+        {% if hay_documentos %}
+        {{ filter_bar(
+          "/documentos",
+          tabs=tabs_docs,
+          filtros=filtros_docs,
+          q=q_docs,
+          placeholder=_("Buscar por referencia o autor"),
+          limpiar_href=limpiar_docs,
+          target="#documentos-tabla",
+          select="#documentos-tabla",
+          ocultos=ocultos_docs,
+          etiqueta=_("Filtrar por tipo de documento"),
+        ) }}
+        {% if filas_documentos %}
+        {{ data_table(columnas_documentos, filas_documentos, etiqueta=_("Documentos del edificio"), pie=pie_docs) }}
+        {% else %}
+        {{ empty_state(
+          _("Ningún documento coincide con esos filtros"),
+          texto=_("Probá limpiar la búsqueda o elegir otro tipo."),
+          icono="buscar",
+          accion={"texto": _("Limpiar filtros"), "href": "/documentos"},
+        ) }}
+        {% endif %}
+        {% else %}
+        {{ empty_state(
+          _("Todavía no hay documentos"),
+          _("Subí el reglamento de copropiedad para que el bot pueda responder consultas."),
+        ) }}
+        {% endif %}
       </div>
-      {% if filas_documentos %}
-      {{ data_table(columnas_documentos, filas_documentos, etiqueta=_("Documentos del edificio")) }}
-      {% else %}
-      {{ empty_state(
-        _("Todavía no hay documentos"),
-        _("Subí el reglamento de copropiedad para que el bot pueda responder consultas."),
-      ) }}
-      {% endif %}
       {% endcall %}
 
       {% for acta in actas_activas %}

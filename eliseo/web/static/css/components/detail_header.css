@@ -1,51 +1,9 @@
-.c-detail-header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.c-detail-header__fila {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.c-detail-header__nombres {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  min-width: 0;
-  line-height: 1.3;
-}
-
-.c-detail-header__titulo {
-  font-size: var(--text-lead);
-  font-weight: var(--weight-bold);
-  overflow-wrap: anywhere;
-}
-
-.c-detail-header__subtitulo {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-
-.c-detail-header__texto {
-  font-size: var(--text-md);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-
-.c-detail-header__texto--cita {
-  quotes: "\201C" "\201D";
-}
-
-.c-detail-header__texto--cita::before {
-  content: open-quote;
-}
-
-.c-detail-header__texto--cita::after {
-  content: close-quote;
-}
+.c-detail-header {display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
+.c-detail-header__fila {display:flex;align-items:center;gap:var(--space-3);min-width:0}
+.c-detail-header__nombres {display:flex;flex-direction:column;flex-grow:1;min-width:0;line-height:1.3}
+.c-detail-header__titulo {font-size:var(--text-lead);font-weight:var(--weight-bold);overflow-wrap:anywhere}
+.c-detail-header__subtitulo {font-size:var(--text-sm);color:var(--color-text-muted)}
+.c-detail-header__texto {font-size:var(--text-md);line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
+.c-detail-header__texto--cita {quotes:"\201C" "\201D"}
+.c-detail-header__texto--cita::before {content:open-quote}
+.c-detail-header__texto--cita::after {content:close-quote}

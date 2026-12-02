@@ -1,0 +1,56 @@
+{#- filter_bar(accion, tabs=[], filtros=[], q="", placeholder="", limpiar_href=None, target=None,
+    select=None, ocultos=[], etiqueta=None): pestañas subrayadas con contador + barra de filtros
+    estilo SaaS moderno (búsqueda + chips selectores + limpiar). Funciona con HTMX y con GET. -#}
+{% from "components/icon.html" import icon %}
+{% macro filter_bar(accion, tabs=[], filtros=[], q="", placeholder="", limpiar_href=None, target=None, select=None, ocultos=[], etiqueta=None) -%}
+<div class="c-filter-bar">
+  {% if tabs %}
+  <nav class="c-filter-bar__tabs"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
+    {% for tab in tabs %}
+    <a class="c-filter-bar__tab{% if tab.get('activo') %} c-filter-bar__tab--active{% endif %}"
+       href="{{ tab.href }}"
+       {%- if tab.get("activo") %} aria-current="page"{% endif %}
+       {%- if target %} hx-get="{{ tab.href }}" hx-target="{{ target }}"{% if select %} hx-select="{{ select }}"{% endif %} hx-swap="outerHTML" hx-push-url="true"{% endif %}>
+      <span class="c-filter-bar__tab-texto">{{ tab.texto }}</span>
+      {% if tab.get("cantidad") is not none %}
+      <span class="c-filter-bar__cuenta">{{ tab.cantidad }}</span>
+      {% endif %}
+    </a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+  {% if placeholder or filtros or limpiar_href %}
+  <form class="c-filter-bar__barra" method="get" action="{{ accion }}"
+        {%- if target %} hx-get="{{ accion }}" hx-target="{{ target }}"{% if select %} hx-select="{{ select }}"{% endif %} hx-swap="outerHTML" hx-push-url="true" hx-trigger="input changed delay:220ms from:input[type=search], change from:select, submit"{% endif %}>
+    {% for nombre, valor in ocultos %}
+    <input type="hidden" name="{{ nombre }}" value="{{ valor }}">
+    {% endfor %}
+    {% if placeholder %}
+    <label class="c-filter-bar__buscar">
+      <span class="c-filter-bar__buscar-icono">{{ icon("buscar", tamano=15) }}</span>
+      <input class="c-filter-bar__input" type="search" name="q" value="{{ q }}" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
+    </label>
+    {% endif %}
+    {% for f in filtros %}
+    <label class="c-filter-bar__chip{% if f.get('valor') %} c-filter-bar__chip--activo{% endif %}">
+      <span class="c-filter-bar__chip-etiqueta">{{ f.etiqueta }}</span>
+      <select class="c-filter-bar__select" name="{{ f.nombre }}" aria-label="{{ f.etiqueta }}">
+        {% for val, txt in f.opciones %}
+        <option value="{{ val }}"{% if val == f.get('valor', '') %} selected{% endif %}>{{ txt }}</option>
+        {% endfor %}
+      </select>
+      <span class="c-filter-bar__chip-flecha">{{ icon("selector", tamano=13) }}</span>
+    </label>
+    {% endfor %}
+    {% if limpiar_href %}
+    <a class="c-filter-bar__limpiar" href="{{ limpiar_href }}"
+       {%- if target %} hx-get="{{ limpiar_href }}" hx-target="{{ target }}"{% if select %} hx-select="{{ select }}"{% endif %} hx-swap="outerHTML" hx-push-url="true"{% endif %}>
+      {{ icon("cerrar", tamano=13) }}
+      <span>{{ _("Limpiar") }}</span>
+    </a>
+    {% endif %}
+    <button class="c-filter-bar__enviar u-sr-only" type="submit">{{ _("Filtrar") }}</button>
+  </form>
+  {% endif %}
+</div>
+{%- endmacro %}

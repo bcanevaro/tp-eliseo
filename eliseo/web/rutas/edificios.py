@@ -199,8 +199,8 @@ def _contexto_ficha(
     )
     subnav = [
         {"id": "datos", "texto": _("Datos y unidades"), "href": f"/edificios/{consorcio_id}"},
-        {"id": "vecinos", "texto": _("Vecinos"), "href": "/vecinos"},
-        {"id": "documentos", "texto": _("Documentos"), "href": "/documentos"},
+        {"id": "vecinos", "texto": _("Vecinos"), "href": f"/edificios/{consorcio_id}/vecinos"},
+        {"id": "documentos", "texto": _("Documentos"), "href": f"/edificios/{consorcio_id}/documentos"},
     ]
     return {
         "seccion": "edificios",
@@ -230,14 +230,14 @@ async def cambiar_edificio(request: Request, sesion: Sesion = Depends(sesion_act
 
 
 @router.get("/edificios")
-def lista(request: Request, sesion: Sesion = Depends(sesion_actual)):
+def lista(request: Request, q: str = "", sesion: Sesion = Depends(sesion_actual)):
     """FR-075: una tarjeta por edificio activo con nombre, dirección, unidades y vecinos."""
-    tarjetas = []
+    tarjetas_todas = []
     for c in ses.edificios(request, sesion):
         datos = padron.consorcio(sesion, c["consorcio_id"])
         unidades = padron.unidades(sesion, c["consorcio_id"])
         vecinos = servicio.vecinos(sesion, c["consorcio_id"])
-        tarjetas.append({
+        tarjetas_todas.append({
             "consorcio_id": c["consorcio_id"],
             "nombre": datos["nombre"],
             "direccion": datos["direccion"],
@@ -249,7 +249,18 @@ def lista(request: Request, sesion: Sesion = Depends(sesion_actual)):
                                           len(vecinos))),
             "grilla": corte.grilla(unidades),
         })
-    return render(request, "pages/edificios.html", {"seccion": "edificios", "tarjetas": tarjetas})
+    termino = q.strip().lower()
+    tarjetas = (
+        [t for t in tarjetas_todas if termino in t["nombre"].lower() or termino in t["direccion"].lower()]
+        if termino else tarjetas_todas
+    )
+    return render(request, "pages/edificios.html", {
+        "seccion": "edificios",
+        "tarjetas": tarjetas,
+        "hay_edificios": bool(tarjetas_todas),
+        "q": q.strip(),
+        "limpiar_href": "/edificios" if termino else None,
+    })
 
 
 def _contexto_nuevo(
@@ -322,6 +333,20 @@ def ficha(request: Request, consorcio_id: str, sesion: Sesion = Depends(sesion_a
     ctx = _contexto_ficha(sesion, consorcio_id)
     ses.activar_edificio_de(request, sesion, ctx["edificio_datos"])
     return render(request, "pages/edificio.html", ctx)
+
+
+@router.get("/edificios/{consorcio_id}/vecinos")
+def ir_a_vecinos(request: Request, consorcio_id: str, sesion: Sesion = Depends(sesion_actual)):
+    datos = padron.consorcio(sesion, consorcio_id)
+    ses.activar_edificio_de(request, sesion, datos)
+    return RedirectResponse("/vecinos", status_code=303)
+
+
+@router.get("/edificios/{consorcio_id}/documentos")
+def ir_a_documentos(request: Request, consorcio_id: str, sesion: Sesion = Depends(sesion_actual)):
+    datos = padron.consorcio(sesion, consorcio_id)
+    ses.activar_edificio_de(request, sesion, datos)
+    return RedirectResponse("/documentos", status_code=303)
 
 
 @router.post("/edificios/{consorcio_id}/datos")

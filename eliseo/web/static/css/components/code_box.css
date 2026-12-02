@@ -1,27 +1,3 @@
-.c-code-box {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.c-code-box__codigo {
-  max-width: 100%;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-alt);
-  color: var(--color-text);
-  font-family: var(--font-mono);
-  font-size: var(--text-code);
-  font-weight: var(--weight-medium);
-  overflow-wrap: anywhere;
-  user-select: all;
-  -webkit-user-select: all;
-}
-
-.c-code-box__ayuda {
-  color: var(--color-text-muted);
-  line-height: 1.5;
-}
+.c-code-box {display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-4);min-width:0}
+.c-code-box__codigo {max-width:100%;padding:var(--space-3) var(--space-4);border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface-alt);color:var(--color-text);font-family:var(--font-mono);font-size:var(--text-code);font-weight:var(--weight-medium);overflow-wrap:anywhere;user-select: all;-webkit-user-select: all}
+.c-code-box__ayuda {color:var(--color-text-muted);line-height:1.5}

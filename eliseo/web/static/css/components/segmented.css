@@ -1,60 +1,7 @@
-.c-segmented {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: var(--radius-pill);
-  background: var(--color-bg);
-}
-
-.c-segmented__input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.c-segmented__opcion {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--tap);
-  min-width: var(--tap);
-  padding: var(--space-2) var(--space-2);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-text-2);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  line-height: 1.2;
-  text-align: center;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.c-segmented__opcion:hover {
-  color: var(--color-text);
-}
-
-.c-segmented__input:checked + .c-segmented__opcion {
-  background: var(--color-surface);
-  color: var(--color-brand-strong);
-  font-weight: var(--weight-semibold);
-  box-shadow: var(--shadow-pill);
-}
-
-.c-segmented__input:focus-visible + .c-segmented__opcion {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .c-segmented__opcion {
-    transition: none;
-  }
-}
+.c-segmented {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0, 1fr);gap:var(--space-1);padding:var(--space-1);border-radius:var(--radius-pill);background:var(--color-bg)}
+.c-segmented__input {position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.c-segmented__opcion {display:flex;align-items:center;justify-content:center;min-height:var(--tap);min-width:var(--tap);padding:var(--space-2) var(--space-2);border-radius:var(--radius-pill);background:transparent;color:var(--color-text-2);font-size:var(--text-base);font-weight:var(--weight-medium);line-height:1.2;text-align:center;cursor:pointer;transition:background-color 0.15s ease, color 0.15s ease}
+.c-segmented__opcion:hover {color:var(--color-text)}
+.c-segmented__input:checked + .c-segmented__opcion {background:var(--color-surface);color:var(--color-brand-strong);font-weight:var(--weight-semibold);box-shadow:var(--shadow-pill)}
+.c-segmented__input:focus-visible + .c-segmented__opcion {outline:var(--focus-ring);outline-offset:2px}
+@media (prefers-reduced-motion:reduce) {.c-segmented__opcion {transition:none}}

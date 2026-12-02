@@ -1,113 +1,15 @@
-/* --columnas: la cantidad de deptos (la pone el macro). */
-.c-building-elevation--compact {
-  display: grid;
-  flex-shrink: 0;
-  align-self: flex-start;
-  grid-template-columns: repeat(var(--columnas), minmax(0, 1fr));
-  gap: var(--space-0-75);
-  width: calc(var(--columnas) * 14px + 34px);
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-thumb);
-  background: var(--color-surface-alt);
-}
-
-.c-building-elevation__piso {
-  height: 9px;
-  border-radius: var(--radius-xs);
-  background: var(--color-elevation-mini);
-}
-
-.c-building-elevation__piso--hueco {
-  background: transparent;
-}
-
-.c-building-elevation--columna {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1-5);
-  width: 112px;
-  padding: var(--space-2);
-}
-
-.c-building-elevation__columna-celdas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1-5);
-}
-
-/* Variante completa (bandeja, FR-030 a FR-038) */
-.c-building-elevation--completa {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  justify-content: center;
-  max-width: 100%;
-  overflow-x: auto;
-  padding: var(--space-2) var(--space-1);
-}
-
-.c-building-elevation__cuerpo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1-5);
-  width: 100%;
-  min-width: calc(var(--columnas) * 96px + 32px);
-}
-
-.c-building-elevation__fila {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-1-5);
-}
-
-.c-building-elevation__piso-etiqueta {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: flex-end;
-  width: 26px;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-
-.c-building-elevation__techo {
-  flex-grow: 1;
-  height: 14px;
-  border-radius: var(--radius-roof) var(--radius-roof) 0 0;
-  background: var(--color-elevation-roof);
-}
-
-.c-building-elevation__celdas {
-  display: grid;
-  flex-grow: 1;
-  grid-template-columns: repeat(var(--columnas), minmax(0, 1fr));
-  gap: var(--space-1-5);
-  min-width: 0;
-}
-
-.c-building-elevation__hueco {
-  min-height: var(--tap);
-}
-
-.c-building-elevation__pb {
-  flex-grow: 1;
-  height: 36px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-elevation-pb);
-}
-
-.c-building-elevation__deptos {
-  display: grid;
-  flex-grow: 1;
-  grid-template-columns: repeat(var(--columnas), minmax(0, 1fr));
-  gap: var(--space-1-5);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  text-align: center;
-}
-
-.c-building-elevation__depto {
-  min-width: 0;
-}
+.c-building-elevation--compact {display:grid;flex-shrink:0;align-self:flex-start;grid-template-columns:repeat(var(--columnas), minmax(0, 1fr));gap:var(--space-0-75);width:calc(var(--columnas) * 14px + 34px);padding:var(--space-2);border:1px solid var(--color-border);border-radius:var(--radius-thumb);background:var(--color-surface-alt)}
+.c-building-elevation__piso {height:9px;border-radius:var(--radius-xs);background:var(--color-elevation-mini)}
+.c-building-elevation__piso--hueco {background:transparent}
+.c-building-elevation--columna {display:flex;flex-direction:column;gap:var(--space-1-5);width:112px;padding:var(--space-2)}
+.c-building-elevation__columna-celdas {display:flex;flex-direction:column;gap:var(--space-1-5)}
+.c-building-elevation--completa {display:flex;flex-direction:column;flex-grow:1;justify-content:center;max-width:100%;overflow-x:auto;padding:var(--space-2) var(--space-1)}
+.c-building-elevation__cuerpo {display:flex;flex-direction:column;gap:var(--space-1-5);width:100%;min-width:calc(var(--columnas) * 96px + 32px)}
+.c-building-elevation__fila {display:flex;align-items:stretch;gap:var(--space-1-5)}
+.c-building-elevation__piso-etiqueta {display:flex;flex-shrink:0;align-items:center;justify-content:flex-end;width:26px;font-size:var(--text-sm);color:var(--color-text-muted)}
+.c-building-elevation__techo {flex-grow:1;height:14px;border-radius:var(--radius-roof) var(--radius-roof) 0 0;background:var(--color-elevation-roof)}
+.c-building-elevation__celdas {display:grid;flex-grow:1;grid-template-columns:repeat(var(--columnas), minmax(0, 1fr));gap:var(--space-1-5);min-width:0}
+.c-building-elevation__hueco {min-height:var(--tap)}
+.c-building-elevation__pb {flex-grow:1;height:36px;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-elevation-pb)}
+.c-building-elevation__deptos {display:grid;flex-grow:1;grid-template-columns:repeat(var(--columnas), minmax(0, 1fr));gap:var(--space-1-5);font-size:var(--text-sm);color:var(--color-text-muted);text-align:center}
+.c-building-elevation__depto {min-width:0}

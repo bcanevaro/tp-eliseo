@@ -1,13 +1,24 @@
 {#- Padrón de vecinos del edificio activo (GET /vecinos, FR-085 a FR-088). -#}
 {% extends "layouts/app.html" %}
+{% from "components/breadcrumbs.html" import breadcrumbs %}
+{% from "components/card.html" import card %}
+{% from "components/nav_pills.html" import nav_pills %}
 {% from "components/section_header.html" import section_header %}
 {% block titulo %}{{ _("Vecinos") }}{% endblock %}
 {% block contenido %}
 <div class="p-vecinos">
-  {{ section_header(
-    _("Vecinos de %(edificio)s", edificio=edificio_nombre),
-    bajada=_("Solo quien está en el padrón puede usar el bot. El bot reconoce a cada vecino por su celular."),
-  ) }}
+  {{ breadcrumbs([(_("Edificios"), "/edificios"), (edificio_nombre, "/edificios/" ~ consorcio_id), (_("Vecinos"), None)]) }}
+
+  {% call card() %}
+  <div class="p-vecinos__encabezado">
+    {{ section_header(
+      _("Vecinos de %(edificio)s", edificio=edificio_nombre),
+      bajada=_("Solo quien está en el padrón puede usar el bot. El bot reconoce a cada vecino por su celular."),
+      nivel=1,
+    ) }}
+    {{ nav_pills(subnav, activo="vecinos", etiqueta=_("Secciones del edificio")) }}
+  </div>
+  {% endcall %}
 
   {% include "partials/vecinos_contenido.html" %}
 </div>

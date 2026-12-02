@@ -1,95 +1,14 @@
-.c-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.c-field__label {
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  color: var(--color-text);
-}
-
-.c-field__control {
-  width: 100%;
-  max-width: 100%;
-  min-height: var(--tap);
-  min-width: var(--tap);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  font-weight: var(--weight-regular);
-}
-
-.c-field__control:hover {
-  border-color: var(--color-brand);
-}
-
-.c-field__control:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-  border-color: var(--color-brand);
-}
-
-.c-field--textarea .c-field__control {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-inner);
-  line-height: 1.5;
-  resize: vertical;
-}
-
-.c-field--file .c-field__control {
-  padding: var(--space-3) var(--space-4);
-  border-style: dashed;
-  background: var(--color-surface-alt);
-  cursor: pointer;
-}
-
-.c-field--file .c-field__control::file-selector-button {
-  min-height: var(--tap);
-  margin-right: var(--space-3);
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-brand-soft);
-  color: var(--color-brand-strong);
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
-
-.c-field--file .c-field__control::file-selector-button:hover {
-  background: var(--color-brand-soft-hover);
-}
-
-.c-field__ayuda {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-
-.c-field__error {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--color-danger-fg);
-}
-
-.c-field--error .c-field__control {
-  border-color: var(--color-danger-fg);
-}
-
-.c-field--corto .c-field__control {
-  width: 72px;
-  padding: 0 var(--space-3);
-}
-
-.c-field--mono .c-field__control {
-  width: 104px;
-  padding: 0 var(--space-3);
-  font-family: var(--font-mono);
-}
+.c-field {display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.c-field__label {font-size:var(--text-base);font-weight:var(--weight-semibold);color:var(--color-text)}
+.c-field__control {width:100%;max-width:100%;min-height:var(--tap);min-width:var(--tap);padding:0 var(--space-4);border:1px solid var(--color-border-strong);border-radius:var(--radius-md);background:var(--color-surface);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);font-weight:var(--weight-regular)}
+.c-field__control:hover {border-color:var(--color-brand)}
+.c-field__control:focus-visible {outline:var(--focus-ring);outline-offset:2px;border-color:var(--color-brand)}
+.c-field--textarea .c-field__control {padding:var(--space-3) var(--space-4);border-radius:var(--radius-inner);line-height:1.5;resize:vertical}
+.c-field--file .c-field__control {padding:var(--space-3) var(--space-4);border-style:dashed;background:var(--color-surface-alt);cursor:pointer}
+.c-field--file .c-field__control::file-selector-button {min-height:var(--tap);margin-right:var(--space-3);padding:0 var(--space-4);border:0;border-radius:var(--radius-pill);background:var(--color-brand-soft);color:var(--color-brand-strong);font-family:var(--font-sans);font-size:var(--text-base);font-weight:var(--weight-semibold);cursor:pointer}
+.c-field--file .c-field__control::file-selector-button:hover {background:var(--color-brand-soft-hover)}
+.c-field__ayuda {font-size:var(--text-sm);color:var(--color-text-muted)}
+.c-field__error {font-size:var(--text-sm);font-weight:var(--weight-semibold);color:var(--color-danger-fg)}
+.c-field--error .c-field__control {border-color:var(--color-danger-fg)}
+.c-field--corto .c-field__control {width:72px;padding:0 var(--space-3)}
+.c-field--mono .c-field__control {width:104px;padding:0 var(--space-3);font-family:var(--font-mono)}

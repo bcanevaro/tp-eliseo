@@ -81,10 +81,24 @@ def _validar_unidad_del_edificio(sesion: Sesion, consorcio_id: str, unidad_id: s
         raise HTTPException(status_code=404)
 
 
+def _subnav_edificio(consorcio_id: str) -> list[dict]:
+    return [
+        {"id": "datos", "texto": _("Datos y unidades"), "href": f"/edificios/{consorcio_id}"},
+        {"id": "vecinos", "texto": _("Vecinos"), "href": f"/edificios/{consorcio_id}/vecinos"},
+        {"id": "documentos", "texto": _("Documentos"), "href": f"/edificios/{consorcio_id}/documentos"},
+    ]
+
+
+def _etiqueta_piso(piso: int) -> str:
+    return _("PB") if piso == 0 else _("Piso %(n)d", n=piso)
+
+
 def _contexto_vecinos(
     sesion: Sesion,
     consorcio_id: str,
     *,
+    piso: str = "",
+    q: str = "",
     alta_form: dict | None = None,
     alta_errores: dict[str, str] | None = None,
     alta_error: str | None = None,
@@ -95,6 +109,19 @@ def _contexto_vecinos(
     datos_edificio = padron.consorcio(sesion, consorcio_id)
     lista = servicio.vecinos(sesion, consorcio_id)
     unidades = padron.unidades(sesion, consorcio_id)
+    piso_por_unidad = {u["unidad_id"]: u["piso"] for u in unidades}
+    pisos_distintos = sorted({u["piso"] for u in unidades})
+    pisos_validos = {str(p) for p in pisos_distintos}
+    piso_norm = piso.strip() if piso.strip() in pisos_validos else ""
+    termino = q.strip()
+    termino_low = termino.lower()
+
+    filtrados = [
+        v for v in lista
+        if (not piso_norm or str(piso_por_unidad.get(v["unidad_id"], "")) == piso_norm)
+        and (not termino_low or termino_low in f"{v['unidad']} {v['nombre']}".lower())
+    ]
+
     unidades_opciones = [(u["unidad_id"], u["unidad"]) for u in unidades]
     alta = alta_form if alta_form is not None else {
         "nombre": "",
@@ -102,12 +129,29 @@ def _contexto_vecinos(
         "telefono": "",
     }
     tel_sel = edicion_vecino["telefono_actual"] if edicion_vecino is not None else None
+    filtros = [
+        {
+            "nombre": "piso",
+            "etiqueta": _("Piso"),
+            "valor": piso_norm,
+            "opciones": [("", _("Todos"))] + [(str(p), _etiqueta_piso(p)) for p in pisos_distintos],
+        },
+    ] if len(pisos_distintos) > 1 else []
+    hay_filtros = bool(piso_norm or termino)
+    pie_tabla = _("Mostrando %(n)d de %(total)d", n=len(filtrados), total=len(lista)) if lista else None
     return {
-        "seccion": "vecinos",
+        "seccion": "edificios",
+        "consorcio_id": consorcio_id,
+        "subnav": _subnav_edificio(consorcio_id),
         "edificio_nombre": datos_edificio["nombre"],
         "titulo_padron": ngettext("%(num)d vecino", "%(num)d vecinos", len(lista)),
         "columnas_vecinos": _columnas_vecinos(),
-        "filas_vecinos": _filas_vecinos(lista, telefono_seleccionado=tel_sel),
+        "filas_vecinos": _filas_vecinos(filtrados, telefono_seleccionado=tel_sel),
+        "hay_vecinos": bool(lista),
+        "filtros_vecinos": filtros,
+        "q_vecinos": termino,
+        "limpiar_vecinos": "/vecinos" if hay_filtros else None,
+        "pie_vecinos": pie_tabla,
         "unidades_opciones": unidades_opciones,
         "modo_panel": "edicion" if edicion_vecino is not None else "alta",
         "alta_form": alta,
@@ -131,11 +175,13 @@ def _respuesta_actualizada(request: Request, sesion: Sesion, consorcio_id: str, 
 @router.get("/vecinos")
 def pagina(
     request: Request,
+    piso: str = "",
+    q: str = "",
     sesion: Sesion = Depends(sesion_actual),
     consorcio_id: str = Depends(requiere_edificio),
 ):
     """FR-085: padrón de vecinos del edificio activo y formulario para agregar."""
-    return render(request, "pages/vecinos.html", _contexto_vecinos(sesion, consorcio_id))
+    return render(request, "pages/vecinos.html", _contexto_vecinos(sesion, consorcio_id, piso=piso, q=q))
 
 
 @router.post("/vecinos/seleccion")

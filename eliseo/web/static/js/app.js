@@ -31,10 +31,16 @@
     var r = region();
     var ms = r ? parseInt(r.getAttribute("data-toast-ms"), 10) || 6000 : 6000;
     window.setTimeout(function () {
-      if (item.parentNode) {
-        item.parentNode.removeChild(item);
+      if (!item.parentNode) {
+        return;
       }
-    }, ms);
+      item.classList.add("c-toast__item--saliendo");
+      window.setTimeout(function () {
+        if (item.parentNode) {
+          item.parentNode.removeChild(item);
+        }
+      }, 200);
+    }, Math.max(0, ms - 200));
   }
 
   function mostrarToast(mensaje) {

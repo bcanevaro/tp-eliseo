@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 import secrets
 import time
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from starlette.responses import RedirectResponse, Response
@@ -187,11 +188,27 @@ def _pasos_subida(tipo: str, en_revision: bool) -> list[dict]:
     ]
 
 
+def _url_docs(cat: str = "", estado: str = "", q: str = "") -> str:
+    params = {k: v for k, v in (("cat", cat), ("estado", estado), ("q", q)) if v}
+    return f"/documentos?{urlencode(params)}" if params else "/documentos"
+
+
+def _subnav_edificio(consorcio_id: str) -> list[dict]:
+    return [
+        {"id": "datos", "texto": _("Datos y unidades"), "href": f"/edificios/{consorcio_id}"},
+        {"id": "vecinos", "texto": _("Vecinos"), "href": f"/edificios/{consorcio_id}/vecinos"},
+        {"id": "documentos", "texto": _("Documentos"), "href": f"/edificios/{consorcio_id}/documentos"},
+    ]
+
+
 def _contexto_documentos(
     sesion: Sesion,
     consorcio_id: str,
     *,
     tipo: str = "Reglamento",
+    cat: str = "",
+    estado: str = "",
+    q: str = "",
     errores_revision: list[str] | None = None,
     revision: dict | None = None,
     error_baja: str | None = None,
@@ -202,6 +219,44 @@ def _contexto_documentos(
     tiene_reglamento = any(d["tipo"] == "Reglamento" for d in activos)
     hay_sin_indexar = any(not d["indexado"] for d in activos)
     actas_activas = [d for d in activos if d["tipo"] == "Acta"]
+
+    cat_norm = cat.strip().lower()
+    if cat_norm not in ("reglamento", "acta"):
+        cat_norm = ""
+    estado_norm = estado.strip().lower()
+    if estado_norm not in ("activo", "historico"):
+        estado_norm = ""
+    termino = q.strip()
+    termino_low = termino.lower()
+
+    n_reg = sum(1 for d in lista if d["tipo"] == "Reglamento")
+    n_act = sum(1 for d in lista if d["tipo"] == "Acta")
+    tabs = [
+        {"texto": _("Todos"), "cantidad": len(lista), "href": _url_docs("", estado_norm, termino), "activo": not cat_norm},
+        {"texto": _("Reglamento"), "cantidad": n_reg, "href": _url_docs("reglamento", estado_norm, termino), "activo": cat_norm == "reglamento"},
+        {"texto": _("Actas"), "cantidad": n_act, "href": _url_docs("acta", estado_norm, termino), "activo": cat_norm == "acta"},
+    ]
+    filtrados = [
+        d for d in lista
+        if (not cat_norm or d["tipo"].lower() == cat_norm)
+        and (not estado_norm or (d["estado"] == "activo" if estado_norm == "activo" else d["estado"] != "activo"))
+        and (not termino_low or termino_low in f"{d['tipo']} {d['ref']} {d.get('subido_por') or ''}".lower())
+    ]
+    filtros = [
+        {
+            "nombre": "estado",
+            "etiqueta": _("Estado"),
+            "valor": estado_norm,
+            "opciones": [
+                ("", _("Todos")),
+                ("activo", _("Vigentes")),
+                ("historico", _("Históricos")),
+            ],
+        },
+    ]
+    hay_filtros = bool(cat_norm or estado_norm or termino)
+    pie_tabla = _("Mostrando %(n)d de %(total)d", n=len(filtrados), total=len(lista)) if lista else None
+
     tipo_norm = _normalizar_tipo(tipo)
     plantilla_href = f"/documentos/plantilla/{tipo_norm.lower()}"
     plantilla_texto = (
@@ -210,10 +265,19 @@ def _contexto_documentos(
         else _("Descargar plantilla de acta")
     )
     return {
-        "seccion": "documentos",
+        "seccion": "edificios",
+        "consorcio_id": consorcio_id,
+        "subnav": _subnav_edificio(consorcio_id),
         "edificio_nombre": datos_edificio["nombre"],
         "columnas_documentos": _columnas_documentos(),
-        "filas_documentos": _filas_documentos(lista),
+        "filas_documentos": _filas_documentos(filtrados),
+        "hay_documentos": bool(lista),
+        "tabs_docs": tabs,
+        "filtros_docs": filtros,
+        "q_docs": termino,
+        "ocultos_docs": [("cat", cat_norm)] if cat_norm else [],
+        "limpiar_docs": "/documentos" if hay_filtros else None,
+        "pie_docs": pie_tabla,
         "actas_activas": actas_activas,
         "sin_reglamento": not tiene_reglamento,
         "hay_sin_indexar": hay_sin_indexar,
@@ -321,11 +385,18 @@ def _respuesta_error_subida(
 def pagina(
     request: Request,
     tipo: str = "Reglamento",
+    cat: str = "",
+    estado: str = "",
+    q: str = "",
     sesion: Sesion = Depends(sesion_actual),
     consorcio_id: str = Depends(requiere_edificio),
 ):
     """FR-095 a FR-100: lista de documentos, avisos y bloque de subida."""
-    return render(request, "pages/documentos.html", _contexto_documentos(sesion, consorcio_id, tipo=tipo))
+    return render(
+        request,
+        "pages/documentos.html",
+        _contexto_documentos(sesion, consorcio_id, tipo=tipo, cat=cat, estado=estado, q=q),
+    )
 
 
 @router.get("/documentos/plantilla/{tipo}")

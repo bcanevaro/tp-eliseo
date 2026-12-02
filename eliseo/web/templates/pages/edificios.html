@@ -5,18 +5,35 @@
 {% from "components/building_card.html" import building_card %}
 {% from "components/card.html" import card %}
 {% from "components/empty_state.html" import empty_state %}
+{% from "components/filter_bar.html" import filter_bar %}
 {% block titulo %}{{ _("Edificios") }}{% endblock %}
 {% block contenido %}
 <div class="p-edificios">
   {{ section_header(_("Edificios"),
                     bajada=_("Los edificios activos de la %(administracion)s.", administracion=sesion.administracion),
                     accion={"texto": _("Nuevo edificio"), "href": "/edificios/nuevo"}) }}
-  {% if tarjetas %}
-  <section class="p-edificios__lista" aria-label="{{ _('Lista de edificios') }}">
-    {% for t in tarjetas %}
-    {{ building_card(t.nombre, t.direccion, t.detalle, t.grilla, "/edificios/" ~ t.consorcio_id) }}
-    {% endfor %}
-  </section>
+  {% if hay_edificios %}
+  <div id="edificios-resultados" class="p-edificios__resultados">
+    {{ filter_bar(
+      "/edificios",
+      q=q,
+      placeholder=_("Buscar edificio por nombre o dirección"),
+      limpiar_href=limpiar_href,
+      target="#edificios-resultados",
+      select="#edificios-resultados",
+    ) }}
+    {% if tarjetas %}
+    <section class="p-edificios__lista" aria-label="{{ _('Lista de edificios') }}">
+      {% for t in tarjetas %}
+      {{ building_card(t.nombre, t.direccion, t.detalle, t.grilla, "/edificios/" ~ t.consorcio_id) }}
+      {% endfor %}
+    </section>
+    {% else %}
+    {% call card() %}
+    {{ empty_state(_("Sin edificios para esa búsqueda"), texto=_("Probá con otro nombre o dirección."), icono="buscar", accion={"texto": _("Limpiar filtros"), "href": "/edificios"}) }}
+    {% endcall %}
+    {% endif %}
+  </div>
   {% else %}
   {% call card() %}
   {{ empty_state(_("Todavía no hay edificios"), texto=_('Cargá el primero con "Nuevo edificio".'), icono="edificio") }}

@@ -1,81 +1,11 @@
-/* Ficha del edificio (/edificios/{id}). Solo disposición (BR-014). */
-.p-edificio {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-}
-
-.p-edificio__encabezado {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.p-edificio__columnas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-4);
-  width: 100%;
-  min-width: 0;
-}
-
-.p-edificio__principal {
-  flex: 2 1 600px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.p-edificio__lateral {
-  display: flex;
-  flex: 1 1 320px;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-  max-width: 100%;
-}
-
-.p-edificio__form,
-.p-edificio__reparto {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.p-edificio__acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.p-edificio__unidades-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-4) 0 var(--space-2);
-}
-
-.p-edificio__unidades-cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: 0 var(--space-5);
-}
-
-.p-edificio__unidades-botones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.p-edificio__unidades-alerta {
-  padding: 0 var(--space-5);
-}
+.p-edificio { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 1440px; margin: 0 auto; }
+.p-edificio__encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.p-edificio__columnas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); width: 100%; min-width: 0; }
+.p-edificio__principal { flex: 2 1 600px; min-width: 0; max-width: 100%; }
+.p-edificio__lateral { display: flex; flex: 1 1 320px; flex-direction: column; gap: var(--space-4); min-width: 0; max-width: 100%; }
+.p-edificio__form, .p-edificio__reparto { display: flex; flex-direction: column; gap: var(--space-3); }
+.p-edificio__acciones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.p-edificio__unidades-form { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4) 0 var(--space-2); }
+.p-edificio__unidades-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 0 var(--space-5); }
+.p-edificio__unidades-botones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.p-edificio__unidades-alerta { padding: 0 var(--space-5); }

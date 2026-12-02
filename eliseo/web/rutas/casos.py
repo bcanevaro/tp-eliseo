@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
@@ -238,16 +239,55 @@ def _respuesta_error_formulario(
     return render(request, "pages/caso.html", ctx, status_code=422)
 
 
+def _url_casos(estado: str = "", unidad: str = "", q: str = "") -> str:
+    params = {k: v for k, v in (("estado", estado), ("unidad", unidad), ("q", q)) if v}
+    return f"/casos?{urlencode(params)}" if params else "/casos"
+
+
 @router.get("/casos")
 def historial(
     request: Request,
+    estado: str = "",
+    unidad: str = "",
+    q: str = "",
     sesion: Sesion = Depends(sesion_actual),
     consorcio_id: str = Depends(requiere_edificio),
 ):
     """FR-070 y FR-071: historial de hasta 20 casos fuera de la bandeja del edificio activo."""
     datos_edificio = padron.consorcio(sesion, consorcio_id)
     items = servicio.historial(sesion, consorcio_id)
-    etiquetas_unidad = {u["unidad_id"]: u["unidad"] for u in padron.unidades(sesion, consorcio_id)}
+    unidades_lista = padron.unidades(sesion, consorcio_id)
+    etiquetas_unidad = {u["unidad_id"]: u["unidad"] for u in unidades_lista}
+    unidades_unicas = [u["unidad"] for u in unidades_lista]
+
+    estado_norm = estado.strip().upper()
+    validos = {EstadoCaso.APROBADO.value, EstadoCaso.RECHAZADO.value, EstadoCaso.CERRADO.value}
+    if estado_norm not in validos:
+        estado_norm = ""
+    unidad_norm = unidad.strip() if unidad.strip() in unidades_unicas else ""
+    termino = q.strip()
+    termino_low = termino.lower()
+
+    conteos = {k: sum(1 for i in items if i["estado"] == k) for k in validos}
+    tabs = [
+        {"texto": _("Todos"), "cantidad": len(items), "href": _url_casos("", unidad_norm, termino), "activo": not estado_norm},
+        {"texto": _("Aprobados"), "cantidad": conteos[EstadoCaso.APROBADO.value], "href": _url_casos(EstadoCaso.APROBADO.value, unidad_norm, termino), "activo": estado_norm == EstadoCaso.APROBADO.value},
+        {"texto": _("Rechazados"), "cantidad": conteos[EstadoCaso.RECHAZADO.value], "href": _url_casos(EstadoCaso.RECHAZADO.value, unidad_norm, termino), "activo": estado_norm == EstadoCaso.RECHAZADO.value},
+        {"texto": _("Cerrados"), "cantidad": conteos[EstadoCaso.CERRADO.value], "href": _url_casos(EstadoCaso.CERRADO.value, unidad_norm, termino), "activo": estado_norm == EstadoCaso.CERRADO.value},
+    ]
+
+    filtrados = []
+    for item in items:
+        if estado_norm and item["estado"] != estado_norm:
+            continue
+        et_u = etiquetas_unidad.get(item["unidad_id"], item["unidad_id"] or "")
+        if unidad_norm and et_u != unidad_norm:
+            continue
+        estado_texto, _var = _estado_caso(EstadoCaso(item["estado"]))
+        if termino_low and termino_low not in f"#{item['caso_id']} {item['caso_id']} {et_u} {estado_texto}".lower():
+            continue
+        filtrados.append(item)
+
     columnas = [
         {"texto": _("Caso")},
         {"texto": _("Unidad")},
@@ -256,14 +296,14 @@ def historial(
         {"texto": _("Abrir"), "sr_only": True, "alineacion": "right"},
     ]
     filas = []
-    for item in items:
+    for item in filtrados:
         cid = item["caso_id"]
         estado_texto, estado_variante = _estado_caso(EstadoCaso(item["estado"]))
-        unidad = etiquetas_unidad.get(item["unidad_id"], item["unidad_id"] or "—")
+        unidad_txt = etiquetas_unidad.get(item["unidad_id"], item["unidad_id"] or "—")
         filas.append({
             "celdas": [
                 {"tipo": "enlace", "texto": f"#{cid}", "href": f"/casos/{cid}", "fuerte": True},
-                {"tipo": "texto", "valor": unidad},
+                {"tipo": "texto", "valor": unidad_txt},
                 {"tipo": "badge", "texto": estado_texto, "variante": estado_variante},
                 {"tipo": "texto", "valor": i18n.fecha_hora(item["actualizado"]), "apagado": True},
                 {
@@ -275,11 +315,28 @@ def historial(
                 },
             ],
         })
+    filtros = [
+        {
+            "nombre": "unidad",
+            "etiqueta": _("Unidad"),
+            "valor": unidad_norm,
+            "opciones": [("", _("Todas"))] + [(u, u) for u in unidades_unicas],
+        },
+    ]
+    hay_filtros = bool(estado_norm or unidad_norm or termino)
+    pie_tabla = _("Mostrando %(n)d de %(total)d", n=len(filas), total=len(items)) if items else None
     return render(request, "pages/casos.html", {
         "seccion": "casos",
         "edificio_nombre": datos_edificio["nombre"],
         "columnas": columnas,
         "filas": filas,
+        "hay_casos": bool(items),
+        "tabs": tabs,
+        "filtros": filtros,
+        "q": termino,
+        "ocultos": [("estado", estado_norm)] if estado_norm else [],
+        "limpiar_href": "/casos" if hay_filtros else None,
+        "pie_tabla": pie_tabla,
     })
 
 

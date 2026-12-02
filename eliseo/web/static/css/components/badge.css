@@ -1,59 +1,13 @@
-.c-badge {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  max-width: 100%;
-  border-radius: var(--radius-pill);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.c-badge--sm {
-  padding: var(--space-0-25) var(--space-2);
-}
-
-.c-badge--md {
-  padding: var(--space-1) var(--space-3);
-}
-
-.c-badge--urgente {
-  background: var(--color-urgente-bg);
-  color: var(--color-urgente-fg);
-}
-
-.c-badge--pendiente {
-  background: var(--color-pendiente-bg);
-  color: var(--color-pendiente-fg);
-}
-
-.c-badge--consulta {
-  background: var(--color-consulta-bg);
-  color: var(--color-consulta-fg);
-}
-
-.c-badge--persona {
-  background: var(--color-persona-bg);
-  color: var(--color-persona-fg);
-}
-
-.c-badge--incompleto {
-  background: var(--color-incompleto-bg);
-  color: var(--color-incompleto-fg);
-}
-
-.c-badge--ok {
-  background: var(--color-ok-bg);
-  color: var(--color-ok-fg);
-}
-
-.c-badge--danger {
-  background: var(--color-danger-bg);
-  color: var(--color-danger-fg);
-}
-
-.c-badge--neutral {
-  background: var(--color-neutral-bg);
-  color: var(--color-neutral-fg);
-}
+.c-badge {display:inline-flex;align-items:center;align-self:flex-start;gap:var(--space-1-5);max-width:100%;border-radius:var(--radius-sm);font-size:var(--text-sm);font-weight:var(--weight-medium);line-height:1.4;white-space:nowrap}
+.c-badge::before {content:"";width:6px;height:6px;border-radius:var(--radius-pill);background:currentColor;flex-shrink:0}
+.c-badge--neutral::before {display:none}
+.c-badge--sm {padding:var(--space-0-25) var(--space-2)}
+.c-badge--md {padding:var(--space-1) var(--space-2-5)}
+.c-badge--urgente {background:var(--color-urgente-bg);color:var(--color-urgente-fg)}
+.c-badge--pendiente {background:var(--color-pendiente-bg);color:var(--color-pendiente-fg)}
+.c-badge--consulta {background:var(--color-consulta-bg);color:var(--color-consulta-fg)}
+.c-badge--persona {background:var(--color-persona-bg);color:var(--color-persona-fg)}
+.c-badge--incompleto {background:var(--color-incompleto-bg);color:var(--color-incompleto-fg)}
+.c-badge--ok {background:var(--color-ok-bg);color:var(--color-ok-fg)}
+.c-badge--danger {background:var(--color-danger-bg);color:var(--color-danger-fg)}
+.c-badge--neutral {background:var(--color-neutral-bg);color:var(--color-neutral-fg)}

@@ -1,83 +1,13 @@
-/* Disposición de la página del simulador de vecino (BR-014: solo ubicación). */
-.p-simulador {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  align-items: flex-start;
-  max-width: 1100px;
-  margin: 0 auto;
-}
-
-.p-simulador__vacio {
-  flex: 1 1 100%;
-}
-
-.p-simulador__lateral {
-  flex: 1 1 280px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.p-simulador__info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.p-simulador__selector {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.p-simulador__chat {
-  flex: 2 1 480px;
-  min-width: 0;
-}
-
-.p-simulador__chat-inner {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-height: 540px;
-}
-
-.p-simulador__mensajes {
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.p-simulador__rapidas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.p-simulador__rapida,
-.p-simulador__foto {
-  display: inline-flex;
-}
-
-.p-simulador__controles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.p-simulador__form {
-  flex: 1 1 240px;
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  min-width: 0;
-}
-
-.p-simulador__campo {
-  flex: 1 1 auto;
-  min-width: 0;
-}
+.p-simulador { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; max-width: 1100px; margin: 0 auto; }
+.p-simulador__vacio { flex: 1 1 100%; }
+.p-simulador__lateral { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.p-simulador__info { display: flex; flex-direction: column; gap: var(--space-4); }
+.p-simulador__selector { display: flex; flex-direction: column; gap: var(--space-2); }
+.p-simulador__chat { flex: 2 1 480px; min-width: 0; }
+.p-simulador__chat-inner { display: flex; flex-direction: column; gap: var(--space-3); min-height: 540px; }
+.p-simulador__mensajes { flex-grow: 1; display: flex; flex-direction: column; gap: var(--space-3); }
+.p-simulador__rapidas { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.p-simulador__rapida, .p-simulador__foto { display: inline-flex; }
+.p-simulador__controles { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.p-simulador__form { flex: 1 1 240px; display: flex; gap: var(--space-2); align-items: center; min-width: 0; }
+.p-simulador__campo { flex: 1 1 auto; min-width: 0; }

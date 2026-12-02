@@ -1,30 +1,4 @@
-.c-icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--tap);
-  height: var(--tap);
-  min-width: var(--tap);
-  min-height: var(--tap);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-bg);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.c-icon-button:hover {
-  background: var(--color-brand-soft);
-  color: var(--color-brand-strong);
-}
-
-.c-icon-button:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.c-icon-button--active {
-  background: var(--color-brand-tint);
-  color: var(--color-brand-strong);
-}
+.c-icon-button {display:inline-flex;align-items:center;justify-content:center;width:var(--tap);height:var(--tap);min-width:var(--tap);min-height:var(--tap);padding:0;border:0;border-radius:var(--radius-pill);background:var(--color-bg);color:var(--color-text);cursor:pointer}
+.c-icon-button:hover {background:var(--color-brand-soft);color:var(--color-brand-strong)}
+.c-icon-button:focus-visible {outline:var(--focus-ring);outline-offset:2px}
+.c-icon-button--active {background:var(--color-brand-tint);color:var(--color-brand-strong)}

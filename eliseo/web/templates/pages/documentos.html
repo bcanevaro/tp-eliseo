@@ -1,13 +1,24 @@
 {#- Documentos del edificio activo (GET /documentos, FR-095 a FR-103). -#}
 {% extends "layouts/app.html" %}
+{% from "components/breadcrumbs.html" import breadcrumbs %}
+{% from "components/card.html" import card %}
+{% from "components/nav_pills.html" import nav_pills %}
 {% from "components/section_header.html" import section_header %}
 {% block titulo %}{{ _("Documentos") }}{% endblock %}
 {% block contenido %}
 <div class="p-documentos">
-  {{ section_header(
-    _("Documentos"),
-    bajada=_("El reglamento y las actas son lo único que el bot usa para responder y para analizar reclamos."),
-  ) }}
+  {{ breadcrumbs([(_("Edificios"), "/edificios"), (edificio_nombre, "/edificios/" ~ consorcio_id), (_("Documentos"), None)]) }}
+
+  {% call card() %}
+  <div class="p-documentos__encabezado">
+    {{ section_header(
+      _("Documentos"),
+      bajada=_("El reglamento y las actas son lo único que el bot usa para responder y para analizar reclamos."),
+      nivel=1,
+    ) }}
+    {{ nav_pills(subnav, activo="documentos", etiqueta=_("Secciones del edificio")) }}
+  </div>
+  {% endcall %}
 
   {% include "partials/documentos_contenido.html" %}
 </div>

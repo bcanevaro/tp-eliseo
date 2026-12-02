@@ -64,3 +64,28 @@ def test_casos_htmx_devuelve_fragmento(cliente_admin):
     assert r.status_code == 200
     assert "<html" not in r.text
     assert 'class="p-casos"' in r.text
+
+
+def test_casos_filtros_por_estado_y_busqueda(cliente_admin):
+    ids = _sembrar_casos("R4520", "R4520-1A", 4)
+    r_aprob = cliente_admin.get("/casos?estado=APROBADO")
+    assert r_aprob.status_code == 200
+    enlaces = re.findall(r'class="c-data-table__enlace" href="/casos/(\d+)"', r_aprob.text)
+    assert len(enlaces) == 2
+
+    r_q = cliente_admin.get(f"/casos?q=%23{ids[0]}")
+    assert r_q.status_code == 200
+    enlaces_q = re.findall(r'class="c-data-table__enlace" href="/casos/(\d+)"', r_q.text)
+    assert enlaces_q == [str(ids[0])]
+
+
+def test_navegacion_vecinos_y_documentos_entran_por_edificio(cliente_admin):
+    nav = cliente_admin.get("/").text
+    assert 'href="/edificios"' in nav
+    assert 'href="/vecinos"' not in nav
+    assert 'href="/documentos"' not in nav
+
+    rv = cliente_admin.get("/edificios/R4520/vecinos", follow_redirects=False)
+    assert rv.status_code == 303 and rv.headers["location"] == "/vecinos"
+    rd = cliente_admin.get("/edificios/R4520/documentos", follow_redirects=False)
+    assert rd.status_code == 303 and rd.headers["location"] == "/documentos"
