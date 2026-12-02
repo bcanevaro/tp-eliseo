@@ -1,0 +1,23 @@
+{#- case_header(unidad, titulo, estado_texto, estado_variante, vecino_nombre, vecino_telefono=None):
+    encabezado de la página del caso (FR-050): avatar de la unidad, título con número, badge de
+    estado, nombre del vecino y teléfono en monospace. Textos ya traducidos. -#}
+{% from "components/avatar.html" import avatar %}
+{% from "components/badge.html" import badge %}
+{% macro case_header(unidad, titulo, estado_texto, estado_variante, vecino_nombre, vecino_telefono=None) -%}
+<div class="c-case-header">
+  {{ avatar(unidad, selected=True, tamano="lg") }}
+  <div class="c-case-header__cuerpo">
+    <div class="c-case-header__fila">
+      <h1 class="c-case-header__titulo">{{ titulo }}</h1>
+      {{ badge(estado_texto, variante=estado_variante, tamano="md") }}
+    </div>
+    <p class="c-case-header__vecino">
+      <span>{{ vecino_nombre }}</span>
+      {% if vecino_telefono %}
+      <span aria-hidden="true">·</span>
+      <span class="c-case-header__telefono">{{ vecino_telefono }}</span>
+      {% endif %}
+    </p>
+  </div>
+</div>
+{%- endmacro %}

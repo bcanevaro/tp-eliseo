@@ -5,15 +5,16 @@
     selección sincronizada con la lista. `arriba`: unidad del piso inmediato superior al caso elegido. -#}
 {% macro unit_cell(etiqueta, subtitulo=None, estado="vacia", cantidad=0, selected=False, arriba=False,
                    href=None, aria_label=None, attrs={}) -%}
-<a class="c-unit-cell c-unit-cell--{{ estado }}{% if arriba %} c-unit-cell--arriba{% endif %}{% if selected %} c-unit-cell--selected{% endif %}"
-   href="{{ href }}"
+{% set tag = "a" if href else "div" %}
+<{{ tag }} class="c-unit-cell c-unit-cell--{{ estado }}{% if arriba %} c-unit-cell--arriba{% endif %}{% if selected %} c-unit-cell--selected{% endif %}{% if not href %} c-unit-cell--estatica{% endif %}"
+   {%- if href %} href="{{ href }}"{% endif %}
    {%- if aria_label %} aria-label="{{ aria_label }}"{% endif %}
-   {%- if selected %} aria-current="true"{% endif %}
+   {%- if selected and href %} aria-current="true"{% endif %}
    {{- attrs | xmlattr }}>
   <span class="c-unit-cell__cabecera">
     <span class="c-unit-cell__etiqueta">{{ etiqueta }}</span>
     {% if cantidad and cantidad > 1 %}<span class="c-unit-cell__cantidad">{{ cantidad }}</span>{% endif %}
   </span>
   {% if subtitulo %}<span class="c-unit-cell__subtitulo">{{ subtitulo }}</span>{% endif %}
-</a>
+</{{ tag }}>
 {%- endmacro %}

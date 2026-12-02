@@ -6,7 +6,21 @@
       con techo, etiquetas de piso, huecos no activables, franja PB si no hay piso 0 y letras de depto. -#}
 {% from "components/unit_cell.html" import unit_cell %}
 {% macro building_elevation(grilla, variante="compact", etiqueta=None) -%}
-{% if variante == "compact" %}
+{% if variante == "compact" and grilla.get("con_etiquetas") %}
+<div class="c-building-elevation c-building-elevation--compact c-building-elevation--columna" style="--columnas: {{ [grilla.deptos | length, 1] | max }}"
+  {%- if etiqueta %} role="img" aria-label="{{ etiqueta }}"{% else %} aria-hidden="true"{% endif %}>
+  <div class="c-building-elevation__techo" aria-hidden="true"></div>
+  <div class="c-building-elevation__columna-celdas">
+    {% for fila in grilla.filas %}
+    {% for celda in fila.celdas %}
+    {% if celda is not none %}
+    {{ unit_cell(celda.unidad, estado="vacia", selected=celda.get("selected", False), arriba=celda.get("arriba", False)) }}
+    {% endif %}
+    {% endfor %}
+    {% endfor %}
+  </div>
+</div>
+{% elif variante == "compact" %}
 <div class="c-building-elevation c-building-elevation--compact" style="--columnas: {{ [grilla.deptos | length, 1] | max }}"
   {%- if etiqueta %} role="img" aria-label="{{ etiqueta }}"{% else %} aria-hidden="true"{% endif %}>
   {% for fila in grilla.filas %}

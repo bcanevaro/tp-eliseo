@@ -1,0 +1,18 @@
+{#- breadcrumbs(items, etiqueta=None): migas de pan (caso, edificio).
+    `items`: lista de pares `(texto, href)` ya traducidos; el último lleva `href=None`. -#}
+{% macro breadcrumbs(items, etiqueta=None) -%}
+<nav class="c-breadcrumbs" aria-label="{{ etiqueta or _('Ruta') }}">
+  <ol class="c-breadcrumbs__lista">
+    {% for texto, href in items %}
+    <li class="c-breadcrumbs__item">
+      {% if href %}
+      <a class="c-breadcrumbs__enlace" href="{{ href }}">{{ texto }}</a>
+      {% else %}
+      <span class="c-breadcrumbs__actual" aria-current="page">{{ texto }}</span>
+      {% endif %}
+      {% if not loop.last %}<span class="c-breadcrumbs__sep" aria-hidden="true">/</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+{%- endmacro %}

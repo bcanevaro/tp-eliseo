@@ -1,0 +1,11 @@
+{#- photo_strip(fotos): tira de miniaturas de las fotos de un reclamo (FR-051).
+    `fotos`: lista de dicts `{url, alt}` con `alt` ya traducido. -#}
+{% macro photo_strip(fotos) -%}
+<div class="c-photo-strip">
+  {% for foto in fotos %}
+  <a class="c-photo-strip__enlace" href="{{ foto.url }}" target="_blank" rel="noopener">
+    <img class="c-photo-strip__imagen" src="{{ foto.url }}" alt="{{ foto.alt }}" loading="lazy">
+  </a>
+  {% endfor %}
+</div>
+{%- endmacro %}

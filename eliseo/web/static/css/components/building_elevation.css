@@ -22,6 +22,20 @@
   background: transparent;
 }
 
+.c-building-elevation--columna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  width: 112px;
+  padding: var(--space-2);
+}
+
+.c-building-elevation__columna-celdas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
 /* Variante completa (bandeja, FR-030 a FR-038) */
 .c-building-elevation--completa {
   display: flex;

@@ -70,6 +70,15 @@
   border-color: var(--color-border-strong);
 }
 
+.c-unit-cell--estatica {
+  min-height: 34px;
+}
+
+.c-unit-cell--estatica.c-unit-cell--vacia:hover {
+  background: var(--color-surface);
+  border-color: var(--color-cell-border);
+}
+
 .c-unit-cell--vacia .c-unit-cell__etiqueta {
   color: var(--color-text-2);
 }

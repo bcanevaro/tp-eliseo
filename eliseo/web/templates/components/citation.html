@@ -1,0 +1,30 @@
+{#- citation(ref, texto, variante="verificada", resumen=None, motivo=None): cita desplegable de una
+    hipótesis (FR-054, §7.2). Variantes: `verificada` (ícono ok, texto de la fuente) y `rechazada`
+    (ícono error, motivo del verificador). Usa `<details>` nativo (accesible por teclado). -#}
+{% from "components/icon.html" import icon %}
+{% macro citation(ref, texto, variante="verificada", resumen=None, motivo=None) -%}
+<details class="c-citation c-citation--{{ variante }}">
+  <summary class="c-citation__resumen">
+    <span class="c-citation__icono">
+      {% if variante == "rechazada" %}
+      {{ icon("error", etiqueta=_("Cita rechazada"), tamano=16) }}
+      {% else %}
+      {{ icon("ok", etiqueta=_("Cita verificada"), tamano=16) }}
+      {% endif %}
+    </span>
+    <span class="c-citation__ref">{{ ref }}</span>
+    {% if variante == "rechazada" and motivo %}
+    <span class="c-citation__motivo">{{ motivo }}</span>
+    {% elif resumen %}
+    <span class="c-citation__titulo">{{ resumen }}</span>
+    {% endif %}
+  </summary>
+  <div class="c-citation__cuerpo">
+    {% if variante == "rechazada" and motivo %}
+    <p class="c-citation__falla">{{ _("Motivo:") }} {{ motivo }}</p>
+    {% endif %}
+    <p class="c-citation__etiqueta">{{ _("Texto de la fuente") }}</p>
+    <p class="c-citation__texto">{{ texto if texto else _("Sin texto disponible.") }}</p>
+  </div>
+</details>
+{%- endmacro %}

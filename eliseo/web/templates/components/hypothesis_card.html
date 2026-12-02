@@ -1,0 +1,47 @@
+{#- hypothesis_card(hipotesis, citas): tarjeta de una hipótesis del dictamen (FR-050, FR-054, §7.2).
+    `hipotesis`: dict con `id`, `responsable_texto`, `descripcion`, `a_favor` (lista), `en_contra`
+    (lista) y `confirmaria`. `citas`: lista de dicts `{ref, texto, variante, resumen, motivo}`. -#}
+{% from "components/badge.html" import badge %}
+{% from "components/citation.html" import citation %}
+{% macro hypothesis_card(hipotesis, citas) -%}
+<article class="c-hypothesis-card">
+  <div class="c-hypothesis-card__cabecera">
+    <h3 class="c-hypothesis-card__titulo">{{ _("Hipótesis %(id)s", id=hipotesis.id) }}</h3>
+    {{ badge(hipotesis.responsable_texto, variante="neutral", tamano="sm") }}
+  </div>
+  <p class="c-hypothesis-card__descripcion">{{ hipotesis.descripcion }}</p>
+  {% if citas %}
+  <div class="c-hypothesis-card__citas">
+    {% for c in citas %}
+    {{ citation(c.ref, c.texto, variante=c.variante, resumen=c.get("resumen"), motivo=c.get("motivo")) }}
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="c-hypothesis-card__balance">
+    <div class="c-hypothesis-card__lado c-hypothesis-card__lado--favor">
+      <p class="c-hypothesis-card__lado-titulo">{{ _("A favor") }}</p>
+      {% if hipotesis.a_favor %}
+      <ul class="c-hypothesis-card__lista">
+        {% for item in hipotesis.a_favor %}<li>{{ item }}</li>{% endfor %}
+      </ul>
+      {% else %}
+      <p class="c-hypothesis-card__vacio">—</p>
+      {% endif %}
+    </div>
+    <div class="c-hypothesis-card__lado c-hypothesis-card__lado--contra">
+      <p class="c-hypothesis-card__lado-titulo">{{ _("En contra") }}</p>
+      {% if hipotesis.en_contra %}
+      <ul class="c-hypothesis-card__lista">
+        {% for item in hipotesis.en_contra %}<li>{{ item }}</li>{% endfor %}
+      </ul>
+      {% else %}
+      <p class="c-hypothesis-card__vacio">—</p>
+      {% endif %}
+    </div>
+  </div>
+  <p class="c-hypothesis-card__confirmaria">
+    <strong class="c-hypothesis-card__confirmaria-etiqueta">{{ _("Lo confirmaría:") }}</strong>
+    {{ hipotesis.confirmaria }}
+  </p>
+</article>
+{%- endmacro %}

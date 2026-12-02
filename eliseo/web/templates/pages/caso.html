@@ -1,0 +1,139 @@
+{#- Página del caso (/casos/<id>), FR-050 a FR-055 y FR-064.
+    El contenedor `#caso-decision` aloja el panel "Tu decisión" (en la iteración 6) cuando
+    `esperando` es True, o el registro de decisiones/pedidos/precedente (FR-064). -#}
+{% extends "layouts/app.html" %}
+{% from "components/alert.html" import alert %}
+{% from "components/badge.html" import badge %}
+{% from "components/breadcrumbs.html" import breadcrumbs %}
+{% from "components/building_elevation.html" import building_elevation %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/case_header.html" import case_header %}
+{% from "components/definition_list.html" import definition_list %}
+{% from "components/hypothesis_card.html" import hypothesis_card %}
+{% from "components/message_box.html" import message_box %}
+{% from "components/photo_strip.html" import photo_strip %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/status_header.html" import status_header %}
+{% block titulo %}{{ _("Caso #%(n)s", n=caso.caso_id) }}{% endblock %}
+{% block contenido %}
+<div class="p-caso">
+  {{ breadcrumbs([(_("Bandeja"), "/"), (_("Caso #%(n)s", n=caso.caso_id), None)]) }}
+
+  {% call card(etiqueta=_("Encabezado del caso")) %}
+  {{ case_header(det.vecino.unidad, titulo_caso, estado_texto, estado_variante,
+                 det.vecino.nombre, det.vecino.telefono) }}
+  {% endcall %}
+
+  <div class="p-caso__columnas">
+    <div class="p-caso__principal">
+      {% call card(etiqueta=_("Reclamo del vecino")) %}
+      <div class="p-caso__bloque">
+        {{ section_header(_("Reclamo del vecino"), nivel=2, tamano="card") }}
+        {% if caso.reclamo.descripcion %}
+        {{ message_box(texto=caso.reclamo.descripcion, cita=True) }}
+        {% endif %}
+        {{ definition_list(reclamo_datos, etiqueta=_("Datos del reclamo")) }}
+        {% if fotos %}
+        {{ photo_strip(fotos) }}
+        {% endif %}
+      </div>
+      {% endcall %}
+
+      {% call card(etiqueta=_("Dictamen")) %}
+      <div class="p-caso__bloque">
+        {% if det.dictamen is none %}
+        {{ section_header(_("Dictamen"), nivel=2, tamano="card") }}
+        {{ alert(_("Todavía no hay dictamen para este caso."), tipo="info") }}
+        {% else %}
+        {% set d = det.dictamen %}
+        <div class="p-caso__dictamen-cabecera">
+          {{ section_header(_("Dictamen"),
+                            bajada=_("versión %(v)s", v=det.version) if det.version else None,
+                            nivel=2, tamano="card") }}
+          {{ badge(_("Escrito por la IA · revisalo antes de aprobar"), variante="neutral", tamano="md") }}
+        </div>
+
+        {% if verificador_ok %}
+        {{ alert(_("Todas las citas existen y están vigentes."), tipo="success",
+                 titulo=_("Verificador de citas")) }}
+        {% else %}
+        {{ alert(fallas_texto, tipo="danger", titulo=_("Verificador de citas")) }}
+        {% endif %}
+
+        {% if d.hechos %}
+        {{ message_box(etiqueta=_("Hechos"), items=d.hechos) }}
+        {% endif %}
+
+        {% if d.afirmaciones_sin_evidencia %}
+        {{ alert(d.afirmaciones_sin_evidencia | join(" · "), tipo="warning",
+                 titulo=_("Afirmaciones sin evidencia (no se usan para decidir)")) }}
+        {% endif %}
+
+        {% if hipotesis_vista %}
+        <div class="p-caso__hipotesis">
+          {% for h in hipotesis_vista %}
+          {{ hypothesis_card(h, h.citas) }}
+          {% endfor %}
+        </div>
+        {% else %}
+        {{ alert(_("Sin hipótesis con fuente: la IA no asigna responsabilidad."), tipo="info") }}
+        {% endif %}
+
+        {{ status_header(rec_titulo, texto=d.recomendacion.accion,
+                         icono="buscar" if d.recomendacion.tipo == "inspeccion" else "ok",
+                         tono="neutral" if d.recomendacion.tipo == "inspeccion" else "ok") }}
+
+        {{ message_box(texto=d.mensaje_vecino, etiqueta=_("Mensaje propuesto al vecino")) }}
+        {% endif %}
+      </div>
+      {% endcall %}
+    </div>
+
+    <aside class="p-caso__lateral" aria-label="{{ _('Ubicación y decisión') }}">
+      {% if ubicacion %}
+      {% call card(etiqueta=_("Ubicación")) %}
+      <div class="p-caso__ubicacion">
+        {{ building_elevation(ubicacion.grilla, variante="compact", etiqueta=ubicacion.aria_label) }}
+        <div class="p-caso__ubicacion-info">
+          {{ section_header(_("Ubicación"), bajada=ubicacion.texto, nivel=2, tamano="card") }}
+          {{ button(_("Ver en el edificio"), variante="secondary", href="/?sel=caso-" ~ caso.caso_id) }}
+        </div>
+      </div>
+      {% endcall %}
+      {% endif %}
+
+      <div id="caso-decision" class="p-caso__decision">
+        {% if esperando %}
+        {% call card(etiqueta=_("Tu decisión")) %}
+        <div class="p-caso__bloque">
+          {{ section_header(_("Tu decisión"), nivel=2, tamano="card") }}
+          {{ alert(_("Decisión: en la iteración 6"), tipo="info") }}
+        </div>
+        {% endcall %}
+        {% elif decisiones_vista or pedidos_vista or det.precedente %}
+        {% call card(etiqueta=_("Registro de decisiones")) %}
+        <div class="p-caso__bloque">
+          {{ section_header(_("Registro"), nivel=2, tamano="card") }}
+          {% for dec in decisiones_vista %}
+          <div class="p-caso__registro-item">
+            {{ definition_list(dec.datos) }}
+            {% if dec.mensaje_final %}
+            {{ message_box(texto=dec.mensaje_final, etiqueta=_("Mensaje final al vecino")) }}
+            {% endif %}
+          </div>
+          {% endfor %}
+          {% for ped in pedidos_vista %}
+          {{ definition_list(ped.datos) }}
+          {% endfor %}
+          {% if det.precedente %}
+          {{ alert(_("Guardado como precedente %(id)s para casos futuros.", id=det.precedente.prec_id), tipo="info") }}
+          {% endif %}
+        </div>
+        {% endcall %}
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{#- message_box(texto=None, etiqueta=None, items=None, cita=False): bloque de texto o lista dentro
+    de una tarjeta (reclamo, hechos, mensaje propuesto, mensaje final). `etiqueta` ya traducida. -#}
+{% macro message_box(texto=None, etiqueta=None, items=None, cita=False) -%}
+<div class="c-message-box">
+  {% if etiqueta %}<h3 class="c-message-box__etiqueta">{{ etiqueta }}</h3>{% endif %}
+  {% if texto %}
+  <p class="c-message-box__texto{% if cita %} c-message-box__texto--cita{% endif %}">{% if cita %}“{{ texto }}”{% else %}{{ texto }}{% endif %}</p>
+  {% endif %}
+  {% if items %}
+  <ul class="c-message-box__lista">
+    {% for item in items %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{%- endmacro %}

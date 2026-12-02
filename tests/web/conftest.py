@@ -304,3 +304,30 @@ def detalle(html: str) -> str:
 def _bandeja_html():
     """(filas, fila_elegida, detalle): helpers para leer la bandeja del HTML."""
     return filas, fila_elegida, detalle
+
+
+# ------------------------------------------------------------------ caso en el nodo panel (iteración 5)
+
+@pytest.fixture
+def caso_esperando_decision(db_path):
+    """Un caso en R4520 (4°B, Sofía Lagos) que pasó por el grafo sin LLM y quedó esperando
+    decisión en el nodo `panel` (`esperando_decision=True`, estado `PENDIENTE_APROBACION`).
+    Devuelve su `caso_id` (int). Reutilizable en las iteraciones 5 y 6."""
+    from eliseo.grafo import runtime
+    from eliseo.plataforma.db import get_conn
+    from eliseo.schemas import Adjunto, MensajeEntrante
+
+    runtime._grafos.cache_clear()
+    runtime._checkpointer.cache_clear()
+
+    def enviar(texto="", **kw):
+        msg = MensajeEntrante(chat_id="chat-u-4b", usuario_canal_id="u-4b", texto=texto, **kw)
+        return runtime.procesar_mensaje(msg)
+
+    enviar(telefono_compartido="+5491100000402")
+    enviar("Hay humedad en el techo del baño")
+    enviar("gotea desde hace una semana")
+    enviar(adjuntos=[Adjunto(tipo="foto", file_id="f1")])
+    (caso_id,) = get_conn().execute("SELECT MAX(caso_id) FROM casos").fetchone()
+    return caso_id
+

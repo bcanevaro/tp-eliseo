@@ -54,6 +54,44 @@ def _unidad_arriba(unidades: list[dict], elegido: tuple[str, servicio.Item] | No
     return por_posicion.get((int(actual["piso"]) + 1, str(actual["depto"])))
 
 
+def grilla_columna(unidades: list[dict], unidad_id: str) -> dict | None:
+    """FR-055: corte reducido de la columna de `unidad_id` (mismo depto, hasta 2 pisos arriba y 1
+    abajo, si existen), armado reusando `grilla(unidades)` para `building_elevation(..., "compact")`.
+
+    Devuelve None si `unidad_id` no está en `unidades`; si está, devuelve el dict de `grilla(...)`
+    enriquecido con `con_etiquetas=True`, `depto`, `arriba` (dict de la unidad de arriba o None)
+    y cada celda con `selected` y `arriba`."""
+    actual = next((u for u in unidades if u["unidad_id"] == unidad_id), None)
+    if actual is None:
+        return None
+    piso = int(actual["piso"])
+    depto = str(actual["depto"])
+    columna = [u for u in unidades if str(u["depto"]) == depto and piso - 1 <= int(u["piso"]) <= piso + 2]
+    base = grilla(columna)
+    arriba_unidad = next((u for u in columna if int(u["piso"]) == piso + 1), None)
+    filas = []
+    for fila in base["filas"]:
+        celdas = []
+        for u in fila["celdas"]:
+            if u is None:
+                celdas.append(None)
+                continue
+            celdas.append({
+                **u,
+                "selected": u["unidad_id"] == unidad_id,
+                "arriba": int(u["piso"]) == piso + 1,
+            })
+        filas.append({"piso": fila["piso"], "etiqueta": etiqueta_piso(fila["piso"]), "celdas": celdas})
+    return {
+        "deptos": base["deptos"],
+        "filas": filas,
+        "con_etiquetas": True,
+        "depto": depto,
+        "actual": actual,
+        "arriba": arriba_unidad,
+    }
+
+
 def grilla_bandeja(
     unidades: list[dict],
     vecinos: list[dict],

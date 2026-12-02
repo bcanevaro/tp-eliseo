@@ -188,9 +188,9 @@ def crear_app() -> FastAPI:
 
     app.mount("/static", StaticFiles(directory=DIR_STATIC), name="static")
 
-    from eliseo.web.rutas import configuracion, edificios, ingreso, inicio, provisorias
+    from eliseo.web.rutas import casos, configuracion, edificios, ingreso, inicio, provisorias
 
     # Una ruta nueva: un módulo en rutas/ con `router = APIRouter()` y una línea acá.
-    for modulo in (ingreso, inicio, edificios, configuracion, provisorias):
+    for modulo in (ingreso, inicio, casos, edificios, configuracion, provisorias):
         app.include_router(modulo.router)
     return app

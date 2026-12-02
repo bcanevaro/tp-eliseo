@@ -1,6 +1,6 @@
 # Iteración 4 — Corte del edificio en la bandeja
 
-- **SHA:** (pending — user commits). Rama `feat/panel-web`.
+- **SHA:** `324ea4c`. Rama `feat/panel-web`.
 - **Decisiones:** D-014 en `DECISIONS.md`.
 
 ## Criterios

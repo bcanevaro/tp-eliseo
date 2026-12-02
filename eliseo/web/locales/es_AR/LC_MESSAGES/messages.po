@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 17:11-0300\n"
+"POT-Creation-Date: 2026-12-02 17:23-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -68,6 +68,18 @@ msgid "%(unidad)s, Unidad de arriba"
 msgstr "%(unidad)s, Unidad de arriba"
 
 #, python-format
+msgid "%(unidad)s, columna %(depto)s. Arriba está el %(arriba)s (%(vecino)s)."
+msgstr "%(unidad)s, columna %(depto)s. Arriba está el %(arriba)s (%(vecino)s)."
+
+#, python-format
+msgid "%(unidad)s, columna %(depto)s. Arriba está el %(arriba)s."
+msgstr "%(unidad)s, columna %(depto)s. Arriba está el %(arriba)s."
+
+#, python-format
+msgid "%(unidad)s, columna %(depto)s. Último piso de la columna."
+msgstr "%(unidad)s, columna %(depto)s. Último piso de la columna."
+
+#, python-format
 msgid "%(unidad)s, sin pendientes"
 msgstr "%(unidad)s, sin pendientes"
 
@@ -79,8 +91,17 @@ msgstr "%(unidad)s, sin pendientes, %(vecino)s"
 msgid "%(unidades)s · %(vecinos)s"
 msgstr "%(unidades)s · %(vecinos)s"
 
+msgid "A favor"
+msgstr "A favor"
+
+msgid "Acción"
+msgstr "Acción"
+
 msgid "Administración"
 msgstr "Administración"
+
+msgid "Afirmaciones sin evidencia (no se usan para decidir)"
+msgstr "Afirmaciones sin evidencia (no se usan para decidir)"
 
 msgid "Algo falló. Probá de nuevo en un momento."
 msgstr "Algo falló. Probá de nuevo en un momento."
@@ -88,9 +109,18 @@ msgstr "Algo falló. Probá de nuevo en un momento."
 msgid "Ambiente"
 msgstr "Ambiente"
 
+msgid "Aprobado"
+msgstr "Aprobado"
+
+msgid "Aprobar"
+msgstr "Aprobar"
+
 #, python-format
 msgid "Asignar según la hipótesis %(h)s"
 msgstr "Asignar según la hipótesis %(h)s"
+
+msgid "Autor"
+msgstr "Autor"
 
 msgid "Bandeja"
 msgstr "Bandeja"
@@ -105,17 +135,42 @@ msgid "Cargá el primero con \"Nuevo edificio\"."
 msgstr "Cargá el primero con \"Nuevo edificio\"."
 
 #, python-format
+msgid "Caso #%(n)s"
+msgstr "Caso #%(n)s"
+
+#, python-format
+msgid "Caso #%(n)s · %(resumen)s"
+msgstr "Caso #%(n)s · %(resumen)s"
+
+#, python-format
+msgid "Caso #%(n)s · %(unidad)s"
+msgstr "Caso #%(n)s · %(unidad)s"
+
+#, python-format
 msgid "Caso #%(n)s · %(vecino)s"
 msgstr "Caso #%(n)s · %(vecino)s"
 
 msgid "Casos"
 msgstr "Casos"
 
+msgid "Cerrado"
+msgstr "Cerrado"
+
 msgid "Cerrar sesión"
 msgstr "Cerrar sesión"
 
 msgid "Chat de avisos"
 msgstr "Chat de avisos"
+
+msgid "Cita rechazada"
+msgstr "Cita rechazada"
+
+msgid "Cita verificada"
+msgstr "Cita verificada"
+
+#, python-format
+msgid "Columna %(depto)s de la unidad %(unidad)s"
+msgstr "Columna %(depto)s de la unidad %(unidad)s"
 
 #, python-format
 msgid "Con fallas: %(fallas)s"
@@ -146,6 +201,12 @@ msgstr "Código de vinculación"
 #, python-format
 msgid "Código del error: %(id)s"
 msgstr "Código del error: %(id)s"
+
+msgid "Datos del reclamo"
+msgstr "Datos del reclamo"
+
+msgid "Decisión: en la iteración 6"
+msgstr "Decisión: en la iteración 6"
 
 msgid "Desde"
 msgstr "Desde"
@@ -206,11 +267,23 @@ msgstr "Email"
 msgid "Email o contraseña incorrectos"
 msgstr "Email o contraseña incorrectos"
 
+msgid "En análisis"
+msgstr "En análisis"
+
 msgid "En construcción"
 msgstr "En construcción"
 
+msgid "En contra"
+msgstr "En contra"
+
+msgid "Encabezado del caso"
+msgstr "Encabezado del caso"
+
 msgid "Enviar respuesta"
 msgstr "Enviar respuesta"
+
+msgid "Escrito por la IA · revisalo antes de aprobar"
+msgstr "Escrito por la IA · revisalo antes de aprobar"
 
 msgid "Esta dirección no acepta ese pedido."
 msgstr "Esta dirección no acepta ese pedido."
@@ -224,11 +297,18 @@ msgstr "Estado del chat de avisos"
 msgid "Estados del corte"
 msgstr "Estados del corte"
 
+msgid "Fecha"
+msgstr "Fecha"
+
 msgid "Ficha del edificio"
 msgstr "Ficha del edificio"
 
 msgid "Filtrar la bandeja"
 msgstr "Filtrar la bandeja"
+
+#, python-format
+msgid "Foto %(n)s del reclamo"
+msgstr "Foto %(n)s del reclamo"
 
 msgid "Fotos"
 msgstr "Fotos"
@@ -236,12 +316,23 @@ msgstr "Fotos"
 msgid "Gotea"
 msgstr "Gotea"
 
+#, python-format
+msgid "Guardado como precedente %(id)s para casos futuros."
+msgstr "Guardado como precedente %(id)s para casos futuros."
+
 msgid ""
 "Hay urgencias y tu administración no tiene un chat de avisos vinculado: vinculalo para recibirlas"
 " por Telegram."
 msgstr ""
 "Hay urgencias y tu administración no tiene un chat de avisos vinculado: vinculalo para recibirlas"
 " por Telegram."
+
+msgid "Hechos"
+msgstr "Hechos"
+
+#, python-format
+msgid "Hipótesis %(id)s"
+msgstr "Hipótesis %(id)s"
 
 msgid "Hola"
 msgstr "Hola"
@@ -287,6 +378,9 @@ msgstr ""
 msgid "Lista de edificios"
 msgstr "Lista de edificios"
 
+msgid "Lo confirmaría:"
+msgstr "Lo confirmaría:"
+
 msgid "Lo que buscás no existe o no es de tu administración."
 msgstr "Lo que buscás no existe o no es de tu administración."
 
@@ -302,6 +396,21 @@ msgstr "Marcada como resuelta sin responder."
 
 msgid "Marcar como resuelta sin responder"
 msgstr "Marcar como resuelta sin responder"
+
+msgid "Mensaje final al vecino"
+msgstr "Mensaje final al vecino"
+
+msgid "Mensaje propuesto al vecino"
+msgstr "Mensaje propuesto al vecino"
+
+msgid "Modificar"
+msgstr "Modificar"
+
+msgid "Motivo"
+msgstr "Motivo"
+
+msgid "Motivo:"
+msgstr "Motivo:"
 
 msgid "Más urgente primero"
 msgstr "Más urgente primero"
@@ -333,6 +442,12 @@ msgstr "PB"
 msgid "Panel de la administración"
 msgstr "Panel de la administración"
 
+msgid "Pedido"
+msgstr "Pedido"
+
+msgid "Pendiente de aprobación"
+msgstr "Pendiente de aprobación"
+
 msgid "Pide hablar con una persona"
 msgstr "Pide hablar con una persona"
 
@@ -357,8 +472,17 @@ msgstr "Qué pasó"
 msgid "Recargala y probá de nuevo."
 msgstr "Recargala y probá de nuevo."
 
+msgid "Rechazado"
+msgstr "Rechazado"
+
+msgid "Rechazar"
+msgstr "Rechazar"
+
 msgid "Recibido"
 msgstr "Recibido"
+
+msgid "Reclamo del vecino"
+msgstr "Reclamo del vecino"
 
 msgid "Reclamo incompleto"
 msgstr "Reclamo incompleto"
@@ -369,6 +493,22 @@ msgstr "Reclamos incompletos"
 msgid "Recomendación"
 msgstr "Recomendación"
 
+#, python-format
+msgid "Recomendación: asignar según la hipótesis %(h)s."
+msgstr "Recomendación: asignar según la hipótesis %(h)s."
+
+msgid "Recomendación: inspección."
+msgstr "Recomendación: inspección."
+
+msgid "Registrado"
+msgstr "Registrado"
+
+msgid "Registro"
+msgstr "Registro"
+
+msgid "Registro de decisiones"
+msgstr "Registro de decisiones"
+
 msgid "Respuesta al vecino (sale por Telegram como respuesta de la administración)"
 msgstr "Respuesta al vecino (sale por Telegram como respuesta de la administración)"
 
@@ -378,6 +518,9 @@ msgstr "Respuesta encolada para el vecino."
 msgid "Revisar y decidir"
 msgstr "Revisar y decidir"
 
+msgid "Ruta"
+msgstr "Ruta"
+
 msgid "Salir"
 msgstr "Salir"
 
@@ -386,6 +529,12 @@ msgstr "Si vinculás otro chat, el anterior deja de recibir avisos."
 
 msgid "Simulador"
 msgstr "Simulador"
+
+msgid "Sin hipótesis con fuente: la IA no asigna responsabilidad."
+msgstr "Sin hipótesis con fuente: la IA no asigna responsabilidad."
+
+msgid "Sin texto disponible."
+msgstr "Sin texto disponible."
 
 msgid "Sin vecinos registrados"
 msgstr "Sin vecinos registrados"
@@ -414,11 +563,20 @@ msgstr "Sí"
 msgid "Teléfono"
 msgstr "Teléfono"
 
+msgid "Texto de la fuente"
+msgstr "Texto de la fuente"
+
 msgid "Todas las citas existen y están vigentes"
 msgstr "Todas las citas existen y están vigentes"
 
+msgid "Todas las citas existen y están vigentes."
+msgstr "Todas las citas existen y están vigentes."
+
 msgid "Todavía no hay dictamen para este caso"
 msgstr "Todavía no hay dictamen para este caso"
+
+msgid "Todavía no hay dictamen para este caso."
+msgstr "Todavía no hay dictamen para este caso."
 
 msgid "Todavía no hay edificios"
 msgstr "Todavía no hay edificios"
@@ -426,11 +584,23 @@ msgstr "Todavía no hay edificios"
 msgid "Todavía no vinculaste un chat: las urgencias quedan solo en la bandeja."
 msgstr "Todavía no vinculaste un chat: las urgencias quedan solo en la bandeja."
 
+msgid "Trabajo"
+msgstr "Trabajo"
+
 msgid "Tu administración todavía no tiene edificios. Para empezar, cargá el primero."
 msgstr "Tu administración todavía no tiene edificios. Para empezar, cargá el primero."
 
 msgid "Tu cuenta"
 msgstr "Tu cuenta"
+
+msgid "Tu decisión"
+msgstr "Tu decisión"
+
+msgid "Ubicación"
+msgstr "Ubicación"
+
+msgid "Ubicación y decisión"
+msgstr "Ubicación y decisión"
 
 msgid "Unidad de arriba"
 msgstr "Unidad de arriba"
@@ -453,6 +623,9 @@ msgstr "Vecinos"
 msgid "Ver el caso"
 msgstr "Ver el caso"
 
+msgid "Ver en el edificio"
+msgstr "Ver en el edificio"
+
 msgid "Ver la unidad en la ficha"
 msgstr "Ver la unidad en la ficha"
 
@@ -461,6 +634,9 @@ msgstr "Ver todo"
 
 msgid "Verificador"
 msgstr "Verificador"
+
+msgid "Verificador de citas"
+msgstr "Verificador de citas"
 
 msgid "Vinculado"
 msgstr "Vinculado"
@@ -471,10 +647,23 @@ msgstr "Vincular chat de avisos"
 msgid "Vincular en Configuración"
 msgstr "Vincular en Configuración"
 
+msgid "responsable: el consorcio"
+msgstr "responsable: el consorcio"
+
+msgid "responsable: la unidad"
+msgstr "responsable: la unidad"
+
+#, python-format
+msgid "versión %(v)s"
+msgstr "versión %(v)s"
+
 #, python-format
 msgid "versión %(v)s · %(num)s hipótesis"
 msgid_plural "versión %(v)s · %(num)s hipótesis"
 msgstr[0] "versión %(v)s · %(num)s hipótesis"
 msgstr[1] "versión %(v)s · %(num)s hipótesis"
 msgstr[2] ""
+
+msgid "¿Gotea?"
+msgstr "¿Gotea?"
 
