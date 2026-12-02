@@ -1,0 +1,39 @@
+{#- Tabla editable de unidades en la ficha (/edificios/{id}, FR-077, FR-079 a FR-081, FR-118). -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/data_table.html" import data_table %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/section_header.html" import section_header %}
+{% call card(variante="flush", id="edificio-unidades", etiqueta=_("Unidades")) %}
+<form class="p-edificio__unidades-form" method="post" action="/edificios/{{ consorcio_id }}/unidades"
+      hx-post="/edificios/{{ consorcio_id }}/unidades" hx-target="#edificio-unidades" hx-swap="outerHTML">
+  {{ hidden_field("csrf_token", csrf) }}
+  <div class="p-edificio__unidades-cabecera">
+    {{ section_header(
+      _("Unidades"),
+      bajada=_("Una unidad con vecinos o casos no se puede quitar. Los coeficientes tienen que sumar 1."),
+      nivel=2,
+      tamano="card",
+    ) }}
+    <div class="p-edificio__unidades-botones">
+      {{ button(_("Agregar unidad"), variante="secondary", tipo="button",
+                attrs={"data-tabla-agregar": "tabla-unidades"}) }}
+      {{ button(_("Guardar unidades"), variante="primary", tipo="submit") }}
+    </div>
+  </div>
+  {% if error_unidades %}
+  <div class="p-edificio__unidades-alerta">
+    {{ alert(error_unidades, tipo="danger") }}
+  </div>
+  {% endif %}
+  {{ data_table(
+    columnas_unidades,
+    filas_unidades,
+    variante="editable",
+    etiqueta=_("Unidades"),
+    fila_plantilla=fila_plantilla_unidades,
+    attrs={"id": "tabla-unidades"},
+  ) }}
+</form>
+{% endcall %}

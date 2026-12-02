@@ -1,0 +1,23 @@
+{#- Formulario "Datos del edificio" dentro de la ficha (/edificios/{id}, FR-078). -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/section_header.html" import section_header %}
+{% call card(id="edificio-datos", etiqueta=_("Datos del edificio")) %}
+<form class="p-edificio__form" method="post" action="/edificios/{{ consorcio_id }}/datos"
+      hx-post="/edificios/{{ consorcio_id }}/datos" hx-target="#edificio-datos" hx-swap="outerHTML">
+  {{ section_header(_("Datos del edificio"), nivel=2, tamano="card") }}
+  {{ hidden_field("csrf_token", csrf) }}
+  {% if error_datos %}{{ alert(error_datos, tipo="danger") }}{% endif %}
+  {{ field("nombre", _("Nombre"), valor=datos_form.nombre, id="e-nombre", error=errores_datos.get("nombre")) }}
+  {{ field("direccion", _("Dirección"), valor=datos_form.direccion, id="e-direccion", error=errores_datos.get("direccion")) }}
+  {{ field("telefono_emergencias", _("Teléfono de emergencias"), valor=datos_form.telefono_emergencias, id="e-tel",
+           ayuda=_("El bot se lo pasa al vecino cuando detecta una urgencia."),
+           error=errores_datos.get("telefono_emergencias")) }}
+  <div class="p-edificio__acciones">
+    {{ button(_("Guardar datos"), variante="primary", tipo="submit") }}
+  </div>
+</form>
+{% endcall %}

@@ -1,0 +1,18 @@
+{#- coefficient_bar(segmentos, total, ok=True, etiqueta=None, id_total=None, attrs={})
+    Barra de proporción de coeficientes por unidad (FR-084) y total (FR-080).
+    `segmentos`: lista de dicts `{etiqueta, peso, valor_texto}`.
+    `total`: texto formateado en es_AR (p. ej. "1,0000").
+    `ok`: False pinta el total en rojo (--color-danger-fg). Textos ya traducidos. -#}
+{% macro coefficient_bar(segmentos, total, ok=True, etiqueta=None, id_total=None, attrs={}) -%}
+<div class="c-coefficient-bar"{{ attrs | xmlattr }}>
+  <div class="c-coefficient-bar__barra" role="img" aria-label="{{ etiqueta or _('Coeficientes por unidad') }}" data-coef-barra>
+    {% for s in segmentos %}
+    <span class="c-coefficient-bar__segmento" style="flex: {{ s.peso }};" data-peso="{{ s.peso }}" title="{{ _('%(u)s: %(c)s', u=s.etiqueta, c=s.valor_texto) }}"></span>
+    {% endfor %}
+  </div>
+  <div class="c-coefficient-bar__pie">
+    <span class="c-coefficient-bar__etiqueta">{{ _("Total") }}</span>
+    <span class="c-coefficient-bar__total{% if not ok %} c-coefficient-bar__total--error{% endif %}"{% if id_total %} id="{{ id_total }}"{% endif %} data-coef-total>{{ total }}</span>
+  </div>
+</div>
+{%- endmacro %}

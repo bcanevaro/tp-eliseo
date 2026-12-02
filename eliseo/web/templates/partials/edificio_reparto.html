@@ -1,0 +1,12 @@
+{#- Tarjeta "Reparto de expensas" con `coefficient_bar` (FR-080, FR-084). -#}
+{% from "components/card.html" import card %}
+{% from "components/coefficient_bar.html" import coefficient_bar %}
+{% from "components/section_header.html" import section_header %}
+<div id="edificio-reparto"{% if oob is defined and oob %} hx-swap-oob="outerHTML"{% endif %}>
+  {% call card(etiqueta=_("Reparto de expensas")) %}
+  <div class="p-edificio__reparto">
+    {{ section_header(_("Reparto de expensas"), nivel=2, tamano="card") }}
+    {{ coefficient_bar(reparto.segmentos, reparto.total_texto, ok=reparto.total_ok, id_total="total-coeficientes") }}
+  </div>
+  {% endcall %}
+</div>

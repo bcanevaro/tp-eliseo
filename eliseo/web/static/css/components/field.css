@@ -60,3 +60,14 @@
 .c-field--error .c-field__control {
   border-color: var(--color-danger-fg);
 }
+
+.c-field--corto .c-field__control {
+  width: 72px;
+  padding: 0 var(--space-3);
+}
+
+.c-field--mono .c-field__control {
+  width: 104px;
+  padding: 0 var(--space-3);
+  font-family: var(--font-mono);
+}

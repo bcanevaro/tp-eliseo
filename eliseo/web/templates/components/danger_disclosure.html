@@ -1,0 +1,12 @@
+{#- danger_disclosure(titulo, texto=None, abierto=False): bloque desplegable (<details>) para
+    acciones destructivas (p. ej. "Dar de baja este edificio", FR-082). El botón va dentro de
+    {% call danger_disclosure(...) %}…{% endcall %}. Textos ya traducidos. -#}
+{% macro danger_disclosure(titulo, texto=None, abierto=False) -%}
+<details class="c-danger-disclosure"{% if abierto %} open{% endif %}>
+  <summary class="c-danger-disclosure__resumen">{{ titulo }}</summary>
+  <div class="c-danger-disclosure__cuerpo">
+    {% if texto %}<p class="c-danger-disclosure__texto">{{ texto }}</p>{% endif %}
+    {% if caller is defined %}{{ caller() }}{% endif %}
+  </div>
+</details>
+{%- endmacro %}

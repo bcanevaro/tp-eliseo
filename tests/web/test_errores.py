@@ -1,27 +1,20 @@
-"""Errores no previstos y "No existe" (spec panel-web, VC-115, VC-116 y el 404 de VC-010).
-
-VC-115 y VC-116 piden la falla en `GET /edificios/{id}` con `padron.consorcio` forzado a lanzar
-`RuntimeError`. Esa ruta llega en la iteración 7 del plan: hasta entonces los tests usan una ruta de
-prueba que lanza la misma excepción (`_ruta_que_falla`), con y sin sesión.
-"""
+"""Errores no previstos y "No existe" (spec panel-web, VC-115, VC-116 y el 404 de VC-010)."""
 import json
 import logging
 import re
 
 import pytest
-from fastapi import Depends
 
-from eliseo.web.sesion import sesion_actual
+from eliseo.panel import padron
 
 TEXTO_500 = "Algo falló. Probá de nuevo en un momento."
 
 
 @pytest.fixture
-def app_con_falla(app_web):
+def app_con_falla_publica(app_web):
     def falla():
-        raise RuntimeError("falla forzada en el test")
+        raise RuntimeError("falla forzada en ruta pública")
 
-    app_web.add_api_route("/_prueba/falla", falla, methods=["GET"], dependencies=[Depends(sesion_actual)])
     app_web.add_api_route("/_prueba/falla-publica", falla, methods=["GET"])
     return app_web
 
@@ -32,9 +25,14 @@ def _id_error(html: str) -> str:
     return m.group(1)
 
 
-def test_vc115_error_no_previsto_con_sesion(app_con_falla, cliente_admin, caplog):
+def _explotar(*_args, **_kwargs):
+    raise RuntimeError("falla forzada en padron.consorcio")
+
+
+def test_vc115_error_no_previsto_con_sesion(cliente_admin, monkeypatch, caplog):
+    monkeypatch.setattr(padron, "consorcio", _explotar)
     with caplog.at_level(logging.ERROR, logger="eliseo.web.app"):
-        r = cliente_admin.get("/_prueba/falla")
+        r = cliente_admin.get("/edificios/R4520")
     assert r.status_code == 500
     assert TEXTO_500 in r.text
     assert "<html" in r.text
@@ -43,7 +41,7 @@ def test_vc115_error_no_previsto_con_sesion(app_con_falla, cliente_admin, caplog
     assert any(id_error in registro.getMessage() and registro.exc_info for registro in caplog.records)
 
 
-def test_vc115_error_no_previsto_sin_sesion(app_con_falla, cliente, caplog):
+def test_vc115_error_no_previsto_sin_sesion(app_con_falla_publica, cliente, caplog):
     with caplog.at_level(logging.ERROR, logger="eliseo.web.app"):
         r = cliente.get("/_prueba/falla-publica")
     assert r.status_code == 500
@@ -53,8 +51,9 @@ def test_vc115_error_no_previsto_sin_sesion(app_con_falla, cliente, caplog):
     assert any(_id_error(r.text) in registro.getMessage() for registro in caplog.records)
 
 
-def test_vc116_error_no_previsto_en_htmx(app_con_falla, cliente_admin):
-    r = cliente_admin.get("/_prueba/falla", headers={"HX-Request": "true"})
+def test_vc116_error_no_previsto_en_htmx(cliente_admin, monkeypatch):
+    monkeypatch.setattr(padron, "consorcio", _explotar)
+    r = cliente_admin.get("/edificios/R4520", headers={"HX-Request": "true"})
     assert r.status_code == 500
     assert "<html" not in r.text
     assert r.text == ""  # nada para reemplazar: el fragmento anterior queda en pantalla

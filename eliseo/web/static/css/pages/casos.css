@@ -1,0 +1,9 @@
+/* Historial de casos (/casos). Solo disposición (BR-014). */
+.p-casos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+}

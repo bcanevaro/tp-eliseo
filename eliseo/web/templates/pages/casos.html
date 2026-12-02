@@ -1,0 +1,31 @@
+{#- Historial de casos del edificio activo (GET /casos, FR-070, FR-071). -#}
+{% extends "layouts/app.html" %}
+{% from "components/card.html" import card %}
+{% from "components/data_table.html" import data_table %}
+{% from "components/empty_state.html" import empty_state %}
+{% from "components/section_header.html" import section_header %}
+{% block titulo %}{{ _("Casos") }}{% endblock %}
+{% block contenido %}
+<div class="p-casos">
+  {{ section_header(
+    _("Casos de %(edificio)s", edificio=edificio_nombre),
+    bajada=_("Los últimos 20 casos que ya no esperan una decisión. Los que la esperan están en la bandeja."),
+    accion={"texto": _("Ir a la bandeja"), "href": "/", "variante": "secondary"},
+  ) }}
+
+  {% if filas %}
+  {% call card(variante="flush", etiqueta=_("Historial de casos")) %}
+  {{ data_table(columnas, filas, etiqueta=_("Historial de casos")) }}
+  {% endcall %}
+  {% else %}
+  {% call card() %}
+  {{ empty_state(
+    _("Todavía no hay casos en el historial"),
+    texto=_("Los casos que esperan una decisión aparecen en la bandeja."),
+    icono="buscar",
+    accion={"texto": _("Ir a la bandeja"), "href": "/"},
+  ) }}
+  {% endcall %}
+  {% endif %}
+</div>
+{% endblock %}

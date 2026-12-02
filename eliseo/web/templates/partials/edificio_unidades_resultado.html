@@ -1,0 +1,4 @@
+{#- Respuesta HTMX tras guardar unidades: reemplaza la tabla y sincroniza el reparto fuera de banda. -#}
+{% include "partials/edificio_unidades.html" %}
+{% set oob = True %}
+{% include "partials/edificio_reparto.html" %}

@@ -1,0 +1,12 @@
+{#- Alta de edificio (GET /edificios/nuevo, FR-083). -#}
+{% extends "layouts/app.html" %}
+{% from "components/breadcrumbs.html" import breadcrumbs %}
+{% from "components/section_header.html" import section_header %}
+{% block titulo %}{{ _("Nuevo edificio") }}{% endblock %}
+{% block contenido %}
+<div class="p-edificio-nuevo">
+  {{ breadcrumbs([(_("Edificios"), "/edificios"), (_("Nuevo edificio"), None)]) }}
+  {{ section_header(_("Nuevo edificio"), bajada=_("Completá los datos del consorcio y cargá sus unidades.")) }}
+  {% include "partials/edificio_nuevo_form.html" %}
+</div>
+{% endblock %}

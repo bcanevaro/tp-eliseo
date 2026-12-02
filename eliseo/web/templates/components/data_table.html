@@ -1,0 +1,77 @@
+{#- data_table(columnas, filas=[], variante="estandar", etiqueta=None, fila_plantilla=None, attrs={})
+    Tabla de datos con desplazamiento horizontal propio (NFR-006).
+    `columnas`: lista de dicts `{texto, sr_only?, alineacion?}` ("right" alinea a la derecha).
+    `filas`: lista de dicts `{celdas: [...], ocultos?: [(nombre, valor)], attrs?: {...}}`.
+    Cada celda es un dict con `tipo` ("texto", "enlace", "badge", "icono", "campo", "boton"):
+      - texto (por defecto): `{valor, fuerte?, apagado?, mono?, alineacion?}`
+      - enlace: `{tipo: "enlace", texto, href, fuerte?, alineacion?}`
+      - badge: `{tipo: "badge", texto, variante?}`
+      - icono: `{tipo: "icono", icono, etiqueta, href?, tipo_boton?, attrs?, alineacion?}`
+      - campo: `{tipo: "campo", nombre, etiqueta, valor?, tipo_campo?, id?, tamano?, attrs?}`
+      - boton: `{tipo: "boton", texto, variante?, href?, tipo_boton?, attrs?, alineacion?}`
+    `variante`: "estandar" o "editable".
+    `fila_plantilla`: misma forma que una fila; se dibuja en un <template data-tabla-plantilla>
+    para clonar filas nuevas desde `app.js` sin HTML en JS. Textos ya traducidos. -#}
+{% from "components/badge.html" import badge %}
+{% from "components/button.html" import button %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/icon_button.html" import icon_button %}
+
+{% macro _celda(celda, ocultos=[]) -%}
+{% set tipo = celda.get("tipo", "texto") if celda is mapping else "texto" %}
+{% set alineacion = celda.get("alineacion") if celda is mapping else None %}
+<td class="c-data-table__td{% if alineacion == 'right' %} c-data-table__td--derecha{% endif %}{% if celda is mapping and celda.get('fuerte') %} c-data-table__td--fuerte{% endif %}{% if celda is mapping and celda.get('apagado') %} c-data-table__td--apagado{% endif %}{% if celda is mapping and celda.get('mono') %} c-data-table__td--mono{% endif %}">
+  {% for nombre, valor in ocultos %}
+  {{ hidden_field(nombre, valor) }}
+  {% endfor %}
+  {% if tipo == "badge" %}
+  {{ badge(celda.texto, variante=celda.get("variante", "neutral")) }}
+  {% elif tipo == "icono" %}
+  {{ icon_button(celda.icono, celda.etiqueta, href=celda.get("href"), tipo=celda.get("tipo_boton", "button"), attrs=celda.get("attrs", {})) }}
+  {% elif tipo == "enlace" %}
+  <a class="c-data-table__enlace" href="{{ celda.href }}">{{ celda.texto }}</a>
+  {% elif tipo == "campo" %}
+  {{ field(celda.nombre, celda.etiqueta, tipo=celda.get("tipo_campo", "text"), valor=celda.get("valor", ""), id=celda.get("id"), etiqueta_oculta=True, tamano=celda.get("tamano"), attrs=celda.get("attrs", {})) }}
+  {% elif tipo == "boton" %}
+  {{ button(celda.texto, variante=celda.get("variante", "secondary"), href=celda.get("href"), tipo=celda.get("tipo_boton", "button"), attrs=celda.get("attrs", {})) }}
+  {% else %}
+  {{ celda.valor if celda is mapping else celda }}
+  {% endif %}
+</td>
+{%- endmacro %}
+
+{% macro _fila(fila) -%}
+<tr class="c-data-table__fila"{{ fila.get("attrs", {}) | xmlattr }}>
+  {% set ocultos = fila.get("ocultos", []) %}
+  {% for celda in fila.celdas %}
+  {{ _celda(celda, ocultos if loop.first else []) }}
+  {% endfor %}
+</tr>
+{%- endmacro %}
+
+{% macro data_table(columnas, filas=[], variante="estandar", etiqueta=None, fila_plantilla=None, attrs={}) -%}
+<div class="c-data-table{% if variante != 'estandar' %} c-data-table--{{ variante }}{% endif %}"{{ attrs | xmlattr }}>
+  <table class="c-data-table__tabla"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
+    <thead class="c-data-table__cabeza">
+      <tr class="c-data-table__fila-cabeza">
+        {% for col in columnas %}
+        <th scope="col" class="c-data-table__th{% if col.get('alineacion') == 'right' %} c-data-table__th--derecha{% endif %}">
+          {%- if col.get("sr_only") %}<span class="u-sr-only">{{ col.texto }}</span>{% else %}{{ col.texto }}{% endif -%}
+        </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody class="c-data-table__cuerpo" data-tabla-cuerpo>
+      {% for fila in filas %}
+      {{ _fila(fila) }}
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if fila_plantilla %}
+  <template class="c-data-table__plantilla" data-tabla-plantilla>
+    {{ _fila(fila_plantilla) }}
+  </template>
+  {% endif %}
+</div>
+{%- endmacro %}

@@ -14,7 +14,14 @@ from eliseo.schemas import AccionAdmin, DecisionAdmin, EstadoCaso
 from eliseo.web import corte, i18n
 from eliseo.web.i18n import _
 from eliseo.web.plantillas import render
-from eliseo.web.sesion import activar_edificio_de, disparar_toast, es_htmx, sesion_actual, toast_despues
+from eliseo.web.sesion import (
+    activar_edificio_de,
+    disparar_toast,
+    es_htmx,
+    requiere_edificio,
+    sesion_actual,
+    toast_despues,
+)
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -229,6 +236,51 @@ def _respuesta_error_formulario(
         resp.headers["HX-Reswap"] = "outerHTML"
         return resp
     return render(request, "pages/caso.html", ctx, status_code=422)
+
+
+@router.get("/casos")
+def historial(
+    request: Request,
+    sesion: Sesion = Depends(sesion_actual),
+    consorcio_id: str = Depends(requiere_edificio),
+):
+    """FR-070 y FR-071: historial de hasta 20 casos fuera de la bandeja del edificio activo."""
+    datos_edificio = padron.consorcio(sesion, consorcio_id)
+    items = servicio.historial(sesion, consorcio_id)
+    etiquetas_unidad = {u["unidad_id"]: u["unidad"] for u in padron.unidades(sesion, consorcio_id)}
+    columnas = [
+        {"texto": _("Caso")},
+        {"texto": _("Unidad")},
+        {"texto": _("Estado")},
+        {"texto": _("Actualizado")},
+        {"texto": _("Abrir"), "sr_only": True, "alineacion": "right"},
+    ]
+    filas = []
+    for item in items:
+        cid = item["caso_id"]
+        estado_texto, estado_variante = _estado_caso(EstadoCaso(item["estado"]))
+        unidad = etiquetas_unidad.get(item["unidad_id"], item["unidad_id"] or "—")
+        filas.append({
+            "celdas": [
+                {"tipo": "enlace", "texto": f"#{cid}", "href": f"/casos/{cid}", "fuerte": True},
+                {"tipo": "texto", "valor": unidad},
+                {"tipo": "badge", "texto": estado_texto, "variante": estado_variante},
+                {"tipo": "texto", "valor": i18n.fecha_hora(item["actualizado"]), "apagado": True},
+                {
+                    "tipo": "icono",
+                    "icono": "chevron",
+                    "href": f"/casos/{cid}",
+                    "etiqueta": _("Abrir el caso #%(n)s", n=cid),
+                    "alineacion": "right",
+                },
+            ],
+        })
+    return render(request, "pages/casos.html", {
+        "seccion": "casos",
+        "edificio_nombre": datos_edificio["nombre"],
+        "columnas": columnas,
+        "filas": filas,
+    })
 
 
 @router.get("/casos/{caso_id}")

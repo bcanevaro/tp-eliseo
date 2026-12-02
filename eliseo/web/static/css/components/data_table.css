@@ -1,0 +1,89 @@
+.c-data-table {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.c-data-table__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.c-data-table__th,
+.c-data-table__td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.c-data-table__th:first-child,
+.c-data-table__td:first-child {
+  padding-left: var(--space-5);
+}
+
+.c-data-table__th:last-child,
+.c-data-table__td:last-child {
+  padding-right: var(--space-5);
+}
+
+.c-data-table__th {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  background: var(--color-surface-alt);
+}
+
+.c-data-table__th--derecha,
+.c-data-table__td--derecha {
+  text-align: right;
+}
+
+.c-data-table__td {
+  font-size: var(--text-base);
+  color: var(--color-text);
+}
+
+.c-data-table__td--fuerte {
+  font-weight: var(--weight-bold);
+}
+
+.c-data-table__td--apagado {
+  color: var(--color-text-muted);
+}
+
+.c-data-table__td--mono {
+  font-family: var(--font-mono);
+}
+
+.c-data-table__fila:hover .c-data-table__td {
+  background: var(--color-surface-hover);
+}
+
+.c-data-table__fila:last-child .c-data-table__td {
+  border-bottom: 0;
+}
+
+.c-data-table__enlace {
+  font-weight: var(--weight-bold);
+}
+
+.c-data-table--editable .c-data-table__th,
+.c-data-table--editable .c-data-table__td {
+  padding: var(--space-2) var(--space-4);
+}
+
+.c-data-table--editable .c-data-table__th:first-child,
+.c-data-table--editable .c-data-table__td:first-child {
+  padding-left: var(--space-5);
+}
+
+.c-data-table--editable .c-data-table__th:last-child,
+.c-data-table--editable .c-data-table__td:last-child {
+  padding-right: var(--space-5);
+}
+
+.c-data-table--editable .c-data-table__fila:hover .c-data-table__td {
+  background: transparent;
+}

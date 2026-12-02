@@ -283,4 +283,81 @@
       primero.focus();
     }
   });
+
+  /* Tabla editable de unidades y total de coeficientes en vivo (FR-080, FR-081):
+     clona filas desde <template data-tabla-plantilla>, quita filas con [data-tabla-quitar]
+     y recalcula [data-coef-total] y [data-coef-barra] dentro de [data-unidades-scope]. */
+  function recalcularCoeficientes(scope) {
+    if (!scope) {
+      return;
+    }
+    var inputs = scope.querySelectorAll("[data-coef-input]");
+    var suma = 0;
+    var pesos = [];
+    Array.prototype.forEach.call(inputs, function (inp) {
+      var texto = (inp.value || "").trim().replace(",", ".");
+      var num = parseFloat(texto);
+      if (!isNaN(num) && num > 0) {
+        suma += num;
+        pesos.push(num * 100);
+      }
+    });
+    var totalEl = scope.querySelector("[data-coef-total]");
+    if (totalEl) {
+      totalEl.textContent = suma.toFixed(4).replace(".", ",");
+      var ok = Math.abs(suma - 1) <= 0.0001;
+      totalEl.classList.toggle("c-coefficient-bar__total--error", !ok);
+    }
+    var barra = scope.querySelector("[data-coef-barra]");
+    if (barra) {
+      barra.innerHTML = "";
+      pesos.forEach(function (peso) {
+        var seg = document.createElement("span");
+        seg.className = "c-coefficient-bar__segmento";
+        seg.style.flex = String(Math.round(peso * 10000) / 10000);
+        seg.setAttribute("data-peso", String(Math.round(peso * 10000) / 10000));
+        barra.appendChild(seg);
+      });
+    }
+  }
+
+  document.addEventListener("input", function (evento) {
+    if (evento.target && evento.target.hasAttribute && evento.target.hasAttribute("data-coef-input")) {
+      recalcularCoeficientes(evento.target.closest("[data-unidades-scope]"));
+    }
+  });
+
+  document.addEventListener("click", function (evento) {
+    var btnAgregar = evento.target.closest && evento.target.closest("[data-tabla-agregar]");
+    if (btnAgregar) {
+      var idTabla = btnAgregar.getAttribute("data-tabla-agregar");
+      var tabla = idTabla ? document.getElementById(idTabla) : btnAgregar.closest("[data-unidades-scope]");
+      if (!tabla) {
+        return;
+      }
+      var tpl = tabla.querySelector("template[data-tabla-plantilla]");
+      var cuerpo = tabla.querySelector("[data-tabla-cuerpo]");
+      if (!tpl || !cuerpo) {
+        return;
+      }
+      var frag = tpl.content.cloneNode(true);
+      var primera = frag.querySelector("input");
+      cuerpo.appendChild(frag);
+      if (primera) {
+        primera.focus();
+      }
+      recalcularCoeficientes(tabla.closest("[data-unidades-scope]"));
+      return;
+    }
+
+    var btnQuitar = evento.target.closest && evento.target.closest("[data-tabla-quitar]");
+    if (btnQuitar) {
+      var scope = btnQuitar.closest("[data-unidades-scope]");
+      var fila = btnQuitar.closest("tr");
+      if (fila && fila.parentNode) {
+        fila.parentNode.removeChild(fila);
+      }
+      recalcularCoeficientes(scope);
+    }
+  });
 })();

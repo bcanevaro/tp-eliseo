@@ -1,6 +1,6 @@
 # Iteración 6 — Decisión del caso con confirmación
 
-- **SHA:** (pending — user commits). Rama `feat/panel-web`.
+- **SHA:** `f78f3ed`. Rama `feat/panel-web`.
 - **Decisiones:** D-015 y D-016 en `DECISIONS.md`.
 
 ## Criterios

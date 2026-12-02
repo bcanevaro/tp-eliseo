@@ -146,7 +146,7 @@ def test_vc009_bienvenida_con_htmx_es_fragmento(cliente_vacio):
 
 
 @pytest.mark.parametrize("ruta,raiz", [("/edificios", "p-edificios"), ("/configuracion", "p-configuracion"),
-                                       ("/edificios/nuevo", "p-en-construccion")])
+                                       ("/edificios/nuevo", "p-edificio-nuevo")])
 def test_vc009_edificios_y_configuracion_abren_normal(cliente_vacio, ruta, raiz):
     r = cliente_vacio.get(ruta)
     assert r.status_code == 200

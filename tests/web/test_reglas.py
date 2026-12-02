@@ -522,11 +522,43 @@ def test_vc139_responder_dispara_el_toast_por_hx_trigger(cliente_admin, bandeja_
 
 
 def test_vc139_toast_de_un_solo_uso_despues_de_redirigir(cliente_admin, bandeja_demo, post_csrf):
-    """Sin HTMX, responder redirige a la bandeja: el toast sale en la página siguiente y no en la
-    posterior. (Se vuelve a probar con "crear edificio" en la iteración 7.)"""
-    r = post_csrf(cliente_admin, f"/derivaciones/{bandeja_demo['HABLAR_ID']}/respuesta", {"texto": "Te llamamos."},
-                  follow_redirects=False)
+    """VC-139 completo: crear un edificio (303 → ficha) muestra el toast en la página siguiente y
+    no en la posterior."""
+    r = post_csrf(
+        cliente_admin,
+        "/edificios",
+        {
+            "nombre": "Consorcio Toast 100",
+            "direccion": "Toast 100, CABA",
+            "telefono_emergencias": "911",
+            "piso": "1",
+            "depto": "A",
+            "coeficiente": "1",
+        },
+        follow_redirects=False,
+    )
     assert r.status_code == 303 and "HX-Trigger" not in r.headers
-    toast = '<p class="c-toast__item">Respuesta encolada para el vecino.</p>'
-    assert toast in cliente_admin.get(r.headers["location"]).text
-    assert toast not in cliente_admin.get("/").text
+    destino = r.headers["location"]
+    toast = '<p class="c-toast__item">Consorcio Toast 100 creado.</p>'
+    assert toast in cliente_admin.get(destino).text
+    assert toast not in cliente_admin.get(destino).text
+
+
+def test_vc136_baja_de_edificio_pasa_por_confirm_dialog(cliente_admin):
+    """VC-136 (parte iteración 7): dar de baja un edificio abre confirm_dialog antes de ejecutar."""
+    html = cliente_admin.get("/edificios/R4520").text
+    assert 'data-abre-dialogo="dialogo-baja-edificio"' in html
+    assert '<dialog class="c-confirm-dialog" id="dialogo-baja-edificio"' in html
+    assert 'action="/edificios/R4520/baja"' in html
+    # Solo el formulario dentro del confirm_dialog apunta a /baja
+    assert html.count('action="/edificios/R4520/baja"') == 1
+
+
+def test_vc137_dar_de_baja_edificio_es_destructive(cliente_admin):
+    """VC-137 (parte iteración 7): el botón Dar de baja del edificio usa la variante destructive."""
+    html = cliente_admin.get("/edificios/R4520").text
+    botones = re.findall(
+        r'<button class="([^"]*)"[^>]*><span class="c-button__texto">Dar de baja<',
+        html,
+    )
+    assert botones == ["c-button c-button--destructive"]

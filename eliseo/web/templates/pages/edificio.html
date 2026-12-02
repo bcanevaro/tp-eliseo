@@ -1,15 +1,52 @@
-{#- Ficha del edificio (/edificios/{id}). Provisoria: los datos, las unidades, el reparto y la baja
-    llegan en la iteración 7. Contexto: `edificio_datos` (padron.consorcio). -#}
+{#- Ficha del edificio (/edificios/{id}): datos, unidades editables, reparto y baja (FR-077..082, FR-084). -#}
 {% extends "layouts/app.html" %}
-{% from "components/section_header.html" import section_header %}
+{% from "components/breadcrumbs.html" import breadcrumbs %}
+{% from "components/button.html" import button %}
 {% from "components/card.html" import card %}
-{% from "components/empty_state.html" import empty_state %}
+{% from "components/confirm_dialog.html" import confirm_dialog %}
+{% from "components/danger_disclosure.html" import danger_disclosure %}
+{% from "components/nav_pills.html" import nav_pills %}
+{% from "components/section_header.html" import section_header %}
 {% block titulo %}{{ edificio_datos.nombre }}{% endblock %}
 {% block contenido %}
-<div class="p-edificio">
-  {{ section_header(edificio_datos.nombre, bajada=edificio_datos.direccion) }}
+<div class="p-edificio" data-unidades-scope>
+  {{ breadcrumbs([(_("Edificios"), "/edificios"), (edificio_datos.nombre, None)]) }}
+
   {% call card() %}
-  {{ empty_state(_("En construcción"), texto=_("La ficha del edificio todavía no está lista. Mientras tanto, usá el panel de siempre."), icono="construccion") }}
+  <div class="p-edificio__encabezado">
+    {{ section_header(edificio_datos.nombre, bajada=detalle_resumen, nivel=1) }}
+    {{ nav_pills(subnav, activo="datos", etiqueta=_("Secciones del edificio")) }}
+  </div>
   {% endcall %}
+
+  <div class="p-edificio__columnas">
+    <div class="p-edificio__principal">
+      {% include "partials/edificio_unidades.html" %}
+    </div>
+
+    <aside class="p-edificio__lateral">
+      {% include "partials/edificio_datos.html" %}
+      {% include "partials/edificio_reparto.html" %}
+
+      {% call danger_disclosure(
+        _("Dar de baja este edificio"),
+        texto=_("Sus vecinos dejan de poder usar el bot y sus documentos salen de las búsquedas. El historial de casos se conserva."),
+      ) %}
+      {{ button(_("Dar de baja"), variante="destructive", tipo="button",
+                attrs={"data-abre-dialogo": "dialogo-baja-edificio"}) }}
+      {% endcall %}
+    </aside>
+  </div>
+
+  {{ confirm_dialog(
+    "dialogo-baja-edificio",
+    _("¿Dar de baja %(nombre)s?", nombre=edificio_datos.nombre),
+    "/edificios/" ~ consorcio_id ~ "/baja",
+    csrf,
+    cuerpo=_("Sus vecinos dejan de poder usar el bot y sus documentos salen de las búsquedas. El historial de casos se conserva."),
+    texto_confirmar=_("Sí, dar de baja"),
+    destructivo=True,
+    attrs={"data-confirm-dialog": "manual"},
+  ) }}
 </div>
 {% endblock %}

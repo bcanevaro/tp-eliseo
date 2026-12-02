@@ -1,0 +1,72 @@
+{#- Formulario de alta de edificio (GET /edificios/nuevo, POST /edificios, FR-083). -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/coefficient_bar.html" import coefficient_bar %}
+{% from "components/data_table.html" import data_table %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/section_header.html" import section_header %}
+<form id="edificio-nuevo-form" class="p-edificio-nuevo__form" method="post" action="/edificios" data-unidades-scope>
+  {{ hidden_field("csrf_token", csrf) }}
+
+  <div class="p-edificio-nuevo__columnas">
+    <div class="p-edificio-nuevo__principal">
+      {% call card(variante="flush", etiqueta=_("Unidades")) %}
+      <div class="p-edificio-nuevo__unidades">
+        <div class="p-edificio-nuevo__unidades-cabecera">
+          {{ section_header(
+            _("Unidades"),
+            bajada=_("Agregá una fila por unidad. Los coeficientes tienen que sumar 1."),
+            nivel=2,
+            tamano="card",
+          ) }}
+          {{ button(_("Agregar unidad"), variante="secondary", tipo="button",
+                    attrs={"data-tabla-agregar": "tabla-unidades-nuevo"}) }}
+        </div>
+        {% if error_general %}
+        <div class="p-edificio-nuevo__alerta">
+          {{ alert(error_general, tipo="danger") }}
+        </div>
+        {% endif %}
+        {{ data_table(
+          columnas_unidades,
+          filas_unidades,
+          variante="editable",
+          etiqueta=_("Unidades"),
+          fila_plantilla=fila_plantilla_unidades,
+          attrs={"id": "tabla-unidades-nuevo"},
+        ) }}
+      </div>
+      {% endcall %}
+    </div>
+
+    <aside class="p-edificio-nuevo__lateral">
+      {% call card(etiqueta=_("Datos del edificio")) %}
+      <div class="p-edificio-nuevo__datos">
+        {{ section_header(_("Datos del edificio"), nivel=2, tamano="card") }}
+        {{ field("nombre", _("Nombre"), valor=datos_form.nombre, id="nuevo-nombre",
+                 placeholder=_("Consorcio Corrientes 1200"), error=errores_datos.get("nombre")) }}
+        {{ field("direccion", _("Dirección"), valor=datos_form.direccion, id="nuevo-direccion",
+                 placeholder=_("Corrientes 1200, CABA"), error=errores_datos.get("direccion")) }}
+        {{ field("telefono_emergencias", _("Teléfono de emergencias"), valor=datos_form.telefono_emergencias,
+                 id="nuevo-tel", placeholder=_("911 · guardia de la administración"),
+                 ayuda=_("El bot se lo pasa al vecino cuando detecta una urgencia."),
+                 error=errores_datos.get("telefono_emergencias")) }}
+      </div>
+      {% endcall %}
+
+      {% call card(etiqueta=_("Reparto de expensas")) %}
+      <div class="p-edificio-nuevo__reparto">
+        {{ section_header(_("Reparto de expensas"), nivel=2, tamano="card") }}
+        {{ coefficient_bar(reparto.segmentos, reparto.total_texto, ok=reparto.total_ok, id_total="total-coeficientes-nuevo") }}
+      </div>
+      {% endcall %}
+
+      <div class="p-edificio-nuevo__acciones">
+        {{ button(_("Crear edificio"), variante="primary", tipo="submit") }}
+        {{ button(_("Cancelar"), variante="secondary", href="/edificios") }}
+      </div>
+    </aside>
+  </div>
+</form>
