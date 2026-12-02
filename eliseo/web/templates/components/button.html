@@ -1,0 +1,23 @@
+{#- button(texto, variante="primary", href=None, tipo="button", icono=None, ancho_completo=False,
+           con_spinner=False, deshabilitado=False, nombre=None, valor=None, attrs={})
+    Variantes: primary, secondary, destructive, ghost. Con `href` es un <a>; si no, un <button>.
+    `con_spinner`: para las acciones lentas de BR-042 (se deshabilita y muestra el spinner).
+    `attrs`: atributos extra (hx-*, form, aria-*), con sus valores ya traducidos. -#}
+{% from "components/icon.html" import icon %}
+{% from "components/spinner.html" import spinner %}
+{% macro button(texto, variante="primary", href=None, tipo="button", icono=None, ancho_completo=False,
+                con_spinner=False, deshabilitado=False, nombre=None, valor=None, attrs={}) -%}
+{% set clases = "c-button c-button--" ~ variante ~ (" c-button--block" if ancho_completo else "") %}
+{% set extra = dict(attrs) %}
+{% if con_spinner %}{% set _sin_uso = extra.update({"hx-disabled-elt": "this", "hx-indicator": "find .c-spinner"}) %}{% endif %}
+{% if href %}
+<a class="{{ clases }}" href="{{ href }}"{{ extra | xmlattr }}>
+  {%- if icono %}{{ icon(icono, tamano=18) }}{% endif %}<span class="c-button__texto">{{ texto }}</span>
+</a>
+{%- else %}
+<button class="{{ clases }}" type="{{ tipo }}"{% if nombre %} name="{{ nombre }}"{% endif %}{% if valor is not none %} value="{{ valor }}"{% endif %}{% if deshabilitado %} disabled{% endif %}{{ extra | xmlattr }}>
+  {%- if icono %}{{ icon(icono, tamano=18) }}{% endif %}<span class="c-button__texto">{{ texto }}</span>
+  {%- if con_spinner %}{{ spinner(_("Procesando")) }}{% endif -%}
+</button>
+{%- endif %}
+{%- endmacro %}

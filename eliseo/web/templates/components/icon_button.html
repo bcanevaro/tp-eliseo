@@ -1,0 +1,11 @@
+{#- icon_button(icono, etiqueta, href=None, tipo="button", activo=False, attrs={}): botón o enlace
+    de solo ícono, de 44 × 44 px. `etiqueta` (traducida) es su nombre accesible. -#}
+{% from "components/icon.html" import icon %}
+{% macro icon_button(icono, etiqueta, href=None, tipo="button", activo=False, attrs={}) -%}
+{% set clases = "c-icon-button" ~ (" c-icon-button--active" if activo else "") %}
+{% if href %}
+<a class="{{ clases }}" href="{{ href }}" aria-label="{{ etiqueta }}"{% if activo %} aria-current="page"{% endif %}{{ attrs | xmlattr }}>{{ icon(icono, tamano=18) }}</a>
+{%- else %}
+<button class="{{ clases }}" type="{{ tipo }}" aria-label="{{ etiqueta }}"{{ attrs | xmlattr }}>{{ icon(icono, tamano=18) }}</button>
+{%- endif %}
+{%- endmacro %}

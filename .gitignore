@@ -7,3 +7,8 @@ data/*.db
 data/*.db-wal
 data/*.db-shm
 data/archivos/
+
+# Panel web: se generan al arrancar crear_app() (spec panel-web BR-023; DECISIONS D-002 y D-003)
+eliseo/web/static/css/components.css
+eliseo/web/locales/*/LC_MESSAGES/*.mo
+eliseo/web/locales/messages.pot

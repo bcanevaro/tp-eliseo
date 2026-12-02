@@ -1,0 +1,17 @@
+{#- Documento base sin sesión (ingreso, errores). Con HX-Request dibuja solo el bloque `contenido`. -#}
+{% if es_htmx %}
+{{ self.contenido() }}
+{% else %}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+{% include "layouts/_head.html" %}
+<title>{% block titulo %}{% endblock %} · {{ producto }}</title>
+</head>
+<body class="l-publico">
+<main id="contenido">
+{% block contenido %}{% endblock %}
+</main>
+</body>
+</html>
+{% endif %}

@@ -1,0 +1,28 @@
+{#- Ingreso (FR-002, FR-003). Contexto: `email` (lo escrito), `error` (texto o None). -#}
+{% extends "layouts/publico.html" %}
+{% from "components/brand_panel.html" import brand_panel %}
+{% from "components/card.html" import card %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/field.html" import field %}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% block titulo %}{{ _("Ingresar") }}{% endblock %}
+{% block contenido %}
+<div class="p-ingreso">
+  {{ brand_panel(_("Los reclamos de tus edificios, ordenados y con fuente."),
+                 _("Eliseo atiende a los vecinos por Telegram, analiza cada reclamo con el reglamento y las actas, y te deja la decisión a vos. Nada sale sin tu firma.")) }}
+  {% call card(variante="flush") %}
+  <div class="p-ingreso__formulario">
+    <div class="p-ingreso__columna">
+      {{ section_header(_("Ingresar"), bajada=_("Panel de la administración"), nivel=2, tamano="display") }}
+      <form class="p-ingreso__campos" method="post" action="/ingreso" novalidate>
+        {{ field("email", _("Email"), tipo="email", valor=email, autocomplete="username", requerido=True) }}
+        {{ field("password", _("Contraseña"), tipo="password", autocomplete="current-password", requerido=True) }}
+        {% if error %}{{ alert(error, tipo="danger") }}{% endif %}
+        {{ button(_("Ingresar"), tipo="submit", ancho_completo=True) }}
+      </form>
+    </div>
+  </div>
+  {% endcall %}
+</div>
+{% endblock %}

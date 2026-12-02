@@ -1,0 +1,14 @@
+.c-card {
+  min-width: 0;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+}
+
+.c-card--padded {
+  padding: var(--space-5);
+}
+
+.c-card--flush {
+  padding: 0;
+  overflow: hidden;
+}

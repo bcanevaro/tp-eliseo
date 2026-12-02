@@ -1,0 +1,5 @@
+{#- hidden_field(nombre, valor): campo oculto de un formulario (token CSRF, ids y teléfonos que no
+    van en la URL, BR-005). Para el token: hidden_field("csrf_token", csrf). -#}
+{% macro hidden_field(nombre, valor) -%}
+<input class="c-hidden-field" type="hidden" name="{{ nombre }}" value="{{ valor }}">
+{%- endmacro %}

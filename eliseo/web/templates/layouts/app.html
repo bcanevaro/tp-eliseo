@@ -1,0 +1,24 @@
+{#- Documento base autenticado: head, app_header, main y la región de toasts. Recibe del contexto
+    `sesion`, `csrf`, `seccion`, `demo` y `toast` (los pone `render`). Con HX-Request dibuja solo el
+    bloque `contenido`. -#}
+{% from "components/app_header.html" import app_header %}
+{% from "components/toast.html" import toast as region_toast %}
+{% if es_htmx %}
+{{ self.contenido() }}
+{% else %}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+{% include "layouts/_head.html" %}
+<title>{% block titulo %}{% endblock %} · {{ producto }}</title>
+<meta name="csrf-token" content="{{ csrf }}">
+</head>
+<body class="l-app">
+{{ app_header(sesion, csrf, seccion=seccion, demo=demo) }}
+<main id="contenido" class="l-app__main">
+{% block contenido %}{% endblock %}
+</main>
+{{ region_toast(toast) }}
+</body>
+</html>
+{% endif %}

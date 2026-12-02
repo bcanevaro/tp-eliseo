@@ -1,0 +1,9 @@
+{#- nav_pills(items, activo=None, etiqueta=None): navegación en píldoras. `items`: lista de dicts
+    con `id`, `texto` (traducido) y `href`; el de `activo` lleva aria-current="page". -#}
+{% macro nav_pills(items, activo=None, etiqueta=None) -%}
+<nav class="c-nav-pills"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
+  {% for item in items %}
+  <a class="c-nav-pills__item{% if item.id == activo %} c-nav-pills__item--active{% endif %}" href="{{ item.href }}"{% if item.id == activo %} aria-current="page"{% endif %}>{{ item.texto }}</a>
+  {% endfor %}
+</nav>
+{%- endmacro %}

@@ -1,0 +1,8 @@
+{#- toast(mensaje=None): región de avisos del layout app (BR-043). `mensaje`: el aviso pendiente de
+    una redirección. Los avisos de HTMX llegan por `HX-Trigger: {"toast": {"mensaje": "…"}}` y
+    los agrega static/js/app.js en esta región; cada uno se va solo a los `data-toast-ms`. -#}
+{% macro toast(mensaje=None) -%}
+<div class="c-toast" id="toasts" aria-live="polite" aria-atomic="false" data-toast-ms="6000">
+  {% if mensaje %}<p class="c-toast__item">{{ mensaje }}</p>{% endif %}
+</div>
+{%- endmacro %}

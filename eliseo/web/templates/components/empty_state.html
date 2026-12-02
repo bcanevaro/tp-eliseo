@@ -1,0 +1,12 @@
+{#- empty_state(titulo, texto=None, icono="info", accion=None): estado vacío. `accion`: dict con
+    `texto` y `href` (dibuja un button primario). Textos ya traducidos. -#}
+{% from "components/icon.html" import icon %}
+{% from "components/button.html" import button %}
+{% macro empty_state(titulo, texto=None, icono="info", accion=None) -%}
+<div class="c-empty-state">
+  <span class="c-empty-state__icono">{{ icon(icono, tamano=24) }}</span>
+  <h2 class="c-empty-state__titulo">{{ titulo }}</h2>
+  {% if texto %}<p class="c-empty-state__texto">{{ texto }}</p>{% endif %}
+  {% if accion %}<div class="c-empty-state__accion">{{ button(accion.texto, href=accion.href) }}</div>{% endif %}
+</div>
+{%- endmacro %}

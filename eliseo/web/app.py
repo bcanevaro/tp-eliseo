@@ -1,0 +1,179 @@
+"""Panel web de la administración (spec panel-web): FastAPI + Jinja + HTMX.
+
+Levantar:  ELISEO_SESSION_SECRET=... uvicorn eliseo.web.app:crear_app --factory --workers 1 --port 8000
+"""
+from __future__ import annotations
+
+import logging
+import time
+import uuid
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, Request
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from starlette.datastructures import MutableHeaders
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from eliseo.config import env
+from eliseo.web import i18n, plantillas, sesion as ses
+from eliseo.web.i18n import _
+
+log = logging.getLogger(__name__)
+
+DIR_WEB = Path(__file__).resolve().parent
+DIR_STATIC = DIR_WEB / "static"
+DIR_COMPONENTES_CSS = DIR_STATIC / "css" / "components"
+COMPONENTES_CSS = DIR_STATIC / "css" / "components.css"
+
+
+def texto_error_500() -> str:
+    """El texto de FR-115 y FR-116 (página y toast)."""
+    return _("Algo falló. Probá de nuevo en un momento.")
+
+
+def generar_components_css() -> str:
+    """BR-023: `static/css/components.css` = `static/css/components/*.css` concatenados en orden
+    alfabético. Se genera en cada arranque; está en `.gitignore` y no se edita a mano."""
+    contenido = "".join(p.read_text(encoding="utf-8") for p in sorted(DIR_COMPONENTES_CSS.glob("*.css")))
+    COMPONENTES_CSS.write_text(contenido, encoding="utf-8")
+    return contenido
+
+
+# ------------------------------------------------------------------ middlewares
+
+class Cabeceras:
+    """`Server-Timing: app;dur=<ms>` en cada respuesta (§7.6, NFR-001) y `Cache-Control: no-store`
+    en todo lo que no es estático, así volver atrás después de salir no muestra datos (FR-004)."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        inicio = time.perf_counter()
+        estatico = scope["path"].startswith("/static/")
+
+        async def enviar(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers.append("Server-Timing", f"app;dur={(time.perf_counter() - inicio) * 1000:.1f}")
+                if not estatico:
+                    headers["Cache-Control"] = "no-store"
+            await send(message)
+
+        await self.app(scope, receive, enviar)
+
+
+class Errores:
+    """FR-115 y FR-116: una excepción no prevista se registra con un id y responde 500.
+
+    Va por dentro del middleware de sesión (para saber si hay sesión y elegir layout) y por fuera
+    de las rutas. Sin HTMX dibuja la página de error con el id; con HTMX responde 500 sin cuerpo
+    para reemplazar y con `HX-Trigger` del toast."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        empezada = False
+
+        async def enviar(message: Message) -> None:
+            nonlocal empezada
+            if message["type"] == "http.response.start":
+                empezada = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, enviar)
+        except Exception:
+            id_error = uuid.uuid4().hex[:8]
+            log.exception("Error no previsto [%s] en %s %s", id_error, scope.get("method"), scope.get("path"))
+            if empezada:
+                raise
+            request = Request(scope, receive)
+            response = respuesta_error_500(request, id_error)
+            await response(scope, receive, send)
+
+
+def respuesta_error_500(request: Request, id_error: str) -> Response:
+    if ses.es_htmx(request):
+        return ses.disparar_toast(Response(status_code=500), texto_error_500())
+    try:
+        ses.sesion_opcional(request)
+    except Exception:  # la falla puede ser la misma base: página pública
+        request.state.sesion = None
+    return plantillas.render(request, "pages/error.html",
+                             {"titulo": texto_error_500(), "texto": None, "id_error": id_error, "codigo": 500},
+                             status_code=500)
+
+
+# ------------------------------------------------------------------ manejadores
+
+def _sin_sesion(request: Request, _exc: ses.SinSesion) -> Response:
+    return ses.respuesta_sin_sesion(request)
+
+
+def _csrf_invalido(request: Request, _exc: ses.CsrfInvalido) -> Response:
+    if ses.es_htmx(request):
+        return ses.disparar_toast(Response(status_code=403), _("La página venció. Recargala y probá de nuevo."))
+    ses.sesion_opcional(request)
+    return plantillas.render(request, "pages/error.html",
+                             {"titulo": _("La página venció."), "texto": _("Recargala y probá de nuevo."),
+                              "id_error": None, "codigo": 403}, status_code=403)
+
+
+def _http(request: Request, exc: StarletteHTTPException) -> Response:
+    """404 (FR-010) y el resto de los errores HTTP con la misma página."""
+    if exc.status_code == 404:
+        titulo, texto = _("No existe"), _("Lo que buscás no existe o no es de tu administración.")
+    elif exc.status_code == 405:
+        titulo, texto = _("No existe"), _("Esta dirección no acepta ese pedido.")
+    else:
+        titulo, texto = texto_error_500(), None
+    if ses.es_htmx(request):
+        return ses.disparar_toast(Response(status_code=exc.status_code), titulo)
+    ses.sesion_opcional(request)
+    return plantillas.render(request, "pages/error.html",
+                             {"titulo": titulo, "texto": texto, "id_error": None, "codigo": exc.status_code},
+                             status_code=exc.status_code, headers=getattr(exc, "headers", None))
+
+
+# ------------------------------------------------------------------ la app
+
+def crear_app() -> FastAPI:
+    """La app del panel. Falla al arrancar sin `ELISEO_SESSION_SECRET` de 32 caracteres o más."""
+    secreto = ses.validar_secreto(env("ELISEO_SESSION_SECRET", default=""))
+    generar_components_css()
+    i18n.compilar_catalogo()
+    i18n.cargar()
+
+    app = FastAPI(title="Eliseo · Panel", docs_url=None, redoc_url=None, openapi_url=None,
+                  dependencies=[Depends(ses.verificar_csrf)])
+    app.state.templates = Jinja2Templates(env=plantillas.crear_entorno())
+    app.state.sesiones = ses.SesionesAbiertas()
+
+    app.add_exception_handler(ses.SinSesion, _sin_sesion)
+    app.add_exception_handler(ses.CsrfInvalido, _csrf_invalido)
+    app.add_exception_handler(StarletteHTTPException, _http)
+
+    # El último que se agrega queda por fuera: Cabeceras → Sesión → Errores → rutas.
+    app.add_middleware(Errores)
+    app.add_middleware(ses.SesionMiddleware, secret_key=secreto)
+    app.add_middleware(Cabeceras)
+
+    app.mount("/static", StaticFiles(directory=DIR_STATIC), name="static")
+
+    from eliseo.web.rutas import ingreso, inicio
+
+    # Una ruta nueva: un módulo en rutas/ con `router = APIRouter()` y una línea acá.
+    for modulo in (ingreso, inicio):
+        app.include_router(modulo.router)
+    return app

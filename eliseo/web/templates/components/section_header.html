@@ -1,0 +1,9 @@
+{#- section_header(titulo, bajada=None, nivel=1, tamano="page"): título de una página o sección con
+    su bajada. `tamano`: page (título de página) o display (título grande, como el de Ingresar).
+    Textos ya traducidos. Iteración 2: suma la acción a la derecha. -#}
+{% macro section_header(titulo, bajada=None, nivel=1, tamano="page") -%}
+<div class="c-section-header c-section-header--{{ tamano }}">
+  <h{{ nivel }} class="c-section-header__titulo">{{ titulo }}</h{{ nivel }}>
+  {% if bajada %}<p class="c-section-header__bajada">{{ bajada }}</p>{% endif %}
+</div>
+{%- endmacro %}

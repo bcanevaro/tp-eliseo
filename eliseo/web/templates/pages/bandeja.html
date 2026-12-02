@@ -1,0 +1,12 @@
+{#- Bandeja (/). Provisoria: la bandeja real llega en la iteración 3 del plan. -#}
+{% extends "layouts/app.html" %}
+{% from "components/card.html" import card %}
+{% from "components/empty_state.html" import empty_state %}
+{% block titulo %}{{ _("Bandeja") }}{% endblock %}
+{% block contenido %}
+<div class="p-bandeja">
+  {% call card() %}
+  {{ empty_state(_("En construcción"), texto=_("La bandeja nueva todavía no está lista. Mientras tanto, usá el panel de siempre."), icono="construccion") }}
+  {% endcall %}
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+.c-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.c-field__label {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.c-field__control {
+  width: 100%;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--weight-regular);
+}
+
+.c-field__control:hover {
+  border-color: var(--color-brand);
+}
+
+.c-field__control:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-color: var(--color-brand);
+}
+
+.c-field--textarea .c-field__control {
+  padding: var(--space-3) var(--space-4);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.c-field--file .c-field__control {
+  padding: var(--space-2) var(--space-4);
+}
+
+.c-field__ayuda {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.c-field__error {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-danger-fg);
+}
+
+.c-field--error .c-field__control {
+  border-color: var(--color-danger-fg);
+}

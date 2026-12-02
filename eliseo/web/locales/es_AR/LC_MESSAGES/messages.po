@@ -1,0 +1,116 @@
+# Textos del panel web de Eliseo (es_AR). Se mantiene con: .venv/bin/python
+# -m eliseo.web.i18n
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the Eliseo project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Eliseo panel-web\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-02 15:26-0300\n"
+"PO-Revision-Date: 2026-12-02 15:26-0300\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: es_AR\n"
+"Language-Team: es_AR <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+msgid "Algo falló. Probá de nuevo en un momento."
+msgstr "Algo falló. Probá de nuevo en un momento."
+
+msgid "Bandeja"
+msgstr "Bandeja"
+
+msgid "Casos"
+msgstr "Casos"
+
+msgid "Configuración"
+msgstr "Configuración"
+
+msgid "Contraseña"
+msgstr "Contraseña"
+
+#, python-format
+msgid "Código del error: %(id)s"
+msgstr "Código del error: %(id)s"
+
+msgid "Documentos"
+msgstr "Documentos"
+
+msgid "Edificios"
+msgstr "Edificios"
+
+msgid ""
+"Eliseo atiende a los vecinos por Telegram, analiza cada reclamo con el reglamento y las actas, y "
+"te deja la decisión a vos. Nada sale sin tu firma."
+msgstr ""
+"Eliseo atiende a los vecinos por Telegram, analiza cada reclamo con el reglamento y las actas, y "
+"te deja la decisión a vos. Nada sale sin tu firma."
+
+msgid "Eliseo, inicio"
+msgstr "Eliseo, inicio"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Email o contraseña incorrectos"
+msgstr "Email o contraseña incorrectos"
+
+msgid "En construcción"
+msgstr "En construcción"
+
+msgid "Esta dirección no acepta ese pedido."
+msgstr "Esta dirección no acepta ese pedido."
+
+msgid "Ingresar"
+msgstr "Ingresar"
+
+msgid "Ir a la bandeja"
+msgstr "Ir a la bandeja"
+
+msgid "Ir al ingreso"
+msgstr "Ir al ingreso"
+
+msgid "La bandeja nueva todavía no está lista. Mientras tanto, usá el panel de siempre."
+msgstr "La bandeja nueva todavía no está lista. Mientras tanto, usá el panel de siempre."
+
+msgid "La página venció."
+msgstr "La página venció."
+
+msgid "La página venció. Recargala y probá de nuevo."
+msgstr "La página venció. Recargala y probá de nuevo."
+
+msgid "Lo que buscás no existe o no es de tu administración."
+msgstr "Lo que buscás no existe o no es de tu administración."
+
+msgid "Los reclamos de tus edificios, ordenados y con fuente."
+msgstr "Los reclamos de tus edificios, ordenados y con fuente."
+
+msgid "No existe"
+msgstr "No existe"
+
+msgid "Panel de la administración"
+msgstr "Panel de la administración"
+
+msgid "Principal"
+msgstr "Principal"
+
+msgid "Procesando"
+msgstr "Procesando"
+
+msgid "Recargala y probá de nuevo."
+msgstr "Recargala y probá de nuevo."
+
+msgid "Salir"
+msgstr "Salir"
+
+msgid "Simulador"
+msgstr "Simulador"
+
+msgid "Vecinos"
+msgstr "Vecinos"
+

@@ -1,0 +1,32 @@
+{#- field(nombre, etiqueta, tipo="text", valor="", id=None, ayuda=None, error=None, requerido=False,
+          autocomplete=None, placeholder=None, opciones=[], filas=4, attrs={})
+    Tipos: text, email, password, tel, select, textarea, file. `opciones` (select): lista de
+    (valor, texto). La contraseña nunca se vuelve a dibujar con su valor. Textos ya traducidos. -#}
+{% macro field(nombre, etiqueta, tipo="text", valor="", id=None, ayuda=None, error=None, requerido=False,
+               autocomplete=None, placeholder=None, opciones=[], filas=4, attrs={}) -%}
+{% set fid = id or ("campo-" ~ nombre) %}
+{% set descripcion = ([fid ~ "-ayuda"] if ayuda else []) + ([fid ~ "-error"] if error else []) %}
+{% set comunes = dict(attrs) %}
+{% if descripcion %}{% set _sin_uso = comunes.update({"aria-describedby": descripcion | join(" ")}) %}{% endif %}
+{% if error %}{% set _sin_uso = comunes.update({"aria-invalid": "true"}) %}{% endif %}
+{% if autocomplete %}{% set _sin_uso = comunes.update({"autocomplete": autocomplete}) %}{% endif %}
+{% if placeholder %}{% set _sin_uso = comunes.update({"placeholder": placeholder}) %}{% endif %}
+<div class="c-field c-field--{{ tipo }}{% if error %} c-field--error{% endif %}">
+  <label class="c-field__label" for="{{ fid }}">{{ etiqueta }}</label>
+  {% if tipo == "select" %}
+  <select class="c-field__control" id="{{ fid }}" name="{{ nombre }}"{% if requerido %} required{% endif %}{{ comunes | xmlattr }}>
+    {% for v, texto in opciones %}
+    <option value="{{ v }}"{% if v | string == valor | string %} selected{% endif %}>{{ texto }}</option>
+    {% endfor %}
+  </select>
+  {% elif tipo == "textarea" %}
+  <textarea class="c-field__control" id="{{ fid }}" name="{{ nombre }}" rows="{{ filas }}"{% if requerido %} required{% endif %}{{ comunes | xmlattr }}>{{ valor }}</textarea>
+  {% elif tipo == "password" or tipo == "file" %}
+  <input class="c-field__control" id="{{ fid }}" name="{{ nombre }}" type="{{ tipo }}"{% if requerido %} required{% endif %}{{ comunes | xmlattr }}>
+  {% else %}
+  <input class="c-field__control" id="{{ fid }}" name="{{ nombre }}" type="{{ tipo }}" value="{{ valor }}"{% if requerido %} required{% endif %}{{ comunes | xmlattr }}>
+  {% endif %}
+  {% if ayuda %}<p class="c-field__ayuda" id="{{ fid }}-ayuda">{{ ayuda }}</p>{% endif %}
+  {% if error %}<p class="c-field__error" id="{{ fid }}-error">{{ error }}</p>{% endif %}
+</div>
+{%- endmacro %}

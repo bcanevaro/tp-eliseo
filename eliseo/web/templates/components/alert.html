@@ -1,0 +1,13 @@
+{#- alert(mensaje, tipo="info", titulo=None): aviso dentro de la página. Tipos: info, warning,
+    danger, success. `mensaje` llega traducido (o tal cual lo dio el servicio, BR-032). -#}
+{% from "components/icon.html" import icon %}
+{% set _iconos = {"info": "info", "warning": "alerta", "danger": "error", "success": "ok"} %}
+{% macro alert(mensaje, tipo="info", titulo=None) -%}
+<div class="c-alert c-alert--{{ tipo }}" role="{{ 'alert' if tipo in ('danger', 'warning') else 'status' }}">
+  {{ icon(_iconos[tipo], tamano=18) }}
+  <div class="c-alert__cuerpo">
+    {% if titulo %}<p class="c-alert__titulo">{{ titulo }}</p>{% endif %}
+    <p class="c-alert__mensaje">{{ mensaje }}</p>
+  </div>
+</div>
+{%- endmacro %}

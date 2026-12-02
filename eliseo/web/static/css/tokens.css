@@ -1,0 +1,83 @@
+/* Variables globales del panel (spec panel-web §7.3, BR-020). Único archivo que define variables
+   en :root. Modo oscuro: fuera de alcance; bastaría redefinir estas variables. */
+:root {
+  /* Marca */
+  --color-brand: #6d35e8;
+  --color-brand-strong: #5b21d6;
+  --color-brand-soft: #f5f2ff;
+  --color-brand-tint: #efe9ff;
+  --color-on-brand: #ffffff;
+
+  /* Superficies */
+  --color-bg: #f5f4fa;
+  --color-surface: #ffffff;
+  --color-surface-alt: #faf9fd;
+  --color-border: #ecebf3;
+  --color-border-strong: #ddd6f3;
+
+  /* Texto */
+  --color-text: #1c1a27;
+  --color-text-2: #4a4757;
+  --color-text-muted: #6b6878;
+
+  /* Estados: fondo / texto / borde */
+  --color-urgente-bg: #fde7e7;
+  --color-urgente-fg: #c62a2f;
+  --color-urgente-border: #e5484d;
+  --color-pendiente-bg: #fdf1dc;
+  --color-pendiente-fg: #9a5b06;
+  --color-pendiente-border: #e7b25c;
+  --color-consulta-bg: #e3edfd;
+  --color-consulta-fg: #1f5fbf;
+  --color-consulta-border: #7fa6e6;
+  --color-persona-bg: #dcf3ee;
+  --color-persona-fg: #0e7266;
+  --color-persona-border: #6cc4b5;
+  --color-incompleto-bg: #f0eff4;
+  --color-incompleto-fg: #5f5c6b;
+  --color-incompleto-border: #a9a6b6; /* se dibuja punteado */
+  --color-ok-bg: #e8f6f2;
+  --color-ok-fg: #0e7266;
+  --color-danger-bg: #fdecec;
+  --color-danger-fg: #c62a2f;
+  --color-danger-border: #f3b9bb;
+  --color-neutral-bg: #f0eff4;
+  --color-neutral-fg: #4a4757;
+  --color-inverse-bg: #1c1a27;
+  --color-inverse-fg: #ffffff;
+
+  /* Espaciado */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+
+  /* Radios */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* Tipografía */
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2.25rem;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Otros */
+  --tap: 44px;
+  --focus-ring: 2px solid var(--color-brand);
+  --shadow-pop: 0 20px 50px rgb(40 24 90 / 0.16);
+  --shadow-card: 0 10px 30px rgb(76 46 160 / 0.08);
+}

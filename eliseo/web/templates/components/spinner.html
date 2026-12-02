@@ -1,0 +1,5 @@
+{#- spinner(etiqueta): indicador de progreso (BR-042). Oculto hasta que HTMX le pone `htmx-request`
+    (el botón que lo contiene lo declara con hx-indicator). `etiqueta` llega traducida. -#}
+{% macro spinner(etiqueta, id=None) -%}
+<span class="c-spinner"{% if id %} id="{{ id }}"{% endif %} role="status" aria-label="{{ etiqueta }}"></span>
+{%- endmacro %}

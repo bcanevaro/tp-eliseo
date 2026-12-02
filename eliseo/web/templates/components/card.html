@@ -1,0 +1,7 @@
+{#- card(variante="padded", etiqueta=None, tag="section"): superficie blanca. Se usa con
+    {% call card() %}…{% endcall %}. Variantes: padded (con relleno), flush (sin relleno). -#}
+{% macro card(variante="padded", etiqueta=None, tag="section") -%}
+<{{ tag }} class="c-card c-card--{{ variante }}"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
+  {{- caller() -}}
+</{{ tag }}>
+{%- endmacro %}

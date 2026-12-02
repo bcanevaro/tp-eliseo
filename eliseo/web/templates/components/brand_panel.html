@@ -1,0 +1,14 @@
+{#- brand_panel(titulo, texto): el panel violeta de la marca en el ingreso. Textos ya traducidos. -#}
+{% from "components/icon.html" import icon %}
+{% macro brand_panel(titulo, texto) -%}
+<section class="c-brand-panel">
+  <p class="c-brand-panel__marca">
+    <span class="c-brand-panel__logo">{{ icon("marca", tamano=20) }}</span>
+    <span class="c-brand-panel__nombre">{{ producto }}</span>
+  </p>
+  <div class="c-brand-panel__mensaje">
+    <h1 class="c-brand-panel__titulo">{{ titulo }}</h1>
+    <p class="c-brand-panel__texto">{{ texto }}</p>
+  </div>
+</section>
+{%- endmacro %}

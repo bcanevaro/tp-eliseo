@@ -1,0 +1,17 @@
+{#- Página de error: 404 "No existe" (FR-010), 500 (FR-115), 403 y otros. Layout app si hay
+    sesión, público si no. Contexto: `titulo`, `texto`, `id_error` (o None), `codigo`. -#}
+{% extends ("layouts/app.html" if sesion else "layouts/publico.html") %}
+{% from "components/card.html" import card %}
+{% from "components/empty_state.html" import empty_state %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<div class="p-error">
+  {% call card() %}
+  {{ empty_state(titulo,
+                 texto=(texto if texto else (_("Código del error: %(id)s", id=id_error) if id_error else None)),
+                 icono=("buscar" if codigo == 404 else "alerta"),
+                 accion={"texto": (_("Ir a la bandeja") if sesion else _("Ir al ingreso")), "href": ("/" if sesion else "/ingreso")}) }}
+  {% if texto and id_error %}<p class="p-error__codigo">{{ _("Código del error: %(id)s", id=id_error) }}</p>{% endif %}
+  {% endcall %}
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{#- app_header(sesion, csrf, seccion=None, demo=False): barra superior de las páginas autenticadas.
+    `sesion`: la cuentas.Sesion; `csrf`: el token para el formulario de "Salir"; `seccion`: id de la
+    píldora activa (bandeja, casos, edificios, vecinos, documentos, simulador, configuracion). -#}
+{% from "components/icon.html" import icon %}
+{% from "components/icon_button.html" import icon_button %}
+{% from "components/nav_pills.html" import nav_pills %}
+{% from "components/button.html" import button %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% macro app_header(sesion, csrf, seccion=None, demo=False) -%}
+{% set items = [
+  {"id": "bandeja", "texto": _("Bandeja"), "href": "/"},
+  {"id": "casos", "texto": _("Casos"), "href": "/casos"},
+  {"id": "edificios", "texto": _("Edificios"), "href": "/edificios"},
+  {"id": "vecinos", "texto": _("Vecinos"), "href": "/vecinos"},
+  {"id": "documentos", "texto": _("Documentos"), "href": "/documentos"},
+] + ([{"id": "simulador", "texto": _("Simulador"), "href": "/simulador"}] if demo else []) %}
+<header class="c-app-header">
+  <a class="c-app-header__marca" href="/" aria-label="{{ _('Eliseo, inicio') }}">
+    <span class="c-app-header__logo">{{ icon("marca", tamano=18) }}</span>
+    <span class="c-app-header__nombre">{{ producto }}</span>
+  </a>
+  {#- Iteración 2: acá va building_picker (selector de edificio, FR-006). -#}
+  <div class="c-app-header__edificio" data-hueco="building_picker"></div>
+  {{ nav_pills(items, activo=seccion, etiqueta=_("Principal")) }}
+  <div class="c-app-header__cuenta">
+    {{ icon_button("engranaje", _("Configuración"), href="/configuracion", activo=(seccion == "configuracion")) }}
+    <div class="c-app-header__usuario">
+      <span class="c-app-header__datos">
+        <span class="c-app-header__persona">{{ sesion.nombre }}</span>
+        <span class="c-app-header__administracion">{{ sesion.administracion }}</span>
+      </span>
+      <form class="c-app-header__salir" method="post" action="/salir">
+        {{ hidden_field("csrf_token", csrf) }}
+        {{ button(_("Salir"), variante="ghost", tipo="submit") }}
+      </form>
+    </div>
+  </div>
+</header>
+{%- endmacro %}
