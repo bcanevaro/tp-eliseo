@@ -30,8 +30,9 @@ def test_vc002_ingreso_correcto_redirige_a_la_bandeja(cliente, ingresar):
 
     r = cliente.get("/")
     assert r.status_code == 200
-    # La bandeja real (con Rivadavia 4520) llega en las iteraciones 2 y 3; hoy, el layout app.
+    # El selector ya muestra Rivadavia 4520 (iteración 2); la bandeja real llega en la iteración 3.
     assert 'class="c-app-header"' in r.text
+    assert 'class="c-building-picker__nombre">Consorcio Rivadavia 4520<' in r.text
     assert "Laura Méndez" in r.text
     assert 'class="p-bandeja"' in r.text
 

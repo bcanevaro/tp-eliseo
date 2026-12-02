@@ -1,0 +1,26 @@
+{#- Edificios (FR-075, FR-076). Contexto: `tarjetas`, lista de dicts con consorcio_id, nombre,
+    direccion, unidades, vecinos, detalle (texto) y grilla (corte.grilla). -#}
+{% extends "layouts/app.html" %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/building_card.html" import building_card %}
+{% from "components/card.html" import card %}
+{% from "components/empty_state.html" import empty_state %}
+{% block titulo %}{{ _("Edificios") }}{% endblock %}
+{% block contenido %}
+<div class="p-edificios">
+  {{ section_header(_("Edificios"),
+                    bajada=_("Los edificios activos de la %(administracion)s.", administracion=sesion.administracion),
+                    accion={"texto": _("Nuevo edificio"), "href": "/edificios/nuevo"}) }}
+  {% if tarjetas %}
+  <section class="p-edificios__lista" aria-label="{{ _('Lista de edificios') }}">
+    {% for t in tarjetas %}
+    {{ building_card(t.nombre, t.direccion, t.detalle, t.grilla, "/edificios/" ~ t.consorcio_id) }}
+    {% endfor %}
+  </section>
+  {% else %}
+  {% call card() %}
+  {{ empty_state(_("Todavía no hay edificios"), texto=_('Cargá el primero con "Nuevo edificio".'), icono="edificio") }}
+  {% endcall %}
+  {% endif %}
+</div>
+{% endblock %}

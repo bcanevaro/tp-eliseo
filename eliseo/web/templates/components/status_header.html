@@ -1,0 +1,16 @@
+{#- status_header(titulo, texto=None, icono="info", tono="neutral", nota=None): estado de algo con
+    un ícono en un recuadro de color, su título y una línea de explicación (el chat de avisos en
+    Configuración). Tonos: ok, neutral. `nota`: párrafo opcional debajo. Textos ya traducidos. -#}
+{% from "components/icon.html" import icon %}
+{% macro status_header(titulo, texto=None, icono="info", tono="neutral", nota=None) -%}
+<div class="c-status-header c-status-header--{{ tono }}">
+  <div class="c-status-header__fila">
+    <span class="c-status-header__icono">{{ icon(icono, tamano=20) }}</span>
+    <span class="c-status-header__textos">
+      <span class="c-status-header__titulo">{{ titulo }}</span>
+      {% if texto %}<span class="c-status-header__texto">{{ texto }}</span>{% endif %}
+    </span>
+  </div>
+  {% if nota %}<p class="c-status-header__nota">{{ nota }}</p>{% endif %}
+</div>
+{%- endmacro %}

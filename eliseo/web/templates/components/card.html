@@ -1,8 +1,10 @@
-{#- card(variante="padded", etiqueta=None, tag="section", xl=False): superficie blanca. Se usa con
-    {% call card() %}…{% endcall %}. Variantes: padded (con relleno), flush (sin relleno);
-    `xl=True` suma c-card--xl (radio de 24px, como los paneles del ingreso). -#}
-{% macro card(variante="padded", etiqueta=None, tag="section", xl=False) -%}
-<{{ tag }} class="c-card c-card--{{ variante }}{% if xl %} c-card--xl{% endif %}"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
+{#- card(variante="padded", etiqueta=None, tag="section", xl=False, href=None): superficie blanca. Se
+    usa con {% call card() %}…{% endcall %}. Variantes: padded (con relleno), flush (sin relleno);
+    `xl=True` suma c-card--xl (radio de 24px, como los paneles del ingreso). Con `href` la tarjeta
+    entera es un enlace (<a>, c-card--link: sombra bajo el puntero y anillo de foco). -#}
+{% macro card(variante="padded", etiqueta=None, tag="section", xl=False, href=None) -%}
+{% set elemento = "a" if href else tag %}
+<{{ elemento }} class="c-card c-card--{{ variante }}{% if xl %} c-card--xl{% endif %}{% if href %} c-card--link{% endif %}"{% if href %} href="{{ href }}"{% endif %}{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
   {{- caller() -}}
-</{{ tag }}>
+</{{ elemento }}>
 {%- endmacro %}

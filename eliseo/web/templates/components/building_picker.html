@@ -1,0 +1,34 @@
+{#- building_picker(edificios, activo, origen, csrf, titulo): selector del edificio activo (FR-006,
+    FR-007) dentro de app_header. `edificios`: lista de `servicio.consorcios` (dicts con
+    `consorcio_id` y `nombre`, ya por nombre); `activo`: el consorcio_id activo; `origen`: la ruta de
+    la página actual (viaja en un campo oculto para FR-007); `csrf`: el token; `titulo`: el
+    encabezado del menú, ya traducido. Cada opción es un botón que envía POST /edificio-activo.
+    app.js lo abre y lo cierra (Escape y clic fuera) leyendo `data-building-picker`. -#}
+{% from "components/icon.html" import icon %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% macro building_picker(edificios, activo, origen, csrf, titulo) -%}
+{% set actual = (edificios | selectattr("consorcio_id", "equalto", activo) | first) or edificios[0] %}
+<div class="c-building-picker" data-building-picker>
+  <button class="c-building-picker__boton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="selector-edificio">
+    <span class="c-building-picker__icono">{{ icon("edificio", tamano=16) }}</span>
+    <span class="c-building-picker__textos">
+      <span class="c-building-picker__rotulo">{{ _("Edificio") }}</span>
+      <span class="c-building-picker__nombre">{{ actual.nombre }}</span>
+    </span>
+    <span class="c-building-picker__flecha">{{ icon("selector", tamano=14) }}</span>
+  </button>
+  <form class="c-building-picker__menu" id="selector-edificio" method="post" action="/edificio-activo" hidden>
+    {{ hidden_field("csrf_token", csrf) }}
+    {{ hidden_field("origen", origen) }}
+    <span class="c-building-picker__titulo" id="selector-edificio-titulo">{{ titulo }}</span>
+    <div class="c-building-picker__lista" role="listbox" aria-labelledby="selector-edificio-titulo">
+      {% for e in edificios %}
+      {% set elegido = e.consorcio_id == actual.consorcio_id %}
+      <button class="c-building-picker__opcion{% if elegido %} c-building-picker__opcion--selected{% endif %}" type="submit" role="option" aria-selected="{{ 'true' if elegido else 'false' }}" name="consorcio_id" value="{{ e.consorcio_id }}">
+        <span class="c-building-picker__opcion-nombre">{{ e.nombre }}</span>
+      </button>
+      {% endfor %}
+    </div>
+  </form>
+</div>
+{%- endmacro %}

@@ -1,0 +1,9 @@
+{#- code_box(texto, ayuda=None, id=None): un texto para copiar (el comando /admin <código>, FR-106),
+    en monoespaciada; un clic lo selecciona entero (user-select: all). `ayuda`: aclaración debajo,
+    ya traducida. -#}
+{% macro code_box(texto, ayuda=None, id=None) -%}
+<div class="c-code-box">
+  <code class="c-code-box__codigo"{% if id %} id="{{ id }}"{% endif %}>{{ texto }}</code>
+  {% if ayuda %}<p class="c-code-box__ayuda">{{ ayuda }}</p>{% endif %}
+</div>
+{%- endmacro %}

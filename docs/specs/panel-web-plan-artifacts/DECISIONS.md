@@ -78,3 +78,41 @@
 - **Rejected:** aproximar con los tokens existentes (versión anterior de esta iteración).
 - **Consequences:** un valor nuevo del canvas se agrega en tokens.css Y en §7.3, o falla el test.
   Contraste: `#a32025` sobre `#fdecec` 6,59:1; `#4417ad` sobre blanco 10,65:1 (AA).
+
+## D-008: Edificio activo en la sesión, validado por pedido; Bienvenida por excepción  (Iteration 2)
+- **Context:** FR-006 a FR-009 y BR-002: el edificio activo sale de la sesión, pero un valor guardado puede
+  dejar de valer (baja, otra cuenta); FR-009 vale para varias páginas.
+- **Decision:** la cookie guarda `edificio`; `edificio_activo` lo compara en cada pedido con
+  `servicio.consorcios` (una llamada por pedido, cacheada en `request.state`) y cae al primero. Las páginas
+  que dependen del edificio piden `Depends(requiere_edificio)`, que lanza `SinEdificio`; un handler de
+  `crear_app` dibuja `pages/bienvenida.html`. `render` completa `edificios`/`edificio`/`origen` para la barra
+  en toda página con sesión. `servicio.NoEncontrado` tiene handler global → 404.
+- **Rejected:** decorador por ruta (no compone con `Depends`); guardar la lista en la cookie (se desactualiza).
+- **Consequences:** cada página autenticada hace una consulta más (consorcios); una ruta nueva que dependa
+  del edificio solo agrega la dependencia.
+
+## D-009: Componentes fuera de §7.2 y rutas provisorias  (Iteration 2)
+- **Context:** BR-013/014 impiden dar color o tipografía desde una página, y VC-009 pide "Bienvenida" en
+  `/casos`, `/vecinos` y `/documentos`, que todavía no existen.
+- **Decision:** componentes nuevos `building_card` (tarjeta de /edificios, llama a `card` y
+  `building_elevation`) y `status_header` (estado del chat de avisos). `card` gana `href`; `section_header`
+  gana `accion` y `tamano="card"`. `rutas/provisorias.py` dibuja "En construcción" con `requiere_edificio`
+  en `/casos`, `/vecinos`, `/documentos`; cada iteración saca la suya. `/edificios/{id}` provisoria.
+- **Rejected:** estilos en `pages/*.css` (rompe VC-128); esperar a las iteraciones 7–9 para VC-009.
+- **Consequences:** las iteraciones 3, 7, 8 y 9 reemplazan esas rutas y `pages/en_construccion.html`
+  deja de usarse en la 9 (se puede borrar entonces).
+
+## D-010: Tokens nuevos del canvas para esta iteración  (Iteration 2)
+- **Context:** D-007: sin valores sueltos y fiel al canvas (TopBar, Edificios, Config).
+- **Decision:** `--color-elevation-mini #e6e3ee`, `--space-0-75 3px`, `--space-1-5 6px`, `--radius-xs 2px`,
+  `--radius-thumb 10px`, `--radius-inner 14px`, `--radius-menu 16px`, `--text-code 1.125rem`,
+  `--shadow-card-hover 0 10px 30px rgb(76 46 160 / 0.10)`, en tokens.css y §7.3 (spec v0.5).
+- **Rejected:** reusar `--radius-mark-sm` (es del logo) o aproximar con tokens existentes.
+- **Consequences:** ninguno es par de texto/fondo (NFR-003 no cambia).
+
+## D-011: Código de avisos por HTMX sin guardarlo en la sesión  (Iteration 2)
+- **Context:** FR-106 muestra el código una vez; la cookie es legible por quien la tenga.
+- **Decision:** `POST /configuracion/codigo-avisos` responde con el bloque `#codigo-avisos` (HTMX,
+  `hx-swap="outerHTML"`) o con la página entera sin HTMX. El código nunca va a la cookie ni a la URL.
+- **Rejected:** POST → 303 → GET con el código en la sesión.
+- **Consequences:** recargar después de un POST sin HTMX reenvía el formulario (genera otro código).

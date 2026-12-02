@@ -59,4 +59,60 @@
       Array.prototype.forEach.call(r.querySelectorAll(".c-toast__item"), programarSalida);
     }
   });
+
+  /* building_picker (FR-006): el botón abre y cierra la lista; Escape y un clic fuera la cierran.
+     Elegir una opción envía el formulario (POST /edificio-activo) sin JS propio. */
+  function selectores() {
+    return document.querySelectorAll("[data-building-picker]");
+  }
+
+  function cerrarSelector(selector, devolverFoco) {
+    var boton = selector.querySelector('[aria-haspopup="listbox"]');
+    var menu = selector.querySelector("form");
+    if (!boton || !menu || menu.hidden) {
+      return;
+    }
+    menu.hidden = true;
+    boton.setAttribute("aria-expanded", "false");
+    if (devolverFoco) {
+      boton.focus();
+    }
+  }
+
+  function abrirSelector(selector) {
+    var boton = selector.querySelector('[aria-haspopup="listbox"]');
+    var menu = selector.querySelector("form");
+    menu.hidden = false;
+    boton.setAttribute("aria-expanded", "true");
+    var elegida = menu.querySelector('[aria-selected="true"]') || menu.querySelector('[role="option"]');
+    if (elegida) {
+      elegida.focus();
+    }
+  }
+
+  document.addEventListener("click", function (evento) {
+    Array.prototype.forEach.call(selectores(), function (selector) {
+      var boton = selector.querySelector('[aria-haspopup="listbox"]');
+      if (boton && boton.contains(evento.target)) {
+        if (boton.getAttribute("aria-expanded") === "true") {
+          cerrarSelector(selector, false);
+        } else {
+          abrirSelector(selector);
+        }
+      } else if (!selector.contains(evento.target)) {
+        cerrarSelector(selector, false);
+      }
+    });
+  });
+
+  document.addEventListener("keydown", function (evento) {
+    if (evento.key !== "Escape") {
+      return;
+    }
+    Array.prototype.forEach.call(selectores(), function (selector) {
+      if (selector.contains(document.activeElement) || selector.querySelector("form:not([hidden])")) {
+        cerrarSelector(selector, true);
+      }
+    });
+  });
 })();

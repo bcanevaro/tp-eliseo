@@ -1,9 +1,17 @@
-{#- section_header(titulo, bajada=None, nivel=1, tamano="page"): título de una página o sección con
-    su bajada. `tamano`: page (título de página) o display (título grande, como el de Ingresar).
-    Textos ya traducidos. Iteración 2: suma la acción a la derecha. -#}
-{% macro section_header(titulo, bajada=None, nivel=1, tamano="page") -%}
+{#- section_header(titulo, bajada=None, nivel=1, tamano="page", accion=None): título de una página o
+    sección con su bajada y, opcionalmente, una acción a la derecha.
+    `tamano`: page (título de página), display (título grande, como el de Ingresar) o card (título
+    dentro de una tarjeta). `accion`: dict con `texto`, `href` y, opcional, `variante` (de button;
+    por defecto primary). Textos ya traducidos. -#}
+{% from "components/button.html" import button %}
+{% macro section_header(titulo, bajada=None, nivel=1, tamano="page", accion=None) -%}
 <div class="c-section-header c-section-header--{{ tamano }}">
-  <h{{ nivel }} class="c-section-header__titulo">{{ titulo }}</h{{ nivel }}>
-  {% if bajada %}<p class="c-section-header__bajada">{{ bajada }}</p>{% endif %}
+  <div class="c-section-header__textos">
+    <h{{ nivel }} class="c-section-header__titulo">{{ titulo }}</h{{ nivel }}>
+    {% if bajada %}<p class="c-section-header__bajada">{{ bajada }}</p>{% endif %}
+  </div>
+  {% if accion %}
+  <div class="c-section-header__accion">{{ button(accion.texto, variante=accion.get("variante") or "primary", href=accion.href) }}</div>
+  {% endif %}
 </div>
 {%- endmacro %}

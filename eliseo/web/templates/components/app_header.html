@@ -1,12 +1,15 @@
-{#- app_header(sesion, csrf, seccion=None, demo=False): barra superior de las páginas autenticadas.
-    `sesion`: la cuentas.Sesion; `csrf`: el token para el formulario de "Salir"; `seccion`: id de la
-    píldora activa (bandeja, casos, edificios, vecinos, documentos, simulador, configuracion). -#}
+{#- app_header(sesion, csrf, seccion=None, demo=False, edificios=[], edificio=None, origen="/"):
+    barra superior de las páginas autenticadas. `sesion`: la cuentas.Sesion; `csrf`: el token para
+    los formularios; `seccion`: id de la píldora activa (bandeja, casos, edificios, vecinos,
+    documentos, simulador, configuracion); `edificios`, `edificio` y `origen`: para building_picker
+    (sin edificios no se dibuja el selector). -#}
 {% from "components/icon.html" import icon %}
+{% from "components/building_picker.html" import building_picker %}
 {% from "components/icon_button.html" import icon_button %}
 {% from "components/nav_pills.html" import nav_pills %}
 {% from "components/button.html" import button %}
 {% from "components/hidden_field.html" import hidden_field %}
-{% macro app_header(sesion, csrf, seccion=None, demo=False) -%}
+{% macro app_header(sesion, csrf, seccion=None, demo=False, edificios=[], edificio=None, origen="/") -%}
 {% set items = [
   {"id": "bandeja", "texto": _("Bandeja"), "href": "/"},
   {"id": "casos", "texto": _("Casos"), "href": "/casos"},
@@ -19,8 +22,11 @@
     <span class="c-app-header__logo">{{ icon("marca", tamano=18) }}</span>
     <span class="c-app-header__nombre">{{ producto }}</span>
   </a>
-  {#- Iteración 2: acá va building_picker (selector de edificio, FR-006). -#}
-  <div class="c-app-header__edificio" data-hueco="building_picker"></div>
+  {% if edificios %}
+  <div class="c-app-header__edificio">
+    {{ building_picker(edificios, edificio, origen, csrf, _("Edificios de la %(administracion)s", administracion=sesion.administracion)) }}
+  </div>
+  {% endif %}
   {{ nav_pills(items, activo=seccion, etiqueta=_("Principal")) }}
   <div class="c-app-header__cuenta">
     {{ icon_button("engranaje", _("Configuración"), href="/configuracion", activo=(seccion == "configuracion")) }}

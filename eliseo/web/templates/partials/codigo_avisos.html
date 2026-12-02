@@ -1,0 +1,13 @@
+{#- El código de vinculación del chat de avisos (FR-106). Lo devuelve POST /configuracion/codigo-avisos
+    con HTMX (reemplaza a #codigo-avisos) y lo incluye pages/configuracion.html. Contexto: `codigo`. -#}
+{% from "components/card.html" import card %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/code_box.html" import code_box %}
+<div class="p-configuracion__codigo" id="codigo-avisos">
+  {% call card(etiqueta=_("Código de vinculación")) %}
+  <div class="p-configuracion__estado">
+    {{ section_header(_("Desde el chat donde querés recibirlos, mandale al bot:"), nivel=2, tamano="card") }}
+    {{ code_box("/admin " ~ codigo, ayuda=_("El código sirve una sola vez y vence a los 15 minutos."), id="comando-avisos") }}
+  </div>
+  {% endcall %}
+</div>

@@ -16,6 +16,7 @@
   --color-surface-alt: #faf9fd;
   --color-border: #ecebf3;
   --color-border-strong: #ddd6f3;
+  --color-elevation-mini: #e6e3ee; /* pisos de la miniatura del edificio */
 
   /* Texto */
   --color-text: #1c1a27;
@@ -51,7 +52,9 @@
 
   /* Espaciado */
   --space-half: 2px;
+  --space-0-75: 3px; /* miniatura del edificio */
   --space-1: 4px;
+  --space-1-5: 6px; /* selector de edificio */
   --space-2: 8px;
   --space-2-5: 10px;
   --space-3: 12px;
@@ -61,10 +64,14 @@
   --space-7: 40px;
 
   /* Radios */
+  --radius-xs: 2px; /* pisos de la miniatura */
   --radius-sm: 8px;
   --radius-mark-sm: 10px; /* logo de la barra */
+  --radius-thumb: 10px; /* miniatura del edificio */
   --radius-mark-md: 11px; /* logo del ingreso */
   --radius-md: 12px;
+  --radius-inner: 14px; /* lista de definiciones */
+  --radius-menu: 16px; /* menú del selector */
   --radius-lg: 20px;
   --radius-xl: 24px;
   --radius-pill: 999px;
@@ -77,6 +84,7 @@
   --text-lead: 1rem;
   --text-md: 0.9375rem;
   --text-lg: 1.0625rem;
+  --text-code: 1.125rem; /* código de vinculación */
   --text-brand: 1.1875rem;
   --text-xl: 1.375rem;
   --text-2xl: 1.5rem;
@@ -92,5 +100,6 @@
   --focus-ring: 2px solid var(--color-brand);
   --shadow-pop: 0 20px 50px rgb(40 24 90 / 0.16);
   --shadow-card: 0 10px 30px rgb(76 46 160 / 0.08);
+  --shadow-card-hover: 0 10px 30px rgb(76 46 160 / 0.10); /* tarjeta enlazada bajo el puntero */
   --shadow-pill: 0 1px 2px rgb(28 26 39 / 0.06);
 }

@@ -35,10 +35,16 @@ def render(request: Request, plantilla: str, contexto: dict | None = None, statu
 
     Agrega: `es_htmx` (el layout dibuja solo el bloque `contenido`), `pagina` (el nombre del archivo
     de la página: elige `static/css/pages/<pagina>.css`), `sesion` y `csrf` si el pedido pasó por
-    `sesion_actual`, `demo` y el `toast` pendiente de una redirección."""
+    `sesion_actual`, `demo`, el `toast` pendiente de una redirección y, para el selector de la
+    barra, `edificios` (lista de `servicio.consorcios`) y `edificio` (el `consorcio_id` activo)."""
     templates: Jinja2Templates = request.app.state.templates
     sesion = getattr(request.state, "sesion", None)
+    if sesion and not hasattr(request.state, "edificio"):
+        ses.edificio_activo(request, sesion)
     base = {
+        "edificios": (getattr(request.state, "edificios", None) or []) if sesion else [],
+        "edificio": getattr(request.state, "edificio", None) if sesion else None,
+        "origen": request.url.path,
         "es_htmx": ses.es_htmx(request),
         "pagina": Path(plantilla).stem,
         "sesion": sesion,

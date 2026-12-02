@@ -1,0 +1,57 @@
+.p-configuracion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.p-configuracion__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.p-configuracion__fila > * {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.p-configuracion__codigo {
+  display: flex;
+  flex-direction: column;
+}
+
+.p-configuracion__codigo > * {
+  flex-grow: 1;
+}
+
+.p-configuracion__estado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.p-configuracion__vincular,
+.p-configuracion__salir {
+  display: flex;
+  margin: 0;
+}
+
+.p-configuracion__cuenta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.p-configuracion__datos {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.p-configuracion__codigo[hidden] {
+  display: none;
+}

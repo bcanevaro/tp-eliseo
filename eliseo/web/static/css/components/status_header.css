@@ -1,0 +1,50 @@
+.c-status-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.c-status-header__fila {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.c-status-header__icono {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--color-neutral-bg);
+  color: var(--color-neutral-fg);
+}
+
+.c-status-header--ok .c-status-header__icono {
+  background: var(--color-ok-bg);
+  color: var(--color-ok-fg);
+}
+
+.c-status-header__textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.c-status-header__titulo {
+  font-size: var(--text-lead);
+  font-weight: var(--weight-bold);
+}
+
+.c-status-header__texto {
+  color: var(--color-text-muted);
+}
+
+.c-status-header__nota {
+  color: var(--color-text-2);
+  line-height: 1.55;
+}

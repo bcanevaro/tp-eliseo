@@ -1,0 +1,19 @@
+{#- building_card(nombre, direccion, detalle, grilla, href): tarjeta de un edificio en /edificios
+    (FR-075): miniatura (building_elevation compact), nombre, dirección y el detalle de unidades y
+    vecinos (ya traducido). Toda la tarjeta es un enlace a `href` (FR-076). -#}
+{% from "components/card.html" import card %}
+{% from "components/building_elevation.html" import building_elevation %}
+{% macro building_card(nombre, direccion, detalle, grilla, href) -%}
+<div class="c-building-card">
+  {% call card(variante="flush", href=href) %}
+  <div class="c-building-card__cuerpo">
+    {{ building_elevation(grilla, variante="compact") }}
+    <span class="c-building-card__textos">
+      <span class="c-building-card__nombre">{{ nombre }}</span>
+      <span class="c-building-card__direccion">{{ direccion }}</span>
+      <span class="c-building-card__detalle">{{ detalle }}</span>
+    </span>
+  </div>
+  {% endcall %}
+</div>
+{%- endmacro %}

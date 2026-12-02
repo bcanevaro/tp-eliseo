@@ -18,6 +18,7 @@ from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from eliseo.config import env
+from eliseo.panel import servicio
 from eliseo.web import i18n, plantillas, sesion as ses
 from eliseo.web.i18n import _
 
@@ -107,11 +108,14 @@ def respuesta_error_500(request: Request, id_error: str) -> Response:
     if ses.es_htmx(request):
         return ses.disparar_toast(Response(status_code=500), texto_error_500())
     try:
-        ses.sesion_opcional(request)
+        sesion = ses.sesion_opcional(request)
+        if sesion:
+            ses.edificio_activo(request, sesion)
     except Exception:  # la falla puede ser la misma base: página pública
         request.state.sesion = None
+        request.state.edificios, request.state.edificio = [], None
     return plantillas.render(request, "pages/error.html",
-                             {"titulo": texto_error_500(), "texto": None, "id_error": id_error, "codigo": 500},
+                             {"titulo": texto_error_500(), "texto": None, "id_error": id_error, "codigo": 500, "origen": "/"},
                              status_code=500)
 
 
@@ -127,7 +131,18 @@ def _csrf_invalido(request: Request, _exc: ses.CsrfInvalido) -> Response:
     ses.sesion_opcional(request)
     return plantillas.render(request, "pages/error.html",
                              {"titulo": _("La página venció."), "texto": _("Recargala y probá de nuevo."),
-                              "id_error": None, "codigo": 403}, status_code=403)
+                              "id_error": None, "codigo": 403, "origen": "/"}, status_code=403)
+
+
+def _sin_edificio(request: Request, _exc: ses.SinEdificio) -> Response:
+    """FR-009: una página que depende del edificio, sin edificios, muestra solo "Bienvenida"."""
+    seccion = request.url.path.strip("/").split("/", 1)[0] or "bandeja"
+    return plantillas.render(request, "pages/bienvenida.html", {"seccion": seccion})
+
+
+def _no_encontrado(request: Request, _exc: servicio.NoEncontrado) -> Response:
+    """FR-010: el servicio no distingue "no existe" de "es de otra administración": 404."""
+    return _http(request, StarletteHTTPException(status_code=404))
 
 
 def _http(request: Request, exc: StarletteHTTPException) -> Response:
@@ -142,7 +157,7 @@ def _http(request: Request, exc: StarletteHTTPException) -> Response:
         return ses.disparar_toast(Response(status_code=exc.status_code), titulo)
     ses.sesion_opcional(request)
     return plantillas.render(request, "pages/error.html",
-                             {"titulo": titulo, "texto": texto, "id_error": None, "codigo": exc.status_code},
+                             {"titulo": titulo, "texto": texto, "id_error": None, "codigo": exc.status_code, "origen": "/"},
                              status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
 
@@ -162,6 +177,8 @@ def crear_app() -> FastAPI:
 
     app.add_exception_handler(ses.SinSesion, _sin_sesion)
     app.add_exception_handler(ses.CsrfInvalido, _csrf_invalido)
+    app.add_exception_handler(ses.SinEdificio, _sin_edificio)
+    app.add_exception_handler(servicio.NoEncontrado, _no_encontrado)
     app.add_exception_handler(StarletteHTTPException, _http)
 
     # El último que se agrega queda por fuera: Cabeceras → Sesión → Errores → rutas.
@@ -171,9 +188,9 @@ def crear_app() -> FastAPI:
 
     app.mount("/static", StaticFiles(directory=DIR_STATIC), name="static")
 
-    from eliseo.web.rutas import ingreso, inicio
+    from eliseo.web.rutas import configuracion, edificios, ingreso, inicio, provisorias
 
     # Una ruta nueva: un módulo en rutas/ con `router = APIRouter()` y una línea acá.
-    for modulo in (ingreso, inicio):
+    for modulo in (ingreso, inicio, edificios, configuracion, provisorias):
         app.include_router(modulo.router)
     return app

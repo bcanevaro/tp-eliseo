@@ -43,8 +43,9 @@
   letter-spacing: -0.01em;
 }
 
-.c-app-header__edificio:empty {
-  display: none;
+.c-app-header__edificio {
+  display: flex;
+  min-width: 0;
 }
 
 .c-app-header__cuenta {

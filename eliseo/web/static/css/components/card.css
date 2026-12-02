@@ -16,3 +16,22 @@
 .c-card--xl {
   border-radius: var(--radius-xl);
 }
+
+.c-card--link {
+  display: block;
+  height: 100%;
+  color: var(--color-text);
+  text-decoration: none;
+  transition: box-shadow 0.15s ease;
+}
+
+.c-card--link:hover {
+  color: var(--color-text);
+  text-decoration: none;
+  box-shadow: var(--shadow-card-hover);
+}
+
+.c-card--link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}

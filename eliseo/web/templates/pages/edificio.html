@@ -1,0 +1,15 @@
+{#- Ficha del edificio (/edificios/{id}). Provisoria: los datos, las unidades, el reparto y la baja
+    llegan en la iteración 7. Contexto: `edificio_datos` (padron.consorcio). -#}
+{% extends "layouts/app.html" %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/card.html" import card %}
+{% from "components/empty_state.html" import empty_state %}
+{% block titulo %}{{ edificio_datos.nombre }}{% endblock %}
+{% block contenido %}
+<div class="p-edificio">
+  {{ section_header(edificio_datos.nombre, bajada=edificio_datos.direccion) }}
+  {% call card() %}
+  {{ empty_state(_("En construcción"), texto=_("La ficha del edificio todavía no está lista. Mientras tanto, usá el panel de siempre."), icono="construccion") }}
+  {% endcall %}
+</div>
+{% endblock %}

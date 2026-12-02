@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 15:26-0300\n"
+"POT-Creation-Date: 2026-12-02 16:19-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -19,14 +19,50 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+#, python-format
+msgid "%(num)d unidad"
+msgid_plural "%(num)d unidades"
+msgstr[0] "%(num)d unidad"
+msgstr[1] "%(num)d unidades"
+msgstr[2] ""
+
+#, python-format
+msgid "%(num)d vecino en el padrón"
+msgid_plural "%(num)d vecinos en el padrón"
+msgstr[0] "%(num)d vecino en el padrón"
+msgstr[1] "%(num)d vecinos en el padrón"
+msgstr[2] ""
+
+#, python-format
+msgid "%(unidades)s · %(vecinos)s"
+msgstr "%(unidades)s · %(vecinos)s"
+
+msgid "Administración"
+msgstr "Administración"
+
 msgid "Algo falló. Probá de nuevo en un momento."
 msgstr "Algo falló. Probá de nuevo en un momento."
 
 msgid "Bandeja"
 msgstr "Bandeja"
 
+msgid "Bienvenida"
+msgstr "Bienvenida"
+
+msgid "Cambiar de chat"
+msgstr "Cambiar de chat"
+
+msgid "Cargá el primero con \"Nuevo edificio\"."
+msgstr "Cargá el primero con \"Nuevo edificio\"."
+
 msgid "Casos"
 msgstr "Casos"
+
+msgid "Cerrar sesión"
+msgstr "Cerrar sesión"
+
+msgid "Chat de avisos"
+msgstr "Chat de avisos"
 
 msgid "Configuración"
 msgstr "Configuración"
@@ -34,15 +70,31 @@ msgstr "Configuración"
 msgid "Contraseña"
 msgstr "Contraseña"
 
+msgid "Código de vinculación"
+msgstr "Código de vinculación"
+
 #, python-format
 msgid "Código del error: %(id)s"
 msgstr "Código del error: %(id)s"
 
+msgid "Desde el chat donde querés recibirlos, mandale al bot:"
+msgstr "Desde el chat donde querés recibirlos, mandale al bot:"
+
 msgid "Documentos"
 msgstr "Documentos"
 
+msgid "Edificio"
+msgstr "Edificio"
+
 msgid "Edificios"
 msgstr "Edificios"
+
+#, python-format
+msgid "Edificios de la %(administracion)s"
+msgstr "Edificios de la %(administracion)s"
+
+msgid "El código sirve una sola vez y vence a los 15 minutos."
+msgstr "El código sirve una sola vez y vence a los 15 minutos."
 
 msgid ""
 "Eliseo atiende a los vecinos por Telegram, analiza cada reclamo con el reglamento y las actas, y "
@@ -66,6 +118,12 @@ msgstr "En construcción"
 msgid "Esta dirección no acepta ese pedido."
 msgstr "Esta dirección no acepta ese pedido."
 
+msgid "Esta sección del panel nuevo todavía no está lista. Mientras tanto, usá el panel de siempre."
+msgstr "Esta sección del panel nuevo todavía no está lista. Mientras tanto, usá el panel de siempre."
+
+msgid "Estado del chat de avisos"
+msgstr "Estado del chat de avisos"
+
 msgid "Ingresar"
 msgstr "Ingresar"
 
@@ -78,20 +136,46 @@ msgstr "Ir al ingreso"
 msgid "La bandeja nueva todavía no está lista. Mientras tanto, usá el panel de siempre."
 msgstr "La bandeja nueva todavía no está lista. Mientras tanto, usá el panel de siempre."
 
+msgid "La ficha del edificio todavía no está lista. Mientras tanto, usá el panel de siempre."
+msgstr "La ficha del edificio todavía no está lista. Mientras tanto, usá el panel de siempre."
+
 msgid "La página venció."
 msgstr "La página venció."
 
 msgid "La página venció. Recargala y probá de nuevo."
 msgstr "La página venció. Recargala y probá de nuevo."
 
+msgid "Las urgencias de tus edificios llegan a ese chat."
+msgstr "Las urgencias de tus edificios llegan a ese chat."
+
+msgid ""
+"Las urgencias de tus edificios llegan a un chat de Telegram. Si no hay uno vinculado, quedan solo"
+" en la bandeja."
+msgstr ""
+"Las urgencias de tus edificios llegan a un chat de Telegram. Si no hay uno vinculado, quedan solo"
+" en la bandeja."
+
+msgid "Lista de edificios"
+msgstr "Lista de edificios"
+
 msgid "Lo que buscás no existe o no es de tu administración."
 msgstr "Lo que buscás no existe o no es de tu administración."
+
+#, python-format
+msgid "Los edificios activos de la %(administracion)s."
+msgstr "Los edificios activos de la %(administracion)s."
 
 msgid "Los reclamos de tus edificios, ordenados y con fuente."
 msgstr "Los reclamos de tus edificios, ordenados y con fuente."
 
 msgid "No existe"
 msgstr "No existe"
+
+msgid "Nombre"
+msgstr "Nombre"
+
+msgid "Nuevo edificio"
+msgstr "Nuevo edificio"
 
 msgid "Panel de la administración"
 msgstr "Panel de la administración"
@@ -108,9 +192,33 @@ msgstr "Recargala y probá de nuevo."
 msgid "Salir"
 msgstr "Salir"
 
+msgid "Si vinculás otro chat, el anterior deja de recibir avisos."
+msgstr "Si vinculás otro chat, el anterior deja de recibir avisos."
+
 msgid "Simulador"
 msgstr "Simulador"
 
+msgid "Sin vincular"
+msgstr "Sin vincular"
+
+msgid "Todavía no hay edificios"
+msgstr "Todavía no hay edificios"
+
+msgid "Todavía no vinculaste un chat: las urgencias quedan solo en la bandeja."
+msgstr "Todavía no vinculaste un chat: las urgencias quedan solo en la bandeja."
+
+msgid "Tu administración todavía no tiene edificios. Para empezar, cargá el primero."
+msgstr "Tu administración todavía no tiene edificios. Para empezar, cargá el primero."
+
+msgid "Tu cuenta"
+msgstr "Tu cuenta"
+
 msgid "Vecinos"
 msgstr "Vecinos"
+
+msgid "Vinculado"
+msgstr "Vinculado"
+
+msgid "Vincular chat de avisos"
+msgstr "Vincular chat de avisos"
 

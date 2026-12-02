@@ -1,0 +1,53 @@
+{#- Configuración (FR-105, FR-106): chat de avisos y datos de la cuenta. Contexto: `vinculado` (bool,
+    cuentas.chat_avisos) y `codigo` (el código recién generado o None). -#}
+{% extends "layouts/app.html" %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/card.html" import card %}
+{% from "components/status_header.html" import status_header %}
+{% from "components/definition_list.html" import definition_list %}
+{% from "components/button.html" import button %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% block titulo %}{{ _("Configuración") }}{% endblock %}
+{% block contenido %}
+<div class="p-configuracion">
+  {{ section_header(_("Chat de avisos"),
+                    bajada=_("Las urgencias de tus edificios llegan a un chat de Telegram. Si no hay uno vinculado, quedan solo en la bandeja.")) }}
+  <div class="p-configuracion__fila">
+    {% call card(etiqueta=_("Estado del chat de avisos")) %}
+    <div class="p-configuracion__estado">
+      {% if vinculado %}
+      {{ status_header(_("Vinculado"), texto=_("Las urgencias de tus edificios llegan a ese chat."), icono="enviar", tono="ok",
+                       nota=_("Si vinculás otro chat, el anterior deja de recibir avisos.")) }}
+      {% else %}
+      {{ status_header(_("Sin vincular"), texto=_("Todavía no vinculaste un chat: las urgencias quedan solo en la bandeja."), icono="enviar", tono="neutral") }}
+      {% endif %}
+      <form class="p-configuracion__vincular" method="post" action="/configuracion/codigo-avisos"
+            hx-post="/configuracion/codigo-avisos" hx-target="#codigo-avisos" hx-swap="outerHTML">
+        {{ hidden_field("csrf_token", csrf) }}
+        {% if vinculado %}
+        {{ button(_("Cambiar de chat"), variante="secondary", tipo="submit") }}
+        {% else %}
+        {{ button(_("Vincular chat de avisos"), tipo="submit") }}
+        {% endif %}
+      </form>
+    </div>
+    {% endcall %}
+    {% if codigo %}
+    {% include "partials/codigo_avisos.html" %}
+    {% else %}
+    <div class="p-configuracion__codigo" id="codigo-avisos" hidden></div>
+    {% endif %}
+  </div>
+  {% call card(etiqueta=_("Tu cuenta")) %}
+  <div class="p-configuracion__cuenta">
+    <div class="p-configuracion__datos">
+      {{ definition_list([(_("Nombre"), sesion.nombre), (_("Email"), sesion.email), (_("Administración"), sesion.administracion)]) }}
+    </div>
+    <form class="p-configuracion__salir" method="post" action="/salir">
+      {{ hidden_field("csrf_token", csrf) }}
+      {{ button(_("Cerrar sesión"), variante="destructive", tipo="submit") }}
+    </form>
+  </div>
+  {% endcall %}
+</div>
+{% endblock %}

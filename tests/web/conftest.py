@@ -10,6 +10,10 @@
 - `datos_sesion(cliente)`: el contenido de la cookie de sesión (admin_id, sid, csrf, uso).
   (Los tres son fixtures que devuelven la función.)
 - `nuevo_cliente()` (fixture `fabrica_clientes`): otro cliente sin sesión sobre la misma app.
+- `edificios_extra`: siembra Acoyte 455 y Corrientes 1200 (Administración Méndez), la Administración
+  Pereyra con Avenida de Mayo 900 y una administración sin edificios; devuelve ids y cuentas.
+- `edificio_en_sesion(cliente)`: el edificio activo guardado en la cookie; `picker`: (nombre que
+  muestra el selector, lista de opciones) a partir del HTML.
 
 VC-124 (BR-005): todo cliente de estas fixtures registra cada URL que pide, y al terminar cada
 test se verifica que ninguna tenga un teléfono ni un `@`.
@@ -110,7 +114,94 @@ def post_csrf(c: TestClient, url: str, data: dict | None = None, **kwargs):
     return c.post(url, data={**(data or {}), "csrf_token": token_csrf(c)}, **kwargs)
 
 
+# ------------------------------------------------------------------ edificios extra (iteración 2)
+
+# Lo que siembra `edificios_extra`, además de Rivadavia 4520 (R4520) de la siembra de demo.
+# Por nombre, la Administración Méndez queda: Acoyte 455, Corrientes 1200, Rivadavia 4520.
+ACOYTE = "ACOYTE-455"           # "Consorcio Acoyte 455": 1°A, 1°B, 2°A (falta 2°B), 1 vecino
+CORRIENTES = "CORRIENTES-1200"  # "Consorcio Corrientes 1200": 4 pisos × A, B (8 unidades), 2 vecinos, 1 caso
+AVENIDA = "AVENIDA-DE-MAYO-900"  # "Consorcio Avenida de Mayo 900", de la Administración Pereyra
+CUENTA_PEREYRA = ("pereyra@eliseo.test", "clave-pereyra-1")  # cuenta de la otra administración
+CUENTA_VACIA = ("vacia@eliseo.test", "clave-vacia-1")  # cuenta de una administración sin edificios
+
+
+def _unidades(pisos: int, deptos: str, sin: tuple = ()):
+    from eliseo.panel.padron import UnidadNueva
+
+    posiciones = [(p, d) for p in range(1, pisos + 1) for d in deptos if (p, d) not in sin]
+    coef = 1 / len(posiciones)
+    us = [UnidadNueva(piso=p, depto=d, coeficiente=f"{coef:.4f}") for p, d in posiciones]
+    us[-1].coeficiente = f"{1 - float(f'{coef:.4f}') * (len(us) - 1):.4f}"
+    return us
+
+
+@pytest.fixture
+def edificios_extra(db_path):
+    """Dos edificios más de la Administración Méndez (Acoyte 455 y Corrientes 1200, con vecinos y un
+    caso en Corrientes 4°B), una Administración Pereyra con su cuenta y "Consorcio Avenida de Mayo 900",
+    y una administración sin edificios con su cuenta. Todo por los módulos de servicio (`padron`,
+    `cuentas`, `escritura`). Devuelve un dict con los ids (ACOYTE, CORRIENTES, AVENIDA, RIVADAVIA,
+    CASO_CORRIENTES) y las cuentas (email, contraseña) CUENTA_PEREYRA y CUENTA_VACIA."""
+    from eliseo import cuentas
+    from eliseo.panel import padron
+    from eliseo.plataforma import escritura
+    from eliseo.plataforma.db import get_conn
+    from eliseo.schemas import Caso, ReclamoBorrador
+    from scripts.seed_db import cuenta_demo
+
+    conn = get_conn()
+    demo = cuentas.autenticar(*cuenta_demo(), conn=conn)
+    acoyte = padron.alta_consorcio(demo, "Consorcio Acoyte 455", "Acoyte 455, CABA", "911",
+                                   _unidades(2, "AB", sin=((2, "B"),)), conn=conn)
+    padron.alta_vecino(demo, f"{acoyte}-1A", "Inés Acosta", "+5491166660001", conn=conn)
+    corrientes = padron.alta_consorcio(demo, "Consorcio Corrientes 1200", "Av. Corrientes 1200, CABA", "911",
+                                       _unidades(4, "AB"), conn=conn)
+    padron.alta_vecino(demo, f"{corrientes}-4B", "Bruno Cáceres", "+5491166660002", conn=conn)
+    padron.alta_vecino(demo, f"{corrientes}-3A", "Carla Díaz", "+5491166660003", conn=conn)
+    caso = escritura.registrar_caso(conn, Caso(consorcio_id=corrientes, unidad_id=f"{corrientes}-4B",
+                                               reclamo=ReclamoBorrador(descripcion="Humedad en el techo del baño")))
+
+    aid = cuentas.crear_administracion("Administración Pereyra", conn)
+    cuentas.crear_administrador(aid, CUENTA_PEREYRA[0], "Pedro Pereyra", CUENTA_PEREYRA[1], conn, con_supabase=False)
+    pereyra = cuentas.autenticar(*CUENTA_PEREYRA, conn=conn)
+    avenida = padron.alta_consorcio(pereyra, "Consorcio Avenida de Mayo 900", "Av. de Mayo 900, CABA", "911",
+                                    _unidades(1, "A"), conn=conn)
+
+    vacia = cuentas.crear_administracion("Administración Vacía", conn)
+    cuentas.crear_administrador(vacia, CUENTA_VACIA[0], "Vera Vacía", CUENTA_VACIA[1], conn, con_supabase=False)
+    assert (acoyte, corrientes, avenida) == (ACOYTE, CORRIENTES, AVENIDA)
+    return {"ACOYTE": acoyte, "CORRIENTES": corrientes, "AVENIDA": avenida, "RIVADAVIA": "R4520",
+            "CASO_CORRIENTES": caso.caso_id, "CUENTA_PEREYRA": CUENTA_PEREYRA, "CUENTA_VACIA": CUENTA_VACIA}
+
+
+def edificio_en_sesion(c: TestClient) -> str | None:
+    """El edificio activo guardado en la cookie de sesión del cliente."""
+    return datos_sesion(c).get("edificio")
+
+
+def picker_actual(html: str) -> str | None:
+    """El nombre que muestra el selector de edificio de la barra (o None si no hay selector)."""
+    m = re.search(r'class="c-building-picker__nombre">([^<]*)<', html)
+    return m.group(1) if m else None
+
+
+def picker_opciones(html: str) -> list[str]:
+    """Los nombres de las opciones del selector, en orden."""
+    return re.findall(r'class="c-building-picker__opcion-nombre">([^<]*)<', html)
+
+
 # Los helpers también como fixtures (los tests no importan conftest).
+@pytest.fixture(name="edificio_en_sesion")
+def _edificio_en_sesion():
+    return edificio_en_sesion
+
+
+@pytest.fixture(name="picker")
+def _picker():
+    """(picker_actual, picker_opciones)."""
+    return picker_actual, picker_opciones
+
+
 @pytest.fixture(name="post_csrf")
 def _post_csrf():
     return post_csrf

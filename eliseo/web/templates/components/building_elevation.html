@@ -1,0 +1,19 @@
+{#- building_elevation(grilla, variante="compact", etiqueta=None): corte del edificio por pisos y deptos.
+    `grilla`: lo que arma `eliseo.web.corte.grilla(unidades)`: dict con `deptos` (lista ordenada) y
+    `filas` (de mayor a menor piso), cada fila un dict con `piso` y `celdas` (una por depto: la
+    unidad de padron.unidades, o None si en ese piso falta ese depto).
+    Variantes: compact (miniatura neutra de la lista de edificios: un bloque por unidad, sin texto;
+    decorativa salvo que se pase `etiqueta`). La variante completa (celdas activables con estado,
+    unit_cell y legend) llega en la iteración 4 y se agrega como otra rama de este macro. -#}
+{% macro building_elevation(grilla, variante="compact", etiqueta=None) -%}
+{% if variante == "compact" %}
+<div class="c-building-elevation c-building-elevation--compact" style="--columnas: {{ [grilla.deptos | length, 1] | max }}"
+  {%- if etiqueta %} role="img" aria-label="{{ etiqueta }}"{% else %} aria-hidden="true"{% endif %}>
+  {% for fila in grilla.filas %}
+  {% for celda in fila.celdas %}
+  <span class="c-building-elevation__piso{% if celda is none %} c-building-elevation__piso--hueco{% endif %}"></span>
+  {% endfor %}
+  {% endfor %}
+</div>
+{% endif %}
+{%- endmacro %}

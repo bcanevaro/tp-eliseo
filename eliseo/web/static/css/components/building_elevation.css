@@ -1,0 +1,23 @@
+/* --columnas: la cantidad de deptos (la pone el macro). */
+.c-building-elevation--compact {
+  display: grid;
+  flex-shrink: 0;
+  align-self: flex-start;
+  grid-template-columns: repeat(var(--columnas), minmax(0, 1fr));
+  gap: var(--space-0-75);
+  width: calc(var(--columnas) * 14px + 34px);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-thumb);
+  background: var(--color-surface-alt);
+}
+
+.c-building-elevation__piso {
+  height: 9px;
+  border-radius: var(--radius-xs);
+  background: var(--color-elevation-mini);
+}
+
+.c-building-elevation__piso--hueco {
+  background: transparent;
+}

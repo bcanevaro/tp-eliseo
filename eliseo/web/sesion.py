@@ -9,16 +9,19 @@ from __future__ import annotations
 
 import hmac
 import json
+import re
 import secrets
 import time
 
-from fastapi import Request
+from fastapi import Depends, Request
 from starlette.datastructures import MutableHeaders
+from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import Response
 from starlette.types import Message, Receive, Scope, Send
 
 from eliseo import cuentas
+from eliseo.panel import servicio
 
 COOKIE = "eliseo_sesion"
 DURACION = 12 * 60 * 60  # NFR-009: vence a las 12 h sin uso
@@ -37,6 +40,10 @@ class SinSesion(Exception):
 
 class CsrfInvalido(Exception):
     """POST sin token CSRF válido: 403 sin ejecutar nada."""
+
+
+class SinEdificio(Exception):
+    """La administración no tiene edificios activos: la página dibuja "Bienvenida" (FR-009)."""
 
 
 def es_htmx(request: Request) -> bool:
@@ -172,6 +179,83 @@ def respuesta_sin_sesion(request: Request) -> Response:
     if es_htmx(request):
         return Response(status_code=204, headers={"HX-Redirect": "/ingreso"})
     return Response(status_code=303, headers={"Location": "/ingreso"})
+
+
+# ------------------------------------------------------------------ edificio activo (FR-006 a FR-011)
+
+CLAVE_EDIFICIO = "edificio"
+_RUTA_CASO = re.compile(r"^/casos/\d+/?$")
+_RUTA_EDIFICIO = re.compile(r"^/edificios/(?!nuevo/?$)[^/]+/?$")
+
+
+def edificios(request: Request, sesion: cuentas.Sesion) -> list[dict]:
+    """Los edificios activos de la administración (`servicio.consorcios`, por nombre), una vez
+    por pedido: los usan el selector de la barra y la validación del edificio activo."""
+    if getattr(request.state, "edificios", None) is None:
+        request.state.edificios = servicio.consorcios(sesion)
+    return request.state.edificios
+
+
+def edificio_activo(request: Request, sesion: cuentas.Sesion = Depends(sesion_actual)) -> str | None:
+    """Dependencia: el `consorcio_id` del edificio activo, o `None` si la administración no tiene
+    edificios. El guardado en la sesión se valida en cada pedido contra `servicio.consorcios`
+    (BR-002); si falta o ya no vale (baja, otra administración), es el primero por nombre (FR-008)."""
+    ids = [c["consorcio_id"] for c in edificios(request, sesion)]
+    guardado = request.session.get(CLAVE_EDIFICIO)
+    activo = guardado if guardado in ids else (ids[0] if ids else None)
+    if activo != guardado:
+        if activo is None:
+            request.session.pop(CLAVE_EDIFICIO, None)
+        else:
+            request.session[CLAVE_EDIFICIO] = activo
+    request.state.edificio = activo
+    return activo
+
+
+def requiere_edificio(consorcio_id: str | None = Depends(edificio_activo)) -> str:
+    """Dependencia de las páginas que dependen del edificio: devuelve el `consorcio_id` activo o,
+    si la administración no tiene edificios, lanza `SinEdificio` y la app dibuja "Bienvenida"
+    (FR-009). Uso: `consorcio_id: str = Depends(requiere_edificio)`."""
+    if consorcio_id is None:
+        raise SinEdificio()
+    return consorcio_id
+
+
+def activar_edificio(request: Request, sesion: cuentas.Sesion, consorcio_id: str) -> str:
+    """Deja `consorcio_id` como edificio activo si es de la administración de la sesión (BR-002);
+    si no, 404 sin cambiar nada (FR-010)."""
+    if consorcio_id not in [c["consorcio_id"] for c in edificios(request, sesion)]:
+        raise HTTPException(status_code=404)
+    request.session[CLAVE_EDIFICIO] = consorcio_id
+    request.state.edificio = consorcio_id
+    return consorcio_id
+
+
+def activar_edificio_de(request: Request, sesion: cuentas.Sesion, recurso) -> str:
+    """FR-011: el edificio de un recurso ya leído con la sesión (un caso, un consorcio) pasa a ser
+    el activo. `recurso`: un objeto con `.consorcio_id` (`Caso`), un dict con `"consorcio_id"`
+    (`padron.consorcio`) o el id mismo. Devuelve el `consorcio_id`."""
+    if isinstance(recurso, str):
+        consorcio_id = recurso
+    elif isinstance(recurso, dict):
+        consorcio_id = recurso["consorcio_id"]
+    else:
+        consorcio_id = recurso.consorcio_id
+    return activar_edificio(request, sesion, consorcio_id)
+
+
+def destino_tras_cambio(origen: str | None, consorcio_id: str) -> str:
+    """FR-007: a dónde va el navegador después de elegir otro edificio desde la página `origen`
+    (su ruta, sin query). `/casos/{id}` → `/`; `/edificios/{id}` → la ficha del elegido; cualquier
+    otra ruta del panel, ella misma. Una ruta que no es del panel (otro dominio) va a `/`."""
+    ruta = (origen or "/").split("?", 1)[0].split("#", 1)[0]
+    if not ruta.startswith("/") or ruta.startswith("//") or "\\" in ruta:
+        return "/"
+    if _RUTA_CASO.match(ruta):
+        return "/"
+    if _RUTA_EDIFICIO.match(ruta):
+        return f"/edificios/{consorcio_id}"
+    return ruta
 
 
 # ------------------------------------------------------------------ CSRF (BR-004)

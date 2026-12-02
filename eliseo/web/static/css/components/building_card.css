@@ -1,0 +1,38 @@
+.c-building-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.c-building-card__cuerpo {
+  display: flex;
+  gap: var(--space-4);
+  height: 100%;
+  padding: var(--space-4);
+}
+
+.c-building-card__textos {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.c-building-card__nombre {
+  font-size: var(--text-lead);
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.c-building-card__direccion {
+  font-size: var(--text-base);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.c-building-card__detalle {
+  margin-top: auto;
+  font-size: var(--text-sm);
+  color: var(--color-text-2);
+}

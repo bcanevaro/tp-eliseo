@@ -1,5 +1,5 @@
 {#- Documento base autenticado: head, app_header, main y la región de toasts. Recibe del contexto
-    `sesion`, `csrf`, `seccion`, `demo` y `toast` (los pone `render`). Con HX-Request dibuja solo el
+    `sesion`, `csrf`, `seccion`, `demo`, `toast`, `edificios`, `edificio` y `origen` (los pone `render`). Con HX-Request dibuja solo el
     bloque `contenido`. -#}
 {% from "components/app_header.html" import app_header %}
 {% from "components/toast.html" import toast as region_toast %}
@@ -14,7 +14,7 @@
 <meta name="csrf-token" content="{{ csrf }}">
 </head>
 <body class="l-app">
-{{ app_header(sesion, csrf, seccion=seccion, demo=demo) }}
+{{ app_header(sesion, csrf, seccion=seccion, demo=demo, edificios=edificios, edificio=edificio, origen=origen) }}
 <main id="contenido" class="l-app__main">
 {% block contenido %}{% endblock %}
 </main>

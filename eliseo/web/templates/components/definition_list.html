@@ -1,0 +1,10 @@
+{#- definition_list(items, etiqueta=None): pares término y valor (<dl>). `items`: lista de pares
+    (término ya traducido, valor). Un valor vacío o None se muestra como "—". -#}
+{% macro definition_list(items, etiqueta=None) -%}
+<dl class="c-definition-list"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
+  {% for termino, valor in items %}
+  <dt class="c-definition-list__termino">{{ termino }}</dt>
+  <dd class="c-definition-list__valor">{{ valor if (valor is not none and valor != "") else "—" }}</dd>
+  {% endfor %}
+</dl>
+{%- endmacro %}
