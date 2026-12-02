@@ -1,0 +1,22 @@
+{#- FR-035: detalle de una unidad sin elementos pendientes (`sel=unidad-<unidad_id>`). Contexto:
+    `detalle.unidad` (dict de padron.unidades), `detalle.vecinos` (lista de dicts de servicio.vecinos),
+    `detalle.consorcio_id`, `edificio_nombre`. -#}
+{% from "components/detail_header.html" import detail_header %}
+{% from "components/definition_list.html" import definition_list %}
+{% from "components/button.html" import button %}
+{% set u = detalle.unidad %}
+{% set titulo = detalle.vecinos[0].nombre if detalle.vecinos else u.unidad %}
+{{ detail_header(u.unidad, "ok", titulo,
+                 _("%(edificio)s · %(unidad)s", edificio=edificio_nombre, unidad=u.unidad),
+                 _("Nada abierto"), texto=_("Nada pendiente en esta unidad")) }}
+{% if detalle.vecinos %}
+{{ definition_list([
+     (ngettext("Vecino", "Vecinos", detalle.vecinos | length),
+      detalle.vecinos | map(attribute="nombre") | join(", ")),
+   ]) }}
+{% else %}
+{{ definition_list([(_("Vecinos"), _("Sin vecinos registrados"))]) }}
+{% endif %}
+<div class="p-bandeja__acciones">
+  {{ button(_("Ver la unidad en la ficha"), variante="secondary", href="/edificios/" ~ detalle.consorcio_id, ancho_completo=True) }}
+</div>

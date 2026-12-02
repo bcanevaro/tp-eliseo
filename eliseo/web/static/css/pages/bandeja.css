@@ -26,6 +26,7 @@
 .p-bandeja__corte,
 .p-bandeja__detalle {
   min-width: 0;
+  max-width: 100%;
   min-height: 600px;
 }
 

@@ -1,7 +1,7 @@
 # CONTEXT — panel-web (estado del código)
 
-Última actualización: Iteración 3 (Bandeja: lista, filtros, detalle y respuestas). Rama
-`feat/panel-web` (el plan dice `panel-web`; el usuario la creó con otro nombre y hace los commits a mano).
+Última actualización: Iteración 4 (Corte del edificio en la bandeja). Rama `feat/panel-web` (el
+plan dice `panel-web`; el usuario la creó con otro nombre y hace los commits a mano).
 
 ## Current state
 
@@ -17,18 +17,21 @@
   edificio (FR-011). `/edificios/nuevo`: "En construcción".
 - `/configuracion`: estado del chat de avisos, "Vincular chat de avisos"/"Cambiar de chat" que genera el
   código y muestra `/admin <código>` (HTMX o página entera), datos de la cuenta y "Cerrar sesión".
-- `/` es la bandeja real (FR-020 a FR-029, FR-040 a FR-044): franja de resumen con un `filter_tile` por grupo,
-  lista con refresco de 30 s, hueco del corte (tarjeta con el nombre del edificio, iteración 4) y detalle
-  con responder/descartar derivaciones. `servicio.Item` tiene `unidad_id` (§7.4).
-- Provisorias ("En construcción", ya con FR-009): `/casos` (7),
-  `/vecinos` (8), `/documentos` (9).
-- Componentes: `alert`, `app_header`, `brand_panel`, `building_card`, `building_elevation` (solo
-  `compact`), `building_picker`, `button`, `card`, `code_box`, `definition_list`, `empty_state`, `field`,
-  `hidden_field`, `icon`, `icon_button`, `nav_pills`, `section_header`, `spinner`, `status_header`, `toast`,
-  y desde la iteración 3 `avatar`, `badge`, `detail_header`, `filter_tile`, `inbox_row`, `summary_band`.
-- Tokens = canvas; `tokens.css` y la spec §7.3 (v0.6) coinciden y un test lo verifica (D-007, D-010).
+- `/` es la bandeja real con el corte del edificio (FR-020 a FR-044): franja de resumen con un
+  `filter_tile` por grupo, lista con refresco de 30 s, corte del edificio interactivo (`building_elevation`
+  completa con `unit_cell`, `legend`, huecos, PB, prioridad/contador, unidad de arriba y scroll horizontal
+  dentro de la tarjeta) y detalle (derivación con responder/descartar, caso por aprobar, incompleto y
+  unidad sin elementos con `sel=unidad-<unidad_id>`). `servicio.Item` tiene `unidad_id` (§7.4).
+- Provisorias ("En construcción", ya con FR-009): `/casos` (7), `/vecinos` (8), `/documentos` (9).
+- Componentes: `alert`, `app_header`, `avatar`, `badge`, `brand_panel`, `building_card`,
+  `building_elevation` (`compact` y `completa`), `building_picker`, `button`, `card`, `code_box`,
+  `definition_list`, `detail_header`, `empty_state`, `field`, `filter_tile`, `hidden_field`, `icon`,
+  `icon_button`, `inbox_row`, `legend`, `nav_pills`, `section_header`, `spinner`, `status_header`,
+  `summary_band`, `toast`, `unit_cell`.
+- Tokens = canvas; `tokens.css` y la spec §7.3 (v0.7) coinciden y un test lo verifica (D-007, D-010,
+  D-013, D-014).
 - Streamlit (`eliseo/panel/app.py`) sigue intacto.
-- `tests/web`: 127 passed, 1 skipped (VC-125 c). Suite completa no corrida en la iteración 3 (pedido del usuario).
+- `tests/web`: 136 passed, 1 skipped (VC-125 c). Suite completa: 431 passed, 2 skipped, 4 deselected.
 
 ## File map
 
@@ -40,8 +43,8 @@ eliseo/web/
   sesion.py                       cookie, SesionesAbiertas, sesion_actual, edificio activo, CSRF, toasts
   i18n.py                         Babel es_AR: _, ngettext, filtros, compilar/cargar catálogo; CLI de mantenimiento
   plantillas.py                   entorno Jinja y render() (agrega edificios/edificio/origen para la barra)
-  corte.py                        grilla(unidades): pisos × deptos para building_elevation (iteración 4 la extiende)
-  bandeja.py                      presentación de la bandeja: armar() → Vista, url(), clave(), ESTADOS, etiquetas
+  corte.py                        grilla(unidades), etiqueta_piso(), leyenda(), grilla_bandeja(...)
+  bandeja.py                      presentación de la bandeja: armar() → Vista, url(), clave(), clave_unidad(), ESTADOS
   rutas/ingreso.py                GET/POST /ingreso, POST /salir
   rutas/inicio.py                 bandeja: GET /, /bandeja/lista, /bandeja/detalle; POST /derivaciones/{id}/respuesta|descartar
   rutas/edificios.py              POST /edificio-activo, GET /edificios, /edificios/nuevo, /edificios/{id}
@@ -49,11 +52,11 @@ eliseo/web/
   rutas/provisorias.py            GET /casos, /vecinos, /documentos "En construcción" (cada iteración saca la suya)
   templates/layouts/{_head,publico,app}.html
   templates/components/*.html     un macro por archivo (ver Public interfaces)
-  templates/pages/                ingreso, error, bandeja (provisoria), bienvenida, en_construccion,
+  templates/pages/                ingreso, error, bandeja, bienvenida, en_construccion,
                                   edificios, edificio (provisoria), configuracion
   templates/partials/codigo_avisos.html   bloque #codigo-avisos (respuesta HTMX de FR-106)
-  templates/partials/bandeja_{resumen,filas,lista,seleccion,detalle}.html, detalle_{derivacion,caso,incompleto,
-                                  vacio,sin_eleccion}.html   fragmentos de la bandeja (ver Public interfaces)
+  templates/partials/bandeja_{resumen,filas,corte,lista,seleccion,detalle}.html,
+                     detalle_{derivacion,caso,incompleto,unidad,vacio,sin_eleccion}.html
   static/css/tokens.css           variables §7.3 (único :root)
   static/css/base.css             @font-face, reset, foco, .u-sr-only, armazón .l-app/.l-publico, reduced-motion
   static/css/components/*.css     un CSS por componente; components.css GENERADO (gitignored)
@@ -63,13 +66,14 @@ eliseo/web/
   static/fonts/                   Plus Jakarta Sans 400/500/600/700, JetBrains Mono 400/500 + OFL
   locales/es_AR/LC_MESSAGES/messages.po
 tests/web/
-  conftest.py                     fixtures (ver Commands) + registro de URLs (VC-124) + edificios_extra
+  conftest.py                     fixtures (ver Commands) + registro de URLs (VC-124) + edificios_extra + bandeja_demo
   test_ingreso.py  test_errores.py  test_reglas.py  test_cookie.py      (iteración 1)
   test_edificio_activo.py         VC-006..011 (+ destino_tras_cambio, CSRF, HTMX)
   test_edificios_lista.py         VC-075, VC-076 (+ corte.grilla)
   test_configuracion.py           VC-105, VC-106 (+ VC-137 Cerrar sesión)
   test_bandeja.py                 VC-020..027 (+ Item.unidad_id, BR-003 de fragmentos)
   test_detalle_bandeja.py         VC-040..044 (+ VC-010 derivaciones, VC-123, VC-136)
+  test_corte.py                   VC-030..037 (+ VC-025 celda selected, OOB, estructura >8 deptos)
 ```
 
 ## Public interfaces
@@ -107,32 +111,27 @@ escape de una ruta → 404 "No existe" (no hace falta capturarlo). Las páginas 
 | `GET /edificios/nuevo` | provisoria "En construcción" (iteración 7) |
 | `GET /edificios/{consorcio_id}` | provisoria; `padron.consorcio` + `activar_edificio_de` (FR-010, FR-011) |
 | `GET /configuracion`, `POST /configuracion/codigo-avisos` | FR-105/106; con HTMX devuelve `partials/codigo_avisos.html` |
-| `GET /`, `/casos`, `/vecinos`, `/documentos` | provisorias con `requiere_edificio` |
+| `GET /`, `/bandeja/lista`, `/bandeja/detalle` | bandeja + corte + detalle (`requiere_edificio`) |
+| `POST /derivaciones/{id}/respuesta`, `/descartar` | responder/descartar derivación |
+| `GET /casos`, `/vecinos`, `/documentos` | provisorias con `requiere_edificio` |
 
-**Bandeja (iteración 3)**
-- `sel=<tipo>-<id>` con tipo `caso` | `derivacion` (= `Item.tipo`); `bandeja.PATRON_SEL`. Sin `sel` → primer
-  elemento visible (FR-029); `sel` que sigue en la bandeja (cualquier grupo) → elegido (FR-028); `sel` que ya no
-  está o mal formada → ninguno ("Elegí un elemento de la bandeja."). Bandeja/filtro vacío → "Nada pendiente".
-- `bandeja.armar(grupos, grupo, sel, unidades) -> Vista` (`grupo`, `sel`, `sel_pedida`, `elegido=(grupo, Item)`,
-  `filas`, `filtros`, `total`, `urgencias`, `url_lista`, `url_pagina`); `bandeja.url(grupo, sel, base)`;
-  `bandeja.ESTADOS` grupo → variante (urgente, pendiente, consulta, persona, incompleto); prioridad del corte =
-  `bandeja.grupos_en_orden()` (orden de `servicio.GRUPOS`). Cada fila/`Item` → unidad por `Item.unidad_id`
-  (None si la derivación no tiene unidad: avatar "—").
-- Rutas: `GET /?grupo&sel` (HTMX: solo `#bandeja`); `GET /bandeja/lista` (filas + `#bandeja-resumen` OOB) y
-  `GET /bandeja/detalle` (`#bandeja-detalle` + filas OOB innerHTML), ambos 303 a `/?…` sin HTMX;
-  `POST /derivaciones/{id}/respuesta` (campos `texto`, `grupo`) y `/descartar` (`grupo`): con HTMX devuelven
-  filas + resumen y detalle OOB, `HX-Trigger` toast y `HX-Push-Url`; sin HTMX 303 + toast de un solo uso.
-  Texto vacío → 422 (`HX-Retarget: #bandeja-detalle`). Ajena/inexistente → 404.
-- Ids que HTMX reemplaza: `#bandeja` (página), `#bandeja-resumen` (franja + aviso FR-025), `#bandeja-filas`
-  (innerHTML; contiene el disparador `.p-bandeja__refresco` de 30 s), `#bandeja-detalle` (outerHTML),
-  `#bandeja-corte` (hueco del corte: card flush + section_header panel con el nombre; la iteración 4 lo llena).
-- Componentes: `badge(texto, variante="neutral", tamano="sm"|"md")`; `avatar(texto, estado="neutral",
-  selected=False, tamano="md"(40)|"lg"(48), etiqueta=None)` (violeta solo en `--selected`);
-  `filter_tile(etiqueta, cantidad, href, activo, attrs)`; `summary_band(saludo, titular, bajada, filtros,
-  etiqueta_filtros, attrs_filtro)`; `inbox_row(titulo, texto, hace, etiqueta, estado, avatar, href, selected,
-  cita, attrs)`; `detail_header(avatar, estado, titulo, subtitulo, etiqueta, texto, cita)`. Cambios: `alert(…,
-  accion={texto, href})`, `card(…, llena=True, id=None)`, `section_header(tamano="panel")`, textarea con
-  `--radius-inner`. app.js: `[data-habilita-envio]` habilita `[data-envio]` del mismo form.
+**Bandeja y corte (`eliseo/web/bandeja.py`, `eliseo/web/corte.py`)**
+- `sel`: `<tipo>-<id>` (`caso`, `derivacion`) o `unidad-<unidad_id>` (`bandeja.PATRON_SEL`,
+  `bandeja.PATRON_SEL_UNIDAD`, `bandeja.clave`, `bandeja.clave_unidad`). Sin `sel` → primer elemento
+  visible (FR-029); `sel` que sigue en la bandeja → elegido (FR-028); `sel=unidad-<uid>` de una unidad
+  del edificio → `vista.unidad_elegida` (FR-035, `partials/detalle_unidad.html`); inválida → sin selección.
+- `bandeja.armar(grupos, grupo, sel, unidades) -> Vista` (`grupo`, `sel`, `sel_pedida`, `elegido`,
+  `unidad_elegida`, `filas`, `filtros`, `total`, `urgencias`, `url_lista`, `url_pagina`).
+- `corte.grilla(unidades: list[dict]) -> dict` — `{"deptos": [...], "filas": [{"piso": int, "celdas": [unidad|None]}]}`
+  (pisos descendentes, deptos alfabéticos). Reusable para FR-055 (filtrar `unidades` a la columna del caso,
+  `piso - 1 <= u["piso"] <= piso + 2`, y pasarlas a `corte.grilla(...)` con `building_elevation(..., "compact")`).
+- `corte.grilla_bandeja(unidades, vecinos, grupos, *, grupo_activo=None, elegido=None, unidad_elegida=None) -> dict`
+  — enriquece `grilla(unidades)` con `tiene_pb`, `fila.etiqueta` (`etiqueta_piso`), y por celda:
+  `etiqueta`, `subtitulo`, `estado` (`vacia` o `bandeja.ESTADOS`), `cantidad`, `selected`, `arriba`
+  (solo cuando `elegido` es un `caso` y existe `(piso+1, depto)`), `sel`, `href`, `aria_label`, `attrs`.
+- `corte.leyenda() -> list[dict]` — los 5 estados en el orden de `bandeja.grupos_en_orden()`.
+- Ids HTMX en `/`: `#bandeja`, `#bandeja-resumen` (OOB en lista), `#bandeja-filas` (innerHTML; contiene
+  `.p-bandeja__refresco` de 30 s), `#bandeja-corte` (OOB en selección y en lista), `#bandeja-detalle` (outerHTML).
 
 **Plantillas (`render`)**: contexto común `es_htmx`, `pagina`, `sesion`, `csrf`, `demo`, `seccion`, `toast`,
 `edificios`, `edificio`, `origen` (= `request.url.path`). Globals `_`, `ngettext`, `lang`, `producto`;
@@ -142,23 +141,19 @@ filtros `fecha`, `fecha_hora`, `hace`, `decimal4`.
 - `icon(nombre, etiqueta=None, tamano=20)` — marca, edificio, engranaje, salir, info, alerta, error, ok,
   cerrar, construccion, buscar, selector, enviar.
 - `button(texto, variante, href, tipo, icono, ancho_completo, con_spinner, deshabilitado, nombre, valor, attrs)`.
-- `card(variante="padded"|"flush", etiqueta=None, tag="section", xl=False, href=None)` — con `href` es un
-  `<a>` (`c-card--link`, sombra al pasar, alto 100%).
-- `section_header(titulo, bajada=None, nivel=1, tamano="page"|"display"|"card", accion=None)` — `accion`:
-  `{"texto", "href", "variante"?}` (button a la derecha).
-- `building_picker(edificios, activo, origen, csrf, titulo)` — `<button aria-haspopup="listbox">` + form
-  oculto `#selector-edificio` (POST /edificio-activo) con opciones `role="option"` `aria-selected`;
-  app.js lo abre/cierra (Escape devuelve el foco, clic fuera). Lo dibuja `app_header`.
-- `building_elevation(grilla, variante="compact", etiqueta=None)` — `grilla` de `corte.grilla()`:
-  `{"deptos": [...], "filas": [{"piso": int, "celdas": [unidad|None]}]}` (pisos de mayor a menor). Compact:
-  `style="--columnas: N"`, un `__piso` por posición (`__piso--hueco` si None), `aria-hidden` salvo `etiqueta`.
-  **Iteración 4:** agregar la rama `variante == "completa"` (filas con etiqueta, `unit_cell`, `legend`)
-  sin tocar la compacta; los dicts de `celdas` pueden ganar claves.
-- `building_card(nombre, direccion, detalle, grilla, href)`; `definition_list(items, etiqueta=None)` (pares
-  `(término, valor)`; vacío → "—"); `code_box(texto, ayuda=None, id=None)` (user-select: all);
-  `status_header(titulo, texto=None, icono="info", tono="ok"|"neutral", nota=None)`.
-- `field`, `hidden_field`, `alert`, `toast`, `spinner`, `empty_state(titulo, texto, icono, accion)`,
-  `brand_panel`, `nav_pills`, `icon_button`, `app_header(sesion, csrf, seccion, demo, edificios, edificio, origen)`.
+- `card(variante="padded"|"flush", etiqueta=None, tag="section", xl=False, href=None, llena=True, id=None)`.
+- `section_header(titulo, bajada=None, nivel=1, tamano="page"|"display"|"card"|"panel", accion=None)`.
+- `building_picker(edificios, activo, origen, csrf, titulo)` — lo dibuja `app_header`.
+- `building_elevation(grilla, variante="compact"|"completa", etiqueta=None)` — `compact`: miniatura neutra;
+  `completa`: techo, filas con etiqueta de piso, `unit_cell` o hueco no activable, franja PB neutra si
+  `not grilla.get("tiene_pb")` y letras de depto; scroll horizontal dentro de la tarjeta (`min-width` por
+  `--columnas`).
+- `unit_cell(etiqueta, subtitulo=None, estado="vacia", cantidad=0, selected=False, arriba=False, href=None, aria_label=None, attrs={})`.
+- `legend(items, etiqueta=None)`.
+- `badge(texto, variante="neutral", tamano="sm"|"md")`; `avatar(texto, estado="neutral", selected=False, tamano="md"|"lg", etiqueta=None)`;
+  `filter_tile`, `summary_band`, `inbox_row`, `detail_header`.
+- `building_card`, `definition_list`, `code_box`, `status_header`, `field`, `hidden_field`, `alert`,
+  `toast`, `spinner`, `empty_state`, `brand_panel`, `nav_pills`, `icon_button`, `app_header`.
 
 ## Conventions & invariants
 
@@ -169,10 +164,10 @@ filtros `fecha`, `fecha_hora`, `hace`, `decimal4`.
 - Sin texto fijo en plantillas: todo por `{{ _("…") }}`, también los literales pasados a macros.
 - StrictUndefined: claves opcionales de dicts en macros con `.get("clave")`.
 - Elementos con `display` propio que usan `hidden`: agregar `.x[hidden] { display: none; }`.
-- Token nuevo: en `tokens.css` Y en §7.3 de la spec (test_tokens_css_coincide_con_la_spec).
+- Token nuevo: en `tokens.css` Y en §7.3 de la spec (`test_tokens_css_coincide_con_la_spec`).
 - CSS fuera de tokens: colores, font-size, padding/margin/gap/radius solo `var(--…)`, `0`, `%`, `auto`.
   Variables locales de componente por `style="--x: …"` permitidas (D-006).
-- `--color-brand*` solo en base.css y `COMPONENTES_CON_MARCA` (test_reglas.py).
+- `--color-brand*` solo en base.css y `COMPONENTES_CON_MARCA` (`test_reglas.py`).
 - Rutas sin SQL; URLs sin teléfonos ni `@`; rutas que llaman a la base son `def` salvo `await request.form()`.
 
 ## Commands
@@ -191,38 +186,28 @@ ELISEO_SESSION_SECRET=$(.venv/bin/python -c "import secrets;print(secrets.token_
 
 Fixtures de `tests/web/conftest.py`: `app_web`, `fabrica_clientes`, `cliente`, `cliente_admin`,
 `post_csrf(c, url, data=None, **kw)`, `ingresar(c, email=None, password=None)`, `datos_sesion(c)`,
-`registro_urls`, `edificio_en_sesion(c)`, `picker` (= `(picker_actual(html), picker_opciones(html))`).
-Además `db_path` y `conn` de `tests/conftest.py`. Ruta de prueba: `app_web.add_api_route("/_prueba/...", fn)`.
+`registro_urls`, `edificio_en_sesion(c)`, `picker`, `edificios_extra`, `bandeja_demo`, `bandeja_html`.
 
-**Datos sembrados por `edificios_extra`** (pedir la fixture; devuelve un dict):
-| Clave | Valor |
-|---|---|
-| `ACOYTE` | `ACOYTE-455` "Consorcio Acoyte 455", "Acoyte 455, CABA": 1°A, 1°B, 2°A (falta 2°B); vecino Inés Acosta en 1°A (+5491166660001) |
-| `CORRIENTES` | `CORRIENTES-1200` "Consorcio Corrientes 1200", "Av. Corrientes 1200, CABA": pisos 1–4 × A, B; vecinos Bruno Cáceres 4°B, Carla Díaz 3°A |
-| `CASO_CORRIENTES` | id del caso (en su estado inicial) de `CORRIENTES-1200-4B` |
-| `RIVADAVIA` | `R4520` (de la siembra de demo: 12 unidades, 12 vecinos) |
-| `AVENIDA` | `AVENIDA-DE-MAYO-900` de la "Administración Pereyra" (1 unidad) |
-| `CUENTA_PEREYRA` | `("pereyra@eliseo.test", "clave-pereyra-1")` |
-| `CUENTA_VACIA` | `("vacia@eliseo.test", "clave-vacia-1")`, "Administración Vacía" sin edificios |
-Con la fixture, el primero por nombre de la Administración Méndez es Acoyte 455; sin ella, Rivadavia 4520.
+**Datos sembrados por `edificios_extra`**: `ACOYTE` (`ACOYTE-455`, 1°A/1°B/2°A, Inés Acosta en 1°A),
+`CORRIENTES` (`CORRIENTES-1200`, pisos 1–4 × A, B; Bruno Cáceres 4°B, Carla Díaz 3°A, caso `CASO_CORRIENTES`),
+`RIVADAVIA` (`R4520`, 12 unidades, 12 vecinos), `AVENIDA` (`AVENIDA-DE-MAYO-900`, Pereyra),
+`CUENTA_PEREYRA`, `CUENTA_VACIA`. Con `edificios_extra`, el primero por nombre de Méndez es Acoyte 455;
+sin ella, Rivadavia 4520.
 
 ## Known gaps
 
-- VC-011: probado con `/edificios/{id}` y con una ruta de prueba que lee el `Caso`; con `/casos/{id}` real
-  en la iteración 5. "/vecinos lista sus vecinos" se verifica hoy solo por el selector (iteración 8).
-- VC-010: hoy solo para edificios y `POST /edificio-activo`; casos, derivaciones, documentos y fotos en
-  sus iteraciones.
-- VC-115/VC-116 siguen con la ruta de prueba; ya existe `GET /edificios/{id}` con `padron.consorcio`, así
-  que el test puede pasar a esa ruta (plan: iteración 7).
+- VC-038 (scroll horizontal dentro de la tarjeta con >8 deptos a 375 px sin scroll en el documento): la
+  estructura y el CSS están listos; se verifica con Playwright en la iteración 12.
+- VC-011: probado con `/edificios/{id}` y ruta de prueba; con `/casos/{id}` real en la iteración 5.
+  "/vecinos lista sus vecinos" se verifica hoy solo por el selector (iteración 8).
+- VC-010: hoy edificios, `POST /edificio-activo` y derivaciones; casos, documentos y fotos en sus iteraciones.
+- VC-115/VC-116 siguen con la ruta de prueba; pasar a `GET /edificios/{id}` (iteración 7).
 - VC-125 (c) en skip hasta la iteración 11.
 - El selector muestra solo el nombre (no la dirección del canvas): `servicio.consorcios` no la trae.
-- `app_header` sin avatar con iniciales: el canvas lo pinta con `#e6dcfd`/brand y VC-131 solo deja violeta en
-  `.c-avatar--selected`; queda pendiente (no está en el scope de la iteración 3).
-- VC-025: falta la parte "la celda de su unidad tiene `selected`" (corte, iteración 4).
-- VC-139: se probó con responder sin HTMX (303 → `/`); se vuelve a probar con "crear edificio" (iteración 7).
+- `app_header` sin avatar con iniciales (VC-131 solo deja violeta en `.c-avatar--selected`).
+- VC-139: probado con responder sin HTMX (303 → `/`); se vuelve a probar con "crear edificio" (iteración 7).
 - VC-137: falta "Dar de baja" (iteraciones 7–9).
 - "Revisar y decidir"/"Ver el caso" llevan a `/casos/{id}`, que da 404 hasta la iteración 5.
-- Sin capturas de pantalla ni suite completa en la iteración 3 (pedido del usuario).
 - Configuración: sin botón de copiar el código (alcanza con user-select: all, FR-106).
 - El selector necesita JS para abrirse (app.js); sin JS la lista queda oculta.
 - Fechas de la base (texto UTC) se muestran tal cual con `fecha`/`fecha_hora`; `hace` las toma como UTC.

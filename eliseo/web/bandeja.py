@@ -2,8 +2,9 @@
 arma las filas y los contadores. Solo conversiones de presentación (BR-001): los datos llegan de
 `servicio.bandeja` y `padron.unidades`.
 
-La selección viaja en la query como `sel=<tipo>-<id>` (`caso-12`, `derivacion-7`); el tipo es el de
-`servicio.Item.tipo`. La iteración 4 suma `unidad-<unidad_id>` para las celdas sin elementos.
+La selección viaja en la query como `sel=<tipo>-<id>` (`caso-12`, `derivacion-7`, `unidad-R4520-5A`);
+para los elementos de la bandeja el tipo es el de `servicio.Item.tipo`, y `unidad-<unidad_id>`
+selecciona una unidad del corte sin elementos pendientes (FR-035).
 """
 from __future__ import annotations
 
@@ -14,12 +15,13 @@ from urllib.parse import urlencode
 from eliseo.panel import servicio
 from eliseo.web.i18n import _
 
-# Grupo de servicio.GRUPOS → variante de estado de badge, avatar (y unit_cell en la iteración 4).
+# Grupo de servicio.GRUPOS → variante de estado de badge, avatar y unit_cell.
 ESTADOS = {"urgencias": "urgente", "pendientes": "pendiente", "sin_fuente": "consulta", "hablar": "persona",
            "incompletos": "incompleto"}
 # Grupos cuyas filas muestran lo que escribió el vecino (entre comillas).
 GRUPOS_CON_CITA = {"urgencias", "sin_fuente", "hablar"}
 PATRON_SEL = re.compile(r"^(caso|derivacion)-(\d+)$")
+PATRON_SEL_UNIDAD = re.compile(r"^unidad-([A-Za-z0-9_-]+)$")
 
 
 def grupos_en_orden() -> list[str]:
@@ -59,6 +61,11 @@ def clave(item: servicio.Item) -> str:
     return f"{item.tipo}-{item.id}"
 
 
+def clave_unidad(unidad_id: str) -> str:
+    """El valor de `sel` de una unidad del corte sin elementos: `unidad-<unidad_id>`."""
+    return f"unidad-{unidad_id}"
+
+
 def url(grupo: str | None = None, sel: str | None = None, base: str = "/") -> str:
     """`/`, `/bandeja/lista` o `/bandeja/detalle` con `grupo` y `sel` (solo los que tienen valor)."""
     query = {k: v for k, v in (("grupo", grupo), ("sel", sel)) if v}
@@ -68,9 +75,10 @@ def url(grupo: str | None = None, sel: str | None = None, base: str = "/") -> st
 @dataclass
 class Vista:
     grupo: str | None  # el filtro activo (None: todos)
-    sel: str | None  # la clave del elemento elegido, o None
+    sel: str | None  # la clave del elemento o unidad elegida, o None
     sel_pedida: str | None  # la `sel` que llegó en la query (se conserva al refrescar)
     elegido: tuple[str, servicio.Item] | None  # (grupo, item) del elemento elegido
+    unidad_elegida: str | None  # unidad_id si sel=unidad-<unidad_id> (FR-035)
     filas: list[dict]
     filtros: list[dict]
     total: int
@@ -96,18 +104,26 @@ def armar(grupos: dict[str, list[servicio.Item]], grupo: str | None, sel: str | 
 
     - `grupo` desconocido se ignora (todos los grupos).
     - Sin `sel`: el primer elemento visible (FR-029). Con una `sel` que sigue en la bandeja: ese
-      elemento (FR-028), aunque el filtro sea otro. Con una `sel` que ya no está: ninguno.
+      elemento (FR-028), aunque el filtro sea otro. Con `sel=unidad-<id>` de una unidad del
+      edificio: esa unidad (FR-035). Con una `sel` que ya no está: ninguno.
     - `unidades`: `unidad_id` → etiqueta ("4°B"), para el círculo de cada fila."""
     grupo = grupo if grupo in grupos else None
     sel = sel or None
     orden = grupos_en_orden()
     por_clave = {clave(i): (g, i) for g in orden for i in grupos.get(g, [])}
     visibles = [(g, i) for g in orden if grupo in (None, g) for i in grupos.get(g, [])]
+    unidad_elegida = None
     if sel is None:
         elegido = visibles[0] if visibles else None
+    elif PATRON_SEL.match(sel):
+        elegido = por_clave.get(sel)
+    elif (m := PATRON_SEL_UNIDAD.match(sel)) and m.group(1) in unidades:
+        elegido = None
+        unidad_elegida = m.group(1)
     else:
-        elegido = por_clave.get(sel) if PATRON_SEL.match(sel) else None
-    elegida = clave(elegido[1]) if elegido else None
+        elegido = None
+    elegida = (clave(elegido[1]) if elegido
+               else (clave_unidad(unidad_elegida) if unidad_elegida else None))
 
     etiquetas = etiquetas_elemento()
     filas = [{
@@ -126,5 +142,6 @@ def armar(grupos: dict[str, list[servicio.Item]], grupo: str | None, sel: str | 
     nombres = etiquetas_grupo()
     filtros = [{"grupo": g, "etiqueta": nombres[g], "cantidad": len(grupos.get(g, [])), "activo": g == grupo,
                 "href": "/" if g == grupo else url(g)} for g in orden]
-    return Vista(grupo=grupo, sel=elegida, sel_pedida=sel, elegido=elegido, filas=filas, filtros=filtros,
+    return Vista(grupo=grupo, sel=elegida, sel_pedida=sel, elegido=elegido, unidad_elegida=unidad_elegida,
+                 filas=filas, filtros=filtros,
                  total=sum(len(grupos.get(g, [])) for g in orden), urgencias=len(grupos.get("urgencias", [])))

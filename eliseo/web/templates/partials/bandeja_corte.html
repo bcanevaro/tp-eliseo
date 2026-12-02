@@ -1,0 +1,16 @@
+{#- #bandeja-corte: el corte del edificio activo con su leyenda (FR-030 a FR-038). Con `oob` se manda
+    fuera de banda para mantener la celda seleccionada y la unidad de arriba sincronizadas con la lista. -#}
+{% from "components/card.html" import card %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/building_elevation.html" import building_elevation %}
+{% from "components/legend.html" import legend %}
+<div class="p-bandeja__corte" id="bandeja-corte"{% if oob | default(false) %} hx-swap-oob="true"{% endif %}>
+  {% call card(variante="flush", etiqueta=edificio_nombre, llena=True) %}
+  <div class="p-bandeja__corte-cuerpo">
+    {{ section_header(edificio_nombre, bajada=bajada_unidades, nivel=2, tamano="panel",
+                      accion={"texto": _("Ficha del edificio"), "href": "/edificios/" ~ consorcio_id, "variante": "secondary"}) }}
+    {{ building_elevation(corte, variante="completa", etiqueta=_("Corte del edificio %(nombre)s", nombre=edificio_nombre)) }}
+    {{ legend(leyenda, etiqueta=_("Estados del corte")) }}
+  </div>
+  {% endcall %}
+</div>

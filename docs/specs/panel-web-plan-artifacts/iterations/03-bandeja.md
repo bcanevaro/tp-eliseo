@@ -1,6 +1,6 @@
 # Iteración 3 — Bandeja (lista, filtros, detalle y respuestas)
 
-- **SHA:** (pending — user commits). Rama `feat/panel-web`.
+- **SHA:** `809d08f`. Rama `feat/panel-web`.
 - **Decisiones:** D-012, D-013.
 
 ## Criterios

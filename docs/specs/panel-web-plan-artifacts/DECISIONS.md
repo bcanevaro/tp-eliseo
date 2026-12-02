@@ -136,3 +136,16 @@
   `#e6dcfd` sobre `#6d35e8` ≈ 4,8:1.
 - **Rejected:** valores sueltos; estilos en `pages/bandeja.css`.
 - **Consequences:** `--color-brand-soft-border` solo en componentes de BR-022 (lo usa `inbox_row`).
+
+## D-014: Tokens del corte del edificio y franja PB sin texto  (Iteration 4)
+- **Context:** D-007 pide llevar los valores del canvas a `tokens.css` y §7.3; además, el canvas escribe
+  "Hall y portería" en la franja PB, pero FR-031 y VC-031 exigen "sin texto adicional" cuando no hay piso 0.
+- **Decision:** se agregan `--color-cell-border #e7e4f0`, `--color-elevation-roof #f0edf8`,
+  `--color-elevation-pb #f7f6fb`, `--radius-swatch 3px`, `--radius-roof 4px`, `--radius-cell 9px` y
+  `--shadow-cell-selected 0 0 0 4px rgb(109 53 232 / 0.18)` en `tokens.css` y §7.3 (spec v0.7). La franja
+  PB sin piso 0 lleva solo la etiqueta "PB" y ningún texto interior (manda la spec). El desplazamiento
+  horizontal de FR-038 usa `min-width: calc(var(--columnas) * 96px + 32px)` en el cuerpo del corte con
+  `overflow-x: auto` en `.c-building-elevation--completa` para mantener techo, filas, PB y letras alineados.
+- **Rejected:** copiar "Hall y portería" del canvas (rompe VC-031); `width: max-content` (nombres largos
+  de vecinos ensanchan columnas y disparan scroll con pocos deptos).
+- **Consequences:** ninguno es par texto/fondo (NFR-003 sin cambios). `corte.grilla` conserva su forma.

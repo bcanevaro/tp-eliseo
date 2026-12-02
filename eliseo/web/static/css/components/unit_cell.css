@@ -1,0 +1,164 @@
+.c-unit-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-0-25);
+  min-width: 0;
+  min-height: var(--tap);
+  padding: var(--space-1) var(--space-2-5);
+  border: 1px solid var(--color-cell-border);
+  border-radius: var(--radius-cell);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+  text-decoration: none;
+  overflow: hidden;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.c-unit-cell:hover {
+  text-decoration: none;
+}
+
+.c-unit-cell:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.c-unit-cell__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.c-unit-cell__etiqueta {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  color: var(--color-text);
+}
+
+.c-unit-cell__cantidad {
+  flex-shrink: 0;
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.c-unit-cell__subtitulo {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Estados */
+.c-unit-cell--vacia {
+  background: var(--color-surface);
+  border-color: var(--color-cell-border);
+}
+
+.c-unit-cell--vacia:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
+.c-unit-cell--vacia .c-unit-cell__etiqueta {
+  color: var(--color-text-2);
+}
+
+.c-unit-cell--vacia .c-unit-cell__subtitulo {
+  color: var(--color-text-muted);
+}
+
+.c-unit-cell--urgente {
+  background: var(--color-urgente-bg);
+  border-color: var(--color-urgente-border);
+}
+
+.c-unit-cell--urgente .c-unit-cell__subtitulo,
+.c-unit-cell--urgente .c-unit-cell__cantidad {
+  color: var(--color-urgente-fg);
+}
+
+.c-unit-cell--pendiente {
+  background: var(--color-pendiente-bg);
+  border-color: var(--color-pendiente-border);
+}
+
+.c-unit-cell--pendiente .c-unit-cell__subtitulo,
+.c-unit-cell--pendiente .c-unit-cell__cantidad {
+  color: var(--color-pendiente-fg);
+}
+
+.c-unit-cell--consulta {
+  background: var(--color-consulta-bg);
+  border-color: var(--color-consulta-border);
+}
+
+.c-unit-cell--consulta .c-unit-cell__subtitulo,
+.c-unit-cell--consulta .c-unit-cell__cantidad {
+  color: var(--color-consulta-fg);
+}
+
+.c-unit-cell--persona {
+  background: var(--color-persona-bg);
+  border-color: var(--color-persona-border);
+}
+
+.c-unit-cell--persona .c-unit-cell__subtitulo,
+.c-unit-cell--persona .c-unit-cell__cantidad {
+  color: var(--color-persona-fg);
+}
+
+.c-unit-cell--incompleto {
+  background: var(--color-incompleto-bg);
+  border: 1px dashed var(--color-incompleto-border);
+}
+
+.c-unit-cell--incompleto .c-unit-cell__subtitulo,
+.c-unit-cell--incompleto .c-unit-cell__cantidad {
+  color: var(--color-incompleto-fg);
+}
+
+/* Unidad de arriba de un caso seleccionado (FR-036) */
+.c-unit-cell--arriba {
+  background: var(--color-surface);
+  border: 1.5px dashed var(--color-brand);
+}
+
+.c-unit-cell--arriba .c-unit-cell__etiqueta {
+  color: var(--color-text);
+}
+
+.c-unit-cell--arriba .c-unit-cell__subtitulo {
+  color: var(--color-brand-strong);
+}
+
+/* Celda seleccionada (sincronizada con la lista) */
+.c-unit-cell--selected,
+.c-unit-cell--selected:hover {
+  background: var(--color-brand);
+  border: 1px solid var(--color-brand);
+  box-shadow: var(--shadow-cell-selected);
+}
+
+.c-unit-cell--selected .c-unit-cell__etiqueta {
+  color: var(--color-on-brand);
+}
+
+.c-unit-cell--selected .c-unit-cell__subtitulo {
+  color: var(--color-brand-tint);
+}
+
+.c-unit-cell--selected .c-unit-cell__cantidad {
+  background: var(--color-on-brand-ghost);
+  color: var(--color-on-brand);
+}

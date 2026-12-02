@@ -1,10 +1,10 @@
 {#- building_elevation(grilla, variante="compact", etiqueta=None): corte del edificio por pisos y deptos.
-    `grilla`: lo que arma `eliseo.web.corte.grilla(unidades)`: dict con `deptos` (lista ordenada) y
-    `filas` (de mayor a menor piso), cada fila un dict con `piso` y `celdas` (una por depto: la
-    unidad de padron.unidades, o None si en ese piso falta ese depto).
-    Variantes: compact (miniatura neutra de la lista de edificios: un bloque por unidad, sin texto;
-    decorativa salvo que se pase `etiqueta`). La variante completa (celdas activables con estado,
-    unit_cell y legend) llega en la iteración 4 y se agrega como otra rama de este macro. -#}
+    - `variante="compact"`: recibe `eliseo.web.corte.grilla(unidades)` (`deptos` y `filas` con `piso`
+      y `celdas`); dibuja la miniatura neutra de la lista de edificios (un bloque por unidad, sin texto).
+    - `variante="completa"`: recibe `eliseo.web.corte.grilla_bandeja(...)` (misma forma más `tiene_pb`,
+      `fila.etiqueta` y celdas enriquecidas para `unit_cell`); dibuja el corte interactivo de la bandeja
+      con techo, etiquetas de piso, huecos no activables, franja PB si no hay piso 0 y letras de depto. -#}
+{% from "components/unit_cell.html" import unit_cell %}
 {% macro building_elevation(grilla, variante="compact", etiqueta=None) -%}
 {% if variante == "compact" %}
 <div class="c-building-elevation c-building-elevation--compact" style="--columnas: {{ [grilla.deptos | length, 1] | max }}"
@@ -14,6 +14,44 @@
   <span class="c-building-elevation__piso{% if celda is none %} c-building-elevation__piso--hueco{% endif %}"></span>
   {% endfor %}
   {% endfor %}
+</div>
+{% elif variante == "completa" %}
+<div class="c-building-elevation c-building-elevation--completa" style="--columnas: {{ [grilla.deptos | length, 1] | max }}"
+  {%- if etiqueta %} role="region" aria-label="{{ etiqueta }}"{% endif %}>
+  <div class="c-building-elevation__cuerpo">
+    <div class="c-building-elevation__fila">
+      <span class="c-building-elevation__piso-etiqueta" aria-hidden="true"></span>
+      <div class="c-building-elevation__techo" aria-hidden="true"></div>
+    </div>
+    {% for fila in grilla.filas %}
+    <div class="c-building-elevation__fila">
+      <span class="c-building-elevation__piso-etiqueta">{{ fila.etiqueta }}</span>
+      <div class="c-building-elevation__celdas">
+        {% for celda in fila.celdas %}
+        {% if celda is none %}
+        <span class="c-building-elevation__hueco" aria-hidden="true"></span>
+        {% else %}
+        {{ unit_cell(celda.etiqueta, subtitulo=celda.subtitulo, estado=celda.estado,
+                     cantidad=celda.cantidad, selected=celda.selected, arriba=celda.arriba,
+                     href=celda.href, aria_label=celda.aria_label, attrs=celda.attrs) }}
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+    {% if not grilla.get("tiene_pb") %}
+    <div class="c-building-elevation__fila">
+      <span class="c-building-elevation__piso-etiqueta">{{ _("PB") }}</span>
+      <div class="c-building-elevation__pb" aria-hidden="true"></div>
+    </div>
+    {% endif %}
+    <div class="c-building-elevation__fila">
+      <span class="c-building-elevation__piso-etiqueta" aria-hidden="true"></span>
+      <div class="c-building-elevation__deptos" aria-hidden="true">
+        {% for depto in grilla.deptos %}<span class="c-building-elevation__depto">{{ depto }}</span>{% endfor %}
+      </div>
+    </div>
+  </div>
 </div>
 {% endif %}
 {%- endmacro %}

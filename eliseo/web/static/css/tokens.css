@@ -20,7 +20,10 @@
   --color-surface-hover: #f7f5fd; /* fila de la bandeja bajo el puntero */
   --color-border: #ecebf3;
   --color-border-strong: #ddd6f3;
+  --color-cell-border: #e7e4f0; /* borde de celda sin elementos */
   --color-elevation-mini: #e6e3ee; /* pisos de la miniatura del edificio */
+  --color-elevation-roof: #f0edf8; /* techo del corte del edificio */
+  --color-elevation-pb: #f7f6fb; /* franja PB neutra sin unidades */
 
   /* Texto */
   --color-text: #1c1a27;
@@ -70,7 +73,10 @@
 
   /* Radios */
   --radius-xs: 2px; /* pisos de la miniatura */
+  --radius-swatch: 3px; /* muestra de la leyenda */
+  --radius-roof: 4px; /* techo del corte */
   --radius-sm: 8px;
+  --radius-cell: 9px; /* celda del corte */
   --radius-mark-sm: 10px; /* logo de la barra */
   --radius-thumb: 10px; /* miniatura del edificio */
   --radius-mark-md: 11px; /* logo del ingreso */
@@ -107,4 +113,5 @@
   --shadow-card: 0 10px 30px rgb(76 46 160 / 0.08);
   --shadow-card-hover: 0 10px 30px rgb(76 46 160 / 0.10); /* tarjeta enlazada bajo el puntero */
   --shadow-pill: 0 1px 2px rgb(28 26 39 / 0.06);
+  --shadow-cell-selected: 0 0 0 4px rgb(109 53 232 / 0.18); /* halo de la celda seleccionada */
 }

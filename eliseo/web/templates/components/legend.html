@@ -1,0 +1,12 @@
+{#- legend(items, etiqueta=None): leyenda de los 5 estados del corte del edificio (FR-037).
+    `items`: lista de dicts `{"estado": str, "etiqueta": str}` (ver `eliseo.web.corte.leyenda`). -#}
+{% macro legend(items, etiqueta=None) -%}
+<ul class="c-legend"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
+  {% for item in items %}
+  <li class="c-legend__item">
+    <span class="c-legend__muestra c-legend__muestra--{{ item.estado }}" aria-hidden="true"></span>
+    <span class="c-legend__texto">{{ item.etiqueta }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}

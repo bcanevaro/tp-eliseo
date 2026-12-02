@@ -1,0 +1,19 @@
+{#- unit_cell(etiqueta, subtitulo=None, estado="vacia", cantidad=0, selected=False, arriba=False,
+    href=None, aria_label=None, attrs={}): celda de una unidad dentro de `building_elevation`
+    completa (FR-032 a FR-037). `estado`: vacia o cualquiera de `bandeja.ESTADOS` (urgente,
+    pendiente, consulta, persona, incompleto). `cantidad`: si es > 1 muestra el contador. `selected`:
+    selección sincronizada con la lista. `arriba`: unidad del piso inmediato superior al caso elegido. -#}
+{% macro unit_cell(etiqueta, subtitulo=None, estado="vacia", cantidad=0, selected=False, arriba=False,
+                   href=None, aria_label=None, attrs={}) -%}
+<a class="c-unit-cell c-unit-cell--{{ estado }}{% if arriba %} c-unit-cell--arriba{% endif %}{% if selected %} c-unit-cell--selected{% endif %}"
+   href="{{ href }}"
+   {%- if aria_label %} aria-label="{{ aria_label }}"{% endif %}
+   {%- if selected %} aria-current="true"{% endif %}
+   {{- attrs | xmlattr }}>
+  <span class="c-unit-cell__cabecera">
+    <span class="c-unit-cell__etiqueta">{{ etiqueta }}</span>
+    {% if cantidad and cantidad > 1 %}<span class="c-unit-cell__cantidad">{{ cantidad }}</span>{% endif %}
+  </span>
+  {% if subtitulo %}<span class="c-unit-cell__subtitulo">{{ subtitulo }}</span>{% endif %}
+</a>
+{%- endmacro %}

@@ -1,9 +1,14 @@
-"""Presentación del corte del edificio (spec panel-web §4.3): agrupa las unidades por piso y depto.
+"""Presentación del corte del edificio (spec panel-web §4.3): agrupa las unidades por piso y depto,
+y las enriquece con el estado de la bandeja, el primer vecino y la unidad de arriba.
 
-Es una conversión de presentación (BR-001, excepción): no consulta nada, recibe lo que devuelve
-`padron.unidades`. La iteración 4 la extiende con el estado de cada celda para la bandeja.
+Es una conversión de presentación (BR-001, excepción): no consulta nada, recibe lo que devuelven
+`padron.unidades`, `servicio.vecinos` y `servicio.bandeja`.
 """
 from __future__ import annotations
+
+from eliseo.panel import servicio
+from eliseo.web import bandeja
+from eliseo.web.i18n import _
 
 
 def grilla(unidades: list[dict]) -> dict:
@@ -16,4 +21,132 @@ def grilla(unidades: list[dict]) -> dict:
     return {
         "deptos": deptos,
         "filas": [{"piso": p, "celdas": [por_posicion.get((p, d)) for d in deptos]} for p in pisos],
+    }
+
+
+def etiqueta_piso(piso: int) -> str:
+    """Etiqueta visible de una fila del corte (FR-031): "PB" para piso 0, "<n>°" para el resto."""
+    return _("PB") if piso == 0 else f"{piso}°"
+
+
+def leyenda() -> list[dict]:
+    """Los 5 estados del corte en el orden de prioridad de FR-021 (FR-037)."""
+    etiquetas = {
+        "urgencias": _("Urgencia"),
+        "pendientes": _("Por aprobar"),
+        "sin_fuente": _("Consulta sin fuente"),
+        "hablar": _("Pide una persona"),
+        "incompletos": _("Incompleto"),
+    }
+    return [{"estado": bandeja.ESTADOS[g], "etiqueta": etiquetas[g]} for g in bandeja.grupos_en_orden()]
+
+
+def _unidad_arriba(unidades: list[dict], elegido: tuple[str, servicio.Item] | None) -> str | None:
+    """FR-036: si hay un caso seleccionado, el `unidad_id` del piso inmediato superior con el mismo
+    depto, o None si no existe."""
+    if not elegido or elegido[1].tipo != "caso" or not elegido[1].unidad_id:
+        return None
+    por_id = {u["unidad_id"]: u for u in unidades}
+    actual = por_id.get(elegido[1].unidad_id)
+    if not actual:
+        return None
+    por_posicion = {(int(u["piso"]), str(u["depto"])): u["unidad_id"] for u in unidades}
+    return por_posicion.get((int(actual["piso"]) + 1, str(actual["depto"])))
+
+
+def grilla_bandeja(
+    unidades: list[dict],
+    vecinos: list[dict],
+    grupos: dict[str, list[servicio.Item]],
+    *,
+    grupo_activo: str | None = None,
+    elegido: tuple[str, servicio.Item] | None = None,
+    unidad_elegida: str | None = None,
+) -> dict:
+    """Enriquece `grilla(unidades)` para la variante completa de `building_elevation` en la bandeja.
+
+    Conserva `deptos` y `filas` (`piso`, `etiqueta`, `celdas`) y agrega `tiene_pb` (True si hay
+    unidades en piso 0, FR-031). Cada celda no nula es el dict de la unidad más `etiqueta`,
+    `subtitulo`, `estado`, `cantidad`, `selected`, `arriba`, `sel`, `href`, `aria_label` y `attrs`.
+    """
+    base = grilla(unidades)
+    primer_vecino: dict[str, str] = {}
+    for v in vecinos:
+        primer_vecino.setdefault(v["unidad_id"], v["nombre"])
+
+    items_por_unidad: dict[str, list[tuple[str, servicio.Item]]] = {}
+    for g in bandeja.grupos_en_orden():
+        for item in grupos.get(g, []):
+            if item.unidad_id:
+                items_por_unidad.setdefault(item.unidad_id, []).append((g, item))
+
+    unidad_seleccionada = unidad_elegida or (elegido[1].unidad_id if elegido else None)
+    arriba_id = _unidad_arriba(unidades, elegido)
+    etiquetas_estado = bandeja.etiquetas_elemento()
+
+    filas = []
+    for fila in base["filas"]:
+        celdas = []
+        for u in fila["celdas"]:
+            if u is None:
+                celdas.append(None)
+                continue
+            uid = u["unidad_id"]
+            unidad_lab = u["unidad"]
+            items = items_por_unidad.get(uid, [])
+            cantidad = len(items)
+            selected = uid == unidad_seleccionada
+            arriba = (uid == arriba_id) and not selected
+            if items:
+                top_grupo, top_item = items[0]
+                estado = bandeja.ESTADOS[top_grupo]
+                texto_estado = etiquetas_estado[top_grupo]
+                sel_celda = bandeja.clave(top_item)
+                subtitulo = _("Unidad de arriba") if arriba else texto_estado
+                if arriba:
+                    aria_label = _("%(unidad)s, %(estado)s, Unidad de arriba",
+                                   unidad=unidad_lab, estado=texto_estado)
+                elif cantidad > 1:
+                    aria_label = _("%(unidad)s, %(estado)s (%(cantidad)s)",
+                                   unidad=unidad_lab, estado=texto_estado, cantidad=cantidad)
+                else:
+                    aria_label = _("%(unidad)s, %(estado)s", unidad=unidad_lab, estado=texto_estado)
+            else:
+                estado = "vacia"
+                sel_celda = bandeja.clave_unidad(uid)
+                vecino = primer_vecino.get(uid)
+                subtitulo = _("Unidad de arriba") if arriba else vecino
+                if arriba:
+                    aria_label = _("%(unidad)s, Unidad de arriba", unidad=unidad_lab)
+                elif vecino:
+                    aria_label = _("%(unidad)s, sin pendientes, %(vecino)s",
+                                   unidad=unidad_lab, vecino=vecino)
+                else:
+                    aria_label = _("%(unidad)s, sin pendientes", unidad=unidad_lab)
+            href = bandeja.url(grupo_activo, sel_celda)
+            attrs = {
+                "hx-get": bandeja.url(grupo_activo, sel_celda, "/bandeja/detalle"),
+                "hx-target": "#bandeja-detalle",
+                "hx-swap": "outerHTML",
+                "hx-push-url": href,
+            }
+            celdas.append({
+                **u,
+                "etiqueta": unidad_lab,
+                "subtitulo": subtitulo,
+                "estado": estado,
+                "cantidad": cantidad,
+                "selected": selected,
+                "arriba": arriba,
+                "sel": sel_celda,
+                "href": href,
+                "aria_label": aria_label,
+                "attrs": attrs,
+            })
+        filas.append({"piso": fila["piso"], "etiqueta": etiqueta_piso(fila["piso"]), "celdas": celdas})
+
+    return {
+        "deptos": base["deptos"],
+        "filas": filas,
+        "tiene_pb": any(f["piso"] == 0 for f in base["filas"]),
     }

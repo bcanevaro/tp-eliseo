@@ -20,14 +20,7 @@
       </div>
       {% endcall %}
     </div>
-    <div class="p-bandeja__corte" id="bandeja-corte">
-      {#- El corte del edificio llega en la iteración 4 (FR-030 a FR-038). -#}
-      {% call card(variante="flush", etiqueta=edificio_nombre, llena=True) %}
-      <div class="p-bandeja__corte-cuerpo">
-        {{ section_header(edificio_nombre, nivel=2, tamano="panel") }}
-      </div>
-      {% endcall %}
-    </div>
+    {% include "partials/bandeja_corte.html" %}
     {% include "partials/bandeja_detalle.html" %}
   </div>
 </div>
