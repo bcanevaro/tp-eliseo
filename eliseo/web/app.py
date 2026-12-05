@@ -4,9 +4,11 @@ Levantar:  ELISEO_SESSION_SECRET=... uvicorn eliseo.web.app:crear_app --factory 
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import time
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
@@ -165,6 +167,58 @@ def _http(request: Request, exc: StarletteHTTPException) -> Response:
 
 # ------------------------------------------------------------------ la app
 
+RUTA_WEBHOOK = "/telegram/webhook"
+
+
+def secreto_webhook(token: str) -> str:
+    """El secreto que Telegram manda en cada update (`X-Telegram-Bot-Api-Secret-Token`).
+
+    Sale del secreto de sesión y del token, así no hay otra variable que cargar."""
+    base = f"{env('ELISEO_SESSION_SECRET', default='')}:{token}".encode()
+    return hashlib.sha256(base).hexdigest()
+
+
+def url_webhook() -> str | None:
+    """URL pública del panel + RUTA_WEBHOOK. Render la da sola en RENDER_EXTERNAL_URL."""
+    base = env("ELISEO_URL_PUBLICA", default="") or env("RENDER_EXTERNAL_URL", default="")
+    return base.rstrip("/") + RUTA_WEBHOOK if base else None
+
+
+@asynccontextmanager
+async def _ciclo(app: FastAPI):
+    """Con ELISEO_BOT_EN_PANEL=1, el bot de Telegram corre en este mismo proceso (deploy en el plan
+    gratis de Render, que no tiene workers). Con TELEGRAM_MODO=webhook, Telegram le manda los
+    mensajes al panel y cada uno despierta al servicio si estaba dormido.
+    Si el bot no arranca, el panel sigue funcionando."""
+    bot = None
+    app.state.bot = None
+    app.state.secreto_webhook = None
+    if env("ELISEO_BOT_EN_PANEL", default="0") == "1":
+        from eliseo.canal import bot as bot_telegram
+
+        # uvicorn solo configura sus propios loggers: sin esto no se ve "Bot @… listo" ni la outbox.
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+        logging.getLogger("httpx").setLevel(logging.WARNING)
+        token = env("TELEGRAM_BOT_TOKEN", default="")
+        url = url_webhook() if env("TELEGRAM_MODO", default="polling") == "webhook" else None
+        if env("TELEGRAM_MODO", default="polling") == "webhook" and not url:
+            log.warning("TELEGRAM_MODO=webhook sin ELISEO_URL_PUBLICA ni RENDER_EXTERNAL_URL: uso polling")
+        if not token:
+            log.warning("ELISEO_BOT_EN_PANEL=1 sin TELEGRAM_BOT_TOKEN: el bot no arranca")
+        else:
+            secreto = secreto_webhook(token) if url else None
+            try:
+                bot = await bot_telegram.iniciar_en_proceso(token, webhook_url=url, secreto=secreto)
+                app.state.bot, app.state.secreto_webhook = bot, secreto
+            except Exception:  # noqa: BLE001 — un token malo no tiene que tirar el panel
+                log.exception("No arrancó el bot dentro del panel")
+    try:
+        yield
+    finally:
+        if bot is not None:
+            await bot_telegram.detener(bot)
+
+
 def crear_app() -> FastAPI:
     """La app del panel. Falla al arrancar sin `ELISEO_SESSION_SECRET` de 32 caracteres o más."""
     secreto = ses.validar_secreto(env("ELISEO_SESSION_SECRET", default=""))
@@ -173,7 +227,7 @@ def crear_app() -> FastAPI:
     i18n.cargar()
 
     app = FastAPI(title="Eliseo · Panel", docs_url=None, redoc_url=None, openapi_url=None,
-                  dependencies=[Depends(ses.verificar_csrf)])
+                  dependencies=[Depends(ses.verificar_csrf)], lifespan=_ciclo)
     app.state.templates = Jinja2Templates(env=plantillas.crear_entorno())
     app.state.sesiones = ses.SesionesAbiertas()
 
@@ -190,12 +244,13 @@ def crear_app() -> FastAPI:
 
     app.mount("/static", StaticFiles(directory=DIR_STATIC), name="static")
 
-    from eliseo.web.rutas import casos, configuracion, documentos, edificios, grupos, ingreso, inicio, simulador, vecinos
+    from eliseo.web.rutas import (casos, configuracion, documentos, edificios, grupos, ingreso, inicio, simulador,
+                                  telegram, vecinos)
 
     app.state.revisiones = documentos.RevisionesPendientes()
     app.state.simulador = simulador.ConversacionesSimulador()
 
     # Una ruta nueva: un módulo en rutas/ con `router = APIRouter()` y una línea acá.
-    for modulo in (ingreso, inicio, casos, grupos, edificios, vecinos, documentos, configuracion, simulador):
+    for modulo in (ingreso, inicio, casos, grupos, edificios, vecinos, documentos, configuracion, simulador, telegram):
         app.include_router(modulo.router)
     return app

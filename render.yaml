@@ -1,6 +1,9 @@
-# Blueprint de Render: el panel (web) y el bot de Telegram (worker), los dos con el Dockerfile.
+# Blueprint de Render, plan gratis: un solo servicio web corre el panel y, adentro, el bot de
+# Telegram (ELISEO_BOT_EN_PANEL=1), porque el plan free no tiene Background Workers. El bot usa
+# webhook (TELEGRAM_MODO=webhook): Telegram le manda cada mensaje al panel, y eso despierta al
+# servicio si se durmió. No hace falta ping. La URL pública la da Render (RENDER_EXTERNAL_URL).
 # La base, los checkpoints de los grafos y los archivos (documentos y fotos) viven en Supabase,
-# así que ningún servicio necesita disco propio. Pasos y variables en docs/panel/despliegue.md.
+# así que el servicio no necesita disco propio. Pasos y variables en docs/panel/despliegue.md.
 envVarGroups:
   - name: eliseo
     envVars:
@@ -48,31 +51,27 @@ envVarGroups:
 
 services:
   - type: web
-    name: eliseo-panel
+    name: eliseo
     runtime: docker
     dockerfilePath: ./Dockerfile
-    plan: starter
+    plan: free
     region: virginia
     healthCheckPath: /ingreso
-    # Crea las tablas que falten y carga la demo si no está; no borra nada.
-    preDeployCommand: python scripts/seed_db.py
+    # El plan free no tiene preDeployCommand: el seed (crea las tablas que falten y carga la demo si
+    # no está, sin borrar nada) corre al arrancar, antes del panel.
+    dockerCommand: >-
+      sh -c "python scripts/seed_db.py &&
+      exec uvicorn eliseo.web.app:crear_app --factory --workers 1 --host 0.0.0.0 --port $PORT
+      --proxy-headers --forwarded-allow-ips='*'"
     autoDeploy: true
     envVars:
       - fromGroup: eliseo
       - key: ELISEO_SESSION_SECRET
         generateValue: true
-
-  - type: worker
-    name: eliseo-bot
-    runtime: docker
-    dockerfilePath: ./Dockerfile
-    dockerCommand: python -m eliseo.canal.bot
-    plan: starter
-    region: virginia
-    # Una sola instancia: dos procesos con el mismo token de Telegram se pisan (error 409 Conflict).
-    numInstances: 1
-    autoDeploy: true
-    envVars:
-      - fromGroup: eliseo
+      - key: ELISEO_BOT_EN_PANEL
+        value: "1"
+      - key: TELEGRAM_MODO
+        value: webhook
+      # El token del bot de producción (otro bot de @BotFather, distinto del que usás en local).
       - key: TELEGRAM_BOT_TOKEN
         sync: false

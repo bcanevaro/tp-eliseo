@@ -61,5 +61,5 @@ Disponible únicamente cuando `ELISEO_DEMO=1` está encendido. Permite elegir un
 
 - **[Empezar](empezar.md):** cómo levantar el panel en local y con Docker, variables de entorno, cuenta de demo, tests y verificación de punta a punta.
 - **[Arquitectura](arquitectura.md):** cómo está armado `eliseo/web/`, por qué funciona así cada capa (sesión, CSRF, componentes, tokens CSS, idioma y HTMX) y cómo extenderlo.
-- **[Despliegue en la nube](despliegue.md):** el panel y el bot en Render con Supabase (`render.yaml`), variables y pasos.
+- **[Despliegue en la nube](despliegue.md):** el panel y el bot en un servicio gratis de Render con Supabase (`render.yaml`), variables y pasos.
 - **[Operación y solución de problemas](operacion.md):** limitaciones conocidas al desplegarlo y respuestas a problemas frecuentes de desarrollo y uso.

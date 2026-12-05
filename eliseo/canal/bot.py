@@ -201,6 +201,42 @@ def construir_app(token: str) -> Application:
     return app
 
 
+async def iniciar_en_proceso(token: str, webhook_url: str | None = None, secreto: str | None = None) -> Application:
+    """El bot dentro de otro proceso con su propio event loop (el panel, con ELISEO_BOT_EN_PANEL=1).
+
+    Para el plan gratis de Render, que no tiene workers: un solo servicio corre el panel y el bot.
+    `run_polling` no sirve ahí porque toma el loop y las señales del proceso.
+
+    Con `webhook_url`, Telegram le manda cada update al panel (`POST /telegram/webhook`, ver
+    `recibir_update`) en vez de que el bot lo vaya a buscar: así un mensaje despierta al servicio
+    dormido. Sin `webhook_url`, long polling como el bot suelto (que además borra el webhook).
+    """
+    app = construir_app(token)
+    await app.initialize()
+    if webhook_url:
+        await app.bot.set_webhook(webhook_url, secret_token=secreto, allowed_updates=Update.ALL_TYPES)
+        log.info("Webhook de Telegram: %s", webhook_url)
+    else:
+        await app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
+    await app.start()
+    await al_iniciar(app)  # post_init solo lo llama run_polling
+    return app
+
+
+async def recibir_update(app: Application, datos: dict) -> None:
+    """Un update que llegó por webhook: a la cola de la app, que lo procesa con los mismos handlers."""
+    await app.update_queue.put(Update.de_json(datos, app.bot))
+
+
+async def detener(app: Application) -> None:
+    # El webhook no se borra: tiene que seguir apuntando al panel para despertarlo con el próximo mensaje.
+    if app.updater.running:
+        await app.updater.stop()
+    if app.running:
+        await app.stop()
+    await app.shutdown()
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)

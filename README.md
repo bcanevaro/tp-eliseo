@@ -99,7 +99,7 @@ Abre en http://localhost:8000 y pide iniciar sesión (cuenta de demo: `admin@dem
 - **Configuración (`/configuracion`):** estado y generación del código `/admin <código>` para vincular el chat de avisos de Telegram donde tu administración recibe las urgencias.
 - **Simulador de vecino (`/simulador`, con `ELISEO_DEMO=1`):** un chat que usa el mismo runtime que el bot, para probar el flujo completo sin Telegram. Los mensajes que se aprueban en el panel aparecen ahí.
 
-La guía completa de uso, arranque, arquitectura y operación del panel está en [`docs/panel/`](docs/panel/README.md). Para subir el panel y el bot a la nube (Render + Supabase, con `render.yaml`): [`docs/panel/despliegue.md`](docs/panel/despliegue.md).
+La guía completa de uso, arranque, arquitectura y operación del panel está en [`docs/panel/`](docs/panel/README.md). Para subir el panel y el bot a la nube gratis (un servicio en Render free + Supabase, con `render.yaml`): [`docs/panel/despliegue.md`](docs/panel/despliegue.md).
 
 ## Bot de Telegram
 

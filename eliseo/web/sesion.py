@@ -29,7 +29,7 @@ LARGO_MINIMO_SECRETO = 32
 HOSTS_LOCALES = {"localhost", "127.0.0.1", "::1", "[::1]"}
 # BR-004: todo POST lleva token, salvo el ingreso (todavía no hay sesión) y la selección de vecino,
 # que no modifica nada (§7.5).
-POST_SIN_CSRF = {"/ingreso", "/vecinos/seleccion"}
+POST_SIN_CSRF = {"/ingreso", "/vecinos/seleccion", "/telegram/webhook"}
 ENCABEZADO_CSRF = "X-CSRF-Token"
 CAMPO_CSRF = "csrf_token"
 
