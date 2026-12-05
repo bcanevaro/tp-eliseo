@@ -57,18 +57,18 @@ services:
     plan: free
     region: virginia
     healthCheckPath: /ingreso
-    # El plan free no tiene preDeployCommand: el seed (crea las tablas que falten y carga la demo si
-    # no está, sin borrar nada) corre al arrancar, antes del panel.
-    dockerCommand: >-
-      sh -c "python scripts/seed_db.py &&
-      exec uvicorn eliseo.web.app:crear_app --factory --workers 1 --host 0.0.0.0 --port $PORT
-      --proxy-headers --forwarded-allow-ips='*'"
+    # Sin comillas: Render no las interpreta como un shell (las pasa tal cual al proceso).
+    dockerCommand: sh scripts/arrancar_panel.sh
     autoDeploy: true
     envVars:
       - fromGroup: eliseo
       - key: ELISEO_SESSION_SECRET
         generateValue: true
       - key: ELISEO_BOT_EN_PANEL
+        value: "1"
+      # El plan free no tiene preDeployCommand: el seed (crea las tablas que falten y carga la demo
+      # si no está, sin borrar nada) corre al arrancar (scripts/arrancar_panel.sh).
+      - key: ELISEO_SEED_AL_ARRANCAR
         value: "1"
       - key: TELEGRAM_MODO
         value: webhook
