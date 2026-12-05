@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Versión | 0.8 |
-| Última actualización | 2026-12-02 |
+| Versión | 0.9 |
+| Última actualización | 2026-12-05 |
 | Estado | Borrador para revisión |
 | Dueño | Federico Viera |
 | Referencia visual | Canvas "Eliseo Panel": https://claude.ai/artifact/GbJ7qRPxrvfuYgpvJXw4jv |
@@ -188,6 +188,23 @@ Prioridad MoSCoW: **M** = Must, **S** = Should, **C** = Could.
 - **FR-117 (M)** Given el diálogo de confirmación de un caso, When `servicio.decidir` lanza una excepción distinta de `ValueError`, Then el diálogo sigue abierto con un `alert` de tipo `danger` que dice "No se pudo ejecutar la decisión. Revisá el estado del caso antes de reintentar." y un enlace que recarga el caso.
 - **FR-118 (M)** Given un formulario enviado con datos que el servicio rechaza (`DatoInvalido`, `ValidationError`, errores de documentos), When responde la ruta, Then el estado es 422 y el cuerpo es el mismo fragmento del formulario con los errores y lo escrito por el usuario; HTMX está configurado para reemplazar contenido con respuestas 422.
 
+### 4.14 Consumo de IA (`/consumo`, change `consumo-llm`)
+
+Agregada después de la migración desde Streamlit (no existía en el panel anterior). Spec de comportamiento: `openspec/changes/consumo-llm/specs/consumo-llm/spec.md`.
+
+- **FR-120 (M)** Given una sesión válida, When el administrador abre `/consumo`, Then ve el consumo de los modelos de lenguaje de **toda su administración** (no depende del edificio activo) en el período elegido, calculado por `eliseo.panel.consumo.resumen(sesion, periodo)`.
+- **FR-121 (M)** Given la página, When se muestra, Then incluye `nav_pills` con los períodos "Últimos 30 días" (`?periodo=30d`, por defecto), "Este mes" (`mes`) y "Mes anterior" (`anterior`); un valor desconocido cae al por defecto.
+- **FR-122 (M)** Given consumo en el período, When se muestra, Then incluye cinco `metric_tile`:
+  - costo estimado, con la cantidad de llamadas;
+  - tokens de entrada y de salida;
+  - costo por mensaje de vecino;
+  - costo por reclamo analizado;
+  - costo por unidad funcional llevado a 30 días, con el supuesto del plan de negocio y el `badge` "Dentro del supuesto" (`ok`) o "Por encima del supuesto" (`pendiente`).
+- **FR-123 (M)** Given consumo en el período, When se muestra, Then incluye el costo por día (`bar_chart`, todos los días del período), el reparto por componente (`share_list`), la tabla por edificio (enlazada a su ficha; un edificio dado de baja que consumió aparece sin enlace) y la tabla por modelo con su precio por millón de tokens ("Sin precio" si no tiene).
+- **FR-124 (M)** Given llamadas de modelos sin precio, When se muestra la página, Then aparece un `alert` de tipo `warning` con cuántas no suman al costo.
+- **FR-125 (M)** Given un período sin consumo, When se muestra la página, Then aparece el estado vacío "Todavía no hay consumo en este período" y no se dibujan métricas ni gráficos.
+- **FR-126 (M)** Given la página, When se muestra, Then termina con el `alert` "Cómo se calcula": precio de lista por millón de tokens, sin Pinecone ni el servidor, y la unidad funcional llevada a 30 días.
+
 ## 5. Business Rules
 
 ### 5.1 Arquitectura de la capa web
@@ -310,6 +327,9 @@ scripts/verificar_panel.py   # la corrida de VC-140
 | `brand_panel` | `c-brand-panel` | — | ingreso |
 | `code_box` | `c-code-box` | — | configuración |
 | `coefficient_bar` | `c-coefficient-bar` | — | edificio |
+| `metric_tile` | `c-metric-tile` | — | consumo |
+| `bar_chart` | `c-bar-chart` | lados `inicio` y `fin` de la columna (dónde se alinea el dato) | consumo |
+| `share_list` | `c-share-list` | — | consumo |
 
 Agregar un componente que no está en la tabla es válido si cumple BR-010 a BR-014.
 
@@ -352,6 +372,7 @@ Pares de contraste que verifica NFR-003: `--color-text`, `--color-text-2` y `--c
 | `GET /vecinos`, `POST /vecinos/seleccion`, `POST /vecinos`, `POST /vecinos/edicion`, `POST /vecinos/baja` | Padrón; formulario de edición del vecino elegido; alta; edición; baja (el teléfono va en el cuerpo, nunca en la URL) | 085–088 |
 | `GET /documentos`, `GET /documentos/plantilla/{tipo}`, `GET /documentos/{doc_id}/original`, `POST /documentos/revisar`, `POST /documentos/confirmar`, `POST /documentos/{doc_id}/baja`, `POST /documentos/reintentar` | Documentos | 095–103 |
 | `GET /configuracion`, `POST /configuracion/codigo-avisos` | Chat de avisos y cuenta | 105, 106 |
+| `GET /consumo` (query `periodo`) | Consumo de IA de la administración | 120–126 |
 | `GET /simulador`, `POST /simulador/mensaje` | Simulador (solo con `ELISEO_DEMO=1`) | 110–113 |
 
 `POST /vecinos/seleccion` recibe el teléfono en un campo oculto y no modifica nada; es POST solo para que el teléfono no viaje en la URL (BR-005), y como no modifica datos no exige el token de BR-004.

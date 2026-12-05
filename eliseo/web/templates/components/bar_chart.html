@@ -1,0 +1,26 @@
+{#- bar_chart(barras, etiqueta, maximo=None): gráfico de barras verticales de una sola serie (Consumo
+    de IA, costo por día). `barras`: lista de dicts `{altura, rotulo, dato, accesible, lado}`:
+      - `altura`: 0 a 100 (porcentaje del máximo del período; 0 dibuja solo la línea de base);
+      - `rotulo`: el texto del eje bajo la barra, o vacío para no rotular esa barra;
+      - `dato`: el valor que se ve al pasar el puntero o al enfocar la barra;
+      - `accesible`: el nombre accesible completo de la barra (fecha y valor);
+      - `lado`: "inicio" o "fin" alinea el dato a ese borde (las primeras y las últimas barras, para
+        que no se salga del gráfico); vacío lo centra. El dato no ocupa lugar hasta que se muestra.
+    `etiqueta`: nombre accesible del gráfico. `maximo`: el valor de la barra más alta (texto), que se
+    muestra arriba como referencia. Textos ya traducidos y formateados. -#}
+{% macro bar_chart(barras, etiqueta, maximo=None) -%}
+<figure class="c-bar-chart" aria-label="{{ etiqueta }}">
+  {% if maximo %}<figcaption class="c-bar-chart__maximo">{{ maximo }}</figcaption>{% endif %}
+  <div class="c-bar-chart__area" role="list">
+    {% for b in barras %}
+    <div class="c-bar-chart__columna{% if b.lado %} c-bar-chart__columna--{{ b.lado }}{% endif %}" role="listitem" tabindex="0" aria-label="{{ b.accesible }}">
+      <span class="c-bar-chart__dato" aria-hidden="true">{{ b.dato }}</span>
+      <span class="c-bar-chart__pista">
+        <span class="c-bar-chart__barra{% if not b.altura %} c-bar-chart__barra--cero{% endif %}" style="height: {{ b.altura }}%;"></span>
+      </span>
+      <span class="c-bar-chart__rotulo" aria-hidden="true">{{ b.rotulo }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</figure>
+{%- endmacro %}

@@ -1,0 +1,22 @@
+{#- share_list(items, etiqueta=None): reparto de un total entre partes (Consumo de IA, costo por
+    componente), una fila por parte con su barra de proporción. `items`: lista de dicts
+    `{nombre, valor, detalle, porcentaje, porcentaje_texto}`: `valor` es el monto ya formateado,
+    `detalle` una línea secundaria (p. ej. llamadas y tokens) y `porcentaje` el ancho de la barra
+    (0 a 100). Textos ya traducidos y formateados. -#}
+{% macro share_list(items, etiqueta=None) -%}
+<ul class="c-share-list"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
+  {% for i in items %}
+  <li class="c-share-list__item">
+    <span class="c-share-list__fila">
+      <span class="c-share-list__nombre">{{ i.nombre }}</span>
+      <span class="c-share-list__valor">{{ i.valor }}</span>
+    </span>
+    <span class="c-share-list__pista" aria-hidden="true"><span class="c-share-list__barra" style="width: {{ i.porcentaje }}%;"></span></span>
+    <span class="c-share-list__fila">
+      <span class="c-share-list__detalle">{{ i.detalle }}</span>
+      <span class="c-share-list__porcentaje">{{ i.porcentaje_texto }}</span>
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}

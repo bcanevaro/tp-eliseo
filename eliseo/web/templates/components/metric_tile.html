@@ -1,0 +1,21 @@
+{#- metric_tile(etiqueta, valor, nota=None, estado=None): una métrica destacada dentro de su tarjeta
+    (Consumo de IA): la etiqueta, el valor grande y una nota debajo. `estado`: dict opcional con
+    `texto` y `variante` (de badge) que se dibuja junto a la nota. Textos y valores ya formateados. -#}
+{% from "components/badge.html" import badge %}
+{% from "components/card.html" import card %}
+{% macro metric_tile(etiqueta, valor, nota=None, estado=None) -%}
+<div class="c-metric-tile">
+  {% call card(llena=True) %}
+  <div class="c-metric-tile__cuerpo">
+    <span class="c-metric-tile__etiqueta">{{ etiqueta }}</span>
+    <span class="c-metric-tile__valor">{{ valor }}</span>
+    {% if nota or estado %}
+    <span class="c-metric-tile__pie">
+      {% if nota %}<span class="c-metric-tile__nota">{{ nota }}</span>{% endif %}
+      {% if estado %}{{ badge(estado.texto, variante=estado.variante) }}{% endif %}
+    </span>
+    {% endif %}
+  </div>
+  {% endcall %}
+</div>
+{%- endmacro %}

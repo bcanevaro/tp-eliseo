@@ -1,0 +1,87 @@
+{#- Consumo de IA de la administración (GET /consumo, spec consumo-llm). Contexto: `resumen`
+    (panel.consumo.Resumen), `periodos` y `periodo` (nav_pills), `rango`, `metricas`, `barras`, `maximo`,
+    `componentes` y las columnas y filas de las tablas de edificios y modelos (los arma rutas/consumo.py). -#}
+{% extends "layouts/app.html" %}
+{% from "components/alert.html" import alert %}
+{% from "components/bar_chart.html" import bar_chart %}
+{% from "components/card.html" import card %}
+{% from "components/data_table.html" import data_table %}
+{% from "components/empty_state.html" import empty_state %}
+{% from "components/metric_tile.html" import metric_tile %}
+{% from "components/nav_pills.html" import nav_pills %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/share_list.html" import share_list %}
+{% block titulo %}{{ _("Consumo de IA") }}{% endblock %}
+{% block contenido %}
+<div class="p-consumo">
+  {% call card() %}
+  <div class="p-consumo__encabezado">
+    {{ section_header(_("Consumo de IA"),
+                      bajada=_("Cuánto usó Eliseo los modelos de lenguaje en los edificios de %(administracion)s. %(rango)s.",
+                               administracion=sesion.administracion, rango=rango)) }}
+    {{ nav_pills(periodos, activo=periodo, etiqueta=_("Período")) }}
+  </div>
+  {% endcall %}
+
+  {% if resumen.sin_precio %}
+  {{ alert(ngettext("%(num)s llamada usó un modelo sin precio configurado y no suma al costo. Pedile al equipo de Eliseo que cargue su precio.",
+                    "%(num)s llamadas usaron modelos sin precio configurado y no suman al costo. Pedile al equipo de Eliseo que cargue sus precios.",
+                    resumen.sin_precio), tipo="warning") }}
+  {% endif %}
+
+  {% if resumen.hay_datos %}
+  <div class="p-consumo__metricas">
+    {% for m in metricas %}
+    {{ metric_tile(m.etiqueta, m.valor, nota=m.nota, estado=m.get("estado")) }}
+    {% endfor %}
+  </div>
+
+  <div class="p-consumo__columnas">
+    <div class="p-consumo__principal">
+      {% call card(etiqueta=_("Costo por día"), llena=True) %}
+      <div class="p-consumo__bloque p-consumo__bloque--llena">
+        {{ section_header(_("Costo por día"), bajada=_("Pasá el puntero o enfocá una barra para ver el detalle."),
+                          nivel=2, tamano="card") }}
+        {{ bar_chart(barras, _("Costo estimado por día del período"), maximo=maximo) }}
+      </div>
+      {% endcall %}
+    </div>
+    <aside class="p-consumo__lateral">
+      {% call card(etiqueta=_("Por componente"), llena=True) %}
+      <div class="p-consumo__bloque">
+        {{ section_header(_("Por componente"), bajada=_("Qué parte de Eliseo usó el modelo."), nivel=2, tamano="card") }}
+        {{ share_list(componentes, etiqueta=_("Costo por componente")) }}
+      </div>
+      {% endcall %}
+    </aside>
+  </div>
+
+  {% call card(etiqueta=_("Por edificio")) %}
+  <div class="p-consumo__bloque">
+    {{ section_header(_("Por edificio"), bajada=_("Mensajes de vecinos y reclamos analizados con IA en el período."),
+                      nivel=2, tamano="card") }}
+    {{ data_table(columnas_edificios, filas_edificios, etiqueta=_("Consumo por edificio")) }}
+  </div>
+  {% endcall %}
+
+  {% call card(etiqueta=_("Modelos y precios")) %}
+  <div class="p-consumo__bloque">
+    {{ section_header(_("Modelos y precios"), bajada=_("El costo se estima con el precio de lista de cada modelo, en dólares por millón de tokens."),
+                      nivel=2, tamano="card") }}
+    {{ data_table(columnas_modelos, filas_modelos, etiqueta=_("Consumo por modelo")) }}
+  </div>
+  {% endcall %}
+  {% else %}
+  {% call card() %}
+  {{ empty_state(
+    _("Todavía no hay consumo en este período"),
+    texto=_("Se registra cada vez que el bot usa un modelo de lenguaje para responder a un vecino o analizar un reclamo."),
+    icono="info",
+  ) }}
+  {% endcall %}
+  {% endif %}
+
+  {{ alert(_("Es una estimación: tokens por el precio de lista de cada modelo. No incluye la búsqueda en documentos (Pinecone) ni el servidor. El costo por unidad funcional se lleva a 30 días para compararlo con el supuesto mensual del plan de negocio."),
+           titulo=_("Cómo se calcula")) }}
+</div>
+{% endblock %}

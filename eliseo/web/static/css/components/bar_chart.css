@@ -1,0 +1,14 @@
+.c-bar-chart {display:flex;flex:1 1 auto;flex-direction:column;gap:var(--space-2);min-width:0;margin:0}
+.c-bar-chart__maximo {align-self:flex-start;font-size:var(--text-sm);color:var(--color-text-muted);font-variant-numeric:tabular-nums}
+.c-bar-chart__area {display:flex;flex:1 1 auto;align-items:stretch;gap:var(--space-half);min-height:200px;border-top:1px dashed var(--color-border)}
+.c-bar-chart__columna {position:relative;display:flex;flex:1 1 6px;flex-direction:column;min-width:6px;border-radius:var(--radius-xs);cursor:default}
+.c-bar-chart__columna:focus-visible {outline:var(--focus-ring);outline-offset:2px}
+.c-bar-chart__pista {display:flex;flex:1;flex-direction:column;justify-content:flex-end;border-bottom:1px solid var(--color-border-strong)}
+.c-bar-chart__barra {display:block;min-height:2px;border-radius:var(--radius-xs) var(--radius-xs) 0 0;background:var(--color-text-muted);transition:background-color 0.14s ease}
+.c-bar-chart__barra--cero {background:var(--color-border)}
+.c-bar-chart__columna:hover .c-bar-chart__barra, .c-bar-chart__columna:focus-visible .c-bar-chart__barra {background:var(--color-text)}
+.c-bar-chart__rotulo {display:flex;justify-content:center;min-height:var(--space-5);padding-top:var(--space-1);font-size:var(--text-sm);color:var(--color-text-muted);white-space:nowrap}
+.c-bar-chart__dato {position:absolute;top:0;left:50%;z-index:1;padding:var(--space-1) var(--space-2);transform:translateX(-50%);border-radius:var(--radius-sm);background:var(--color-inverse-bg);color:var(--color-inverse-fg);font-size:var(--text-sm);white-space:nowrap;display:none;pointer-events:none}
+.c-bar-chart__columna--inicio .c-bar-chart__dato {left:0;transform:none}
+.c-bar-chart__columna--fin .c-bar-chart__dato {right:0;left:auto;transform:none}
+.c-bar-chart__columna:hover .c-bar-chart__dato, .c-bar-chart__columna:focus-visible .c-bar-chart__dato {display:block}

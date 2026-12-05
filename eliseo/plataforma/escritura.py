@@ -151,3 +151,29 @@ def crear_pedido(conn: Conexion, caso_id: int, dictamen_id: int, tipo: str, desc
     conn.commit()
     (pid,) = conn.execute("SELECT id FROM pedidos WHERE dictamen_id = ? AND tipo = ?", (dictamen_id, tipo)).fetchone()
     return pid, cur.rowcount == 1
+
+
+def registrar_consumo(conn: Conexion, *, componente: str, modelo: str, tokens_entrada: int, tokens_salida: int,
+                      costo_usd: float | None, consorcio_id: str | None = None, caso_id: int | None = None,
+                      turno: str | None = None, ahora: datetime | None = None) -> None:
+    """Una llamada al LLM (spec consumo-llm). El edificio sale del hilo de la conversación o del
+    caso; la administración, del edificio. `dia` es la fecha de Buenos Aires de la llamada."""
+    from zoneinfo import ZoneInfo
+
+    if consorcio_id is None and caso_id is not None:
+        fila = conn.execute("SELECT consorcio_id FROM casos WHERE caso_id = ?", (caso_id,)).fetchone()
+        consorcio_id = fila["consorcio_id"] if fila else None
+    administracion_id = None
+    if consorcio_id is not None:
+        fila = conn.execute("SELECT administracion_id FROM consorcios WHERE consorcio_id = ?", (consorcio_id,)).fetchone()
+        administracion_id = fila["administracion_id"] if fila else None
+    ahora = ahora or datetime.now(timezone.utc)
+    dia = ahora.astimezone(ZoneInfo("America/Argentina/Buenos_Aires")).date().isoformat()
+    conn.execute(
+        "INSERT INTO consumo_llm (administracion_id, consorcio_id, caso_id, turno, componente, modelo,"
+        " tokens_entrada, tokens_salida, costo_usd, dia, creado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (administracion_id, consorcio_id, caso_id, turno, componente, modelo, tokens_entrada, tokens_salida,
+         costo_usd, dia, ahora.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")),
+    )
+    conn.commit()
+

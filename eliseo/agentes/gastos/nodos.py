@@ -33,7 +33,7 @@ def _modelo():
     from eliseo import llm
 
     try:
-        return llm.get_model()
+        return llm.get_model(componente="gastos")
     except KeyError:
         return None
 
