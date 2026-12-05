@@ -1,9 +1,17 @@
 """Deploy con un solo servicio (Render free): con ELISEO_BOT_EN_PANEL=1 el panel arranca el bot y,
 con TELEGRAM_MODO=webhook, recibe los mensajes de Telegram en /telegram/webhook."""
+import pytest
 from fastapi.testclient import TestClient
 
 from eliseo.canal import bot as bot_telegram
 from eliseo.web.app import crear_app
+
+
+@pytest.fixture(autouse=True)
+def _entorno(db_path, monkeypatch):
+    """Base temporal y secreto de sesión propios: en CI no hay .env."""
+    monkeypatch.setenv("ELISEO_SESSION_SECRET", "secreto-de-prueba-del-bot-en-el-panel-0123456789")
+    monkeypatch.setenv("ELISEO_DEMO", "0")
 
 
 class BotFalso:
