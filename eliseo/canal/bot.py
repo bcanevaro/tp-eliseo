@@ -21,7 +21,7 @@ from telegram import KeyboardButton, ReplyKeyboardMarkup, Update
 from telegram.constants import ChatAction
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
-from eliseo import ejecucion
+from eliseo import archivos, ejecucion
 from eliseo.canal import seguimiento
 from eliseo.canal.telegram import (
     AUDIO_NO_SOPORTADO,
@@ -33,14 +33,13 @@ from eliseo.canal.telegram import (
     normalizar_telefono,
     texto_saliente,
 )
-from eliseo.config import DATA_DIR, env
+from eliseo.config import env
 from eliseo.grafo import runtime
 from eliseo.plataforma.db import get_conn
 from eliseo.schemas import Adjunto, MensajeEntrante, MensajeSaliente
 
 log = logging.getLogger("eliseo.bot")
 EJECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="grafo")
-FOTOS_DIR = DATA_DIR / "fotos"
 CADA_OUTBOX_S = 3
 CADA_SEGUIMIENTO_S = 600
 
@@ -101,14 +100,14 @@ async def on_contacto(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
 
 async def on_foto(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     foto = update.message.photo[-1]  # la de mayor resolución
-    FOTOS_DIR.mkdir(parents=True, exist_ok=True)
-    ruta = FOTOS_DIR / f"{foto.file_unique_id}.jpg"
     try:
-        await (await context.bot.get_file(foto.file_id)).download_to_drive(ruta)
-    except Exception:  # noqa: BLE001 — sin la copia local, igual queda el file_id
-        log.exception("No se pudo descargar la foto")
+        contenido = bytes(await (await context.bot.get_file(foto.file_id)).download_as_bytearray())
+        # A Supabase Storage si está configurado (el panel puede correr en otra máquina), si no a data/fotos.
+        ruta = await asyncio.to_thread(archivos.guardar_foto, f"{foto.file_unique_id}.jpg", contenido)
+    except Exception:  # noqa: BLE001 — sin la copia, igual queda el file_id
+        log.exception("No se pudo guardar la foto")
         ruta = None
-    adjunto = Adjunto(tipo="foto", file_id=foto.file_id, ruta_local=str(ruta) if ruta else None, mime="image/jpeg")
+    adjunto = Adjunto(tipo="foto", file_id=foto.file_id, ruta_local=ruta, mime="image/jpeg")
     await responder(update, context, _base(update, texto=update.message.caption or "", adjuntos=[adjunto]))
 
 

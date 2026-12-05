@@ -28,9 +28,10 @@ def vincular_canal(conn: Conexion, canal: str, usuario_canal_id: str, telefono: 
 def registrar_caso(conn: Conexion, caso: Caso) -> Caso:
     ahora = _ahora()
     cur = conn.execute(
-        "INSERT INTO casos (consorcio_id, unidad_id, reclamo_json, estado, creado, actualizado) VALUES (?, ?, ?, ?, ?, ?)"
-        " RETURNING caso_id",
-        (caso.consorcio_id, caso.unidad_id, caso.reclamo.model_dump_json(), caso.estado.value, ahora, ahora),
+        "INSERT INTO casos (consorcio_id, unidad_id, reclamo_json, estado, creado, actualizado, grupo_id)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING caso_id",
+        (caso.consorcio_id, caso.unidad_id, caso.reclamo.model_dump_json(), caso.estado.value, ahora, ahora,
+         caso.grupo_id),
     )
     conn.commit()
     return caso.model_copy(update={"caso_id": cur.fetchone()["caso_id"]})
@@ -42,7 +43,7 @@ def obtener_caso(conn: Conexion, caso_id: int) -> Caso | None:
         return None
     return Caso(caso_id=f["caso_id"], consorcio_id=f["consorcio_id"], unidad_id=f["unidad_id"],
                 reclamo=ReclamoBorrador.model_validate_json(f["reclamo_json"]), estado=EstadoCaso(f["estado"]),
-                creado=f["creado"], actualizado=f["actualizado"])
+                creado=f["creado"], actualizado=f["actualizado"], grupo_id=f["grupo_id"])
 
 
 def cambiar_estado(conn: Conexion, caso_id: int, nuevo: EstadoCaso) -> Caso:

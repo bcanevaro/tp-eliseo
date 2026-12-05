@@ -67,7 +67,9 @@ class Cabeceras:
                     headers["Cache-Control"] = "no-store"
             await send(message)
 
-        await self.app(scope, receive, enviar)
+        # Cada consorcio se valida contra la base una vez por pedido (ver `servicio.recordar_permisos`).
+        with servicio.recordar_permisos():
+            await self.app(scope, receive, enviar)
 
 
 class Errores:
@@ -188,12 +190,12 @@ def crear_app() -> FastAPI:
 
     app.mount("/static", StaticFiles(directory=DIR_STATIC), name="static")
 
-    from eliseo.web.rutas import casos, configuracion, documentos, edificios, ingreso, inicio, simulador, vecinos
+    from eliseo.web.rutas import casos, configuracion, documentos, edificios, grupos, ingreso, inicio, simulador, vecinos
 
     app.state.revisiones = documentos.RevisionesPendientes()
     app.state.simulador = simulador.ConversacionesSimulador()
 
     # Una ruta nueva: un módulo en rutas/ con `router = APIRouter()` y una línea acá.
-    for modulo in (ingreso, inicio, casos, edificios, vecinos, documentos, configuracion, simulador):
+    for modulo in (ingreso, inicio, casos, grupos, edificios, vecinos, documentos, configuracion, simulador):
         app.include_router(modulo.router)
     return app

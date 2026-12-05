@@ -33,6 +33,11 @@ CASO_REGISTRADO = (
     "Registré tu reclamo con el número #{caso_id}. La administración lo va a revisar y te "
     "avisamos por acá con la respuesta y su fundamento."
 )
+# El vecino se suma a un reclamo que ya reportó otro vecino (spec agrupamiento): nunca se dice quién.
+CASO_AGRUPADO = (
+    "Registré tu reclamo con el número #{caso_id}. Ya teníamos registrado este problema y la "
+    "administración lo está revisando: te avisamos por acá con la respuesta y su fundamento."
+)
 
 PREGUNTAS_RECLAMO = {
     "ambiente": "¿En qué ambiente es? (baño, cocina, living…)",

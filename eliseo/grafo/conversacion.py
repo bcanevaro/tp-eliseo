@@ -12,19 +12,22 @@
 
 El siguiente paso lo decide este workflow según el ResultadoIntake, nunca un LLM.
 """
+import logging
 from datetime import datetime, timedelta, timezone
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
-from eliseo import textos
+from eliseo import agrupador, config, ejecucion, textos
 from eliseo.config import ttl_hilo_dias
 from eliseo.formato import normalizar
 from eliseo.grafo.estado import REINICIAR, EstadoConversacion
 from eliseo.grafo.nodos import NODOS_CONVERSACION
-from eliseo.plataforma import escritura, lectura
+from eliseo.plataforma import escritura, grupos, lectura
 from eliseo.plataforma.db import get_conn
 from eliseo.schemas import Caso, EstadoCaso, Intent, MensajeSaliente
+
+log = logging.getLogger(__name__)
 
 RAMA_POR_INTENT = {
     Intent.REGLAMENTO: "documental",
@@ -94,11 +97,41 @@ def no_entendido(state: EstadoConversacion) -> dict:
 
 
 def registrar_caso(state: EstadoConversacion) -> dict:
-    i = state["identidad"]
-    caso = Caso(consorcio_id=i.consorcio_id, unidad_id=i.unidad_id, reclamo=state["reclamo_en_curso"])
-    caso = escritura.registrar_caso(get_conn(), caso.transicionar(EstadoCaso.REGISTRADO))
-    return {"reclamo_en_curso": None, "casos_lanzados": [caso.caso_id],
-            "salidas": [MensajeSaliente(texto=textos.CASO_REGISTRADO.format(caso_id=caso.caso_id))]}
+    """Registra el reclamo. Si es la misma problemática que un reclamo común abierto (spec
+    agrupamiento), queda AGRUPADO: no lanza su propio análisis y se resuelve con el principal."""
+    i, conn = state["identidad"], get_conn()
+    reclamo = state["reclamo_en_curso"]
+    caso = Caso(consorcio_id=i.consorcio_id, unidad_id=i.unidad_id, reclamo=reclamo)
+    caso = escritura.registrar_caso(conn, caso.transicionar(EstadoCaso.REGISTRADO))
+    registrado = {"reclamo_en_curso": None, "casos_lanzados": [caso.caso_id],
+                  "salidas": [MensajeSaliente(texto=textos.CASO_REGISTRADO.format(caso_id=caso.caso_id))]}
+    if not config.agrupador_activo():
+        return registrado
+    try:
+        texto = _resumen_reclamo(reclamo)
+        decision, candidatos = agrupador.decidir(conn, i.consorcio_id, "reclamo", texto, reclamo)
+        grupo_id, sumado = agrupador.registrar(conn, consorcio_id=i.consorcio_id, tipo="reclamo", ref_tipo="caso",
+                                               ref_id=caso.caso_id, texto=texto, telefono=i.telefono,
+                                               decision=decision, candidatos=candidatos)
+    except Exception:  # sin agrupamiento, el reclamo sigue su camino de siempre
+        log.exception("No se pudo agrupar el caso %s", caso.caso_id)
+        return registrado
+    if not sumado:
+        return registrado
+    caso = escritura.cambiar_estado(conn, caso.caso_id, EstadoCaso.AGRUPADO)
+    caso = caso.model_copy(update={"grupo_id": grupo_id})
+    principal = grupos.miembros(conn, grupo_id)[0]
+    aprobado = ejecucion.decision_aprobada(conn, principal["ref_id"])
+    if aprobado is not None:
+        # El principal ya se aprobó: el vecino recibe esa respuesta con su número de caso.
+        ejecucion.aprobar_adherente(conn, (caso, i.telefono), *aprobado)
+    return {"reclamo_en_curso": None, "casos_lanzados": [],
+            "salidas": [MensajeSaliente(texto=textos.CASO_AGRUPADO.format(caso_id=caso.caso_id))]}
+
+
+def _resumen_reclamo(reclamo) -> str:
+    """Lo que ve el Agrupador como resumen del grupo: la descripción y dónde."""
+    return f"{reclamo.descripcion} ({reclamo.ambiente})" if reclamo.ambiente else reclamo.descripcion
 
 
 # ------------------------------------------------------------------ ruteo

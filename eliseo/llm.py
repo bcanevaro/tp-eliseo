@@ -19,9 +19,11 @@ def _proxy() -> dict:
     )
 
 
-def get_fast_model(temperature: float = 0) -> ChatOpenAI:
+def get_fast_model(temperature: float = 0, timeout: float | None = None) -> ChatOpenAI:
+    """Con `timeout`, sin reintentos: lo usa el Agrupador, que no puede demorar la respuesta al vecino."""
     modelo = env("LLM_MODEL_FAST", "LLM_MODEL")
-    return ChatOpenAI(model=modelo, temperature=temperature, **_proxy())
+    extra = {"timeout": timeout, "max_retries": 0} if timeout is not None else {}
+    return ChatOpenAI(model=modelo, temperature=temperature, **extra, **_proxy())
 
 
 def get_model(temperature: float = 0) -> ChatOpenAI:

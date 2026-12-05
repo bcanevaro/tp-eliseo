@@ -1,0 +1,24 @@
+{#- group_report(unidad, nombre, hace, texto, etiqueta, variante="neutral", nota=None, accion=None):
+    un reporte de un grupo de la misma problemática (spec agrupamiento): la unidad, quién lo
+    reportó, hace cuánto, su texto (entre comillas), una etiqueta de quién lo agrupó y, opcional,
+    una nota (el motivo del Agrupador) y una acción (p. ej. el botón Separar) que va por `caller`.
+    `variante`: la de badge para la etiqueta. Textos ya traducidos. -#}
+{% from "components/avatar.html" import avatar %}
+{% from "components/badge.html" import badge %}
+{% macro group_report(unidad, nombre, hace, texto, etiqueta, variante="neutral", nota=None) -%}
+<li class="c-group-report">
+  {{ avatar(unidad, estado=variante) }}
+  <div class="c-group-report__cuerpo">
+    <div class="c-group-report__linea">
+      <span class="c-group-report__nombre">{{ nombre }}</span>
+      {% if hace %}<span class="c-group-report__hace">{{ hace }}</span>{% endif %}
+    </div>
+    {% if texto %}<p class="c-group-report__texto">{{ texto }}</p>{% endif %}
+    <div class="c-group-report__pie">
+      {{ badge(etiqueta, variante=variante) }}
+      {% if nota %}<span class="c-group-report__nota">{{ nota }}</span>{% endif %}
+    </div>
+  </div>
+  {% if caller is defined %}<div class="c-group-report__accion">{{ caller() }}</div>{% endif %}
+</li>
+{%- endmacro %}

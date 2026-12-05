@@ -8,6 +8,10 @@
 {{ detail_header(det.vecino.unidad, detalle.estado, _("Caso #%(n)s · %(vecino)s", n=c.caso_id, vecino=det.vecino.nombre),
                  _("%(edificio)s · %(unidad)s", edificio=edificio_nombre, unidad=det.vecino.unidad),
                  _("Dictamen por aprobar"), texto=c.reclamo.descripcion) }}
+{% if det.grupo %}
+{{ definition_list([(_("Reportes"), ngettext("%(num)s vecino reportó este problema", "%(num)s vecinos reportaron este problema",
+                                               det.grupo | length))]) }}
+{% endif %}
 {% set d = det.dictamen %}
 {% if d %}
 {% set rec = d.recomendacion %}

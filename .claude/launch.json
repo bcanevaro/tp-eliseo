@@ -1,0 +1,24 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "panel",
+      "runtimeExecutable": ".venv\\Scripts\\uvicorn.exe",
+      "runtimeArgs": ["eliseo.web.app:crear_app", "--factory", "--workers", "1", "--port", "8000"],
+      "port": 8000
+    },
+    {
+      "name": "panel-local",
+      "runtimeExecutable": ".venv\\Scripts\\uvicorn.exe",
+      "runtimeArgs": ["eliseo.web.app:crear_app", "--factory", "--workers", "1", "--port", "8001"],
+      "port": 8001,
+      "env": {
+        "ELISEO_DB_URL": "",
+        "SUPABASE_URL": "",
+        "ELISEO_DB_PATH": "C:/Users/juani/AppData/Local/Temp/claude/s/213048265629/scratchpad/panel.db",
+        "ELISEO_CHECKPOINT_DB": "C:/Users/juani/AppData/Local/Temp/claude/s/213048265629/scratchpad/grafos.db",
+        "ELISEO_DEMO": "0"
+      }
+    }
+  ]
+}

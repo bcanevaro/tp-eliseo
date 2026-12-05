@@ -40,6 +40,14 @@
       </div>
       {% endcall %}
 
+      {% if grupo_vista.filas or grupo_vista.opciones %}
+      {% call card(etiqueta=_("Reportes del mismo problema")) %}
+      <div class="p-caso__bloque">
+        {% include "partials/grupo.html" %}
+      </div>
+      {% endcall %}
+      {% endif %}
+
       {% call card(etiqueta=_("Dictamen")) %}
       <div class="p-caso__bloque">
         {% if det.dictamen is none %}

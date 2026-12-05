@@ -1,0 +1,50 @@
+{#- Los reportes de un grupo de la misma problemática y las acciones Separar y Agrupar con… (spec
+    panel-admin, "Detalle del grupo"). Contexto: `grupo_vista` (eliseo.web.grupos.vista) y `csrf`.
+    Separar pasa por confirm_dialog; los dos formularios vuelven a `grupo_vista.volver`. -#}
+{% from "components/button.html" import button %}
+{% from "components/confirm_dialog.html" import confirm_dialog %}
+{% from "components/field.html" import field %}
+{% from "components/group_report.html" import group_report %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/section_header.html" import section_header %}
+{% set g = grupo_vista %}
+<div class="p-{{ g.prefijo }}__grupo" id="grupo">
+  {% if g.filas %}
+  {{ section_header(ngettext("Lo reportó %(num)s vecino", "Lo reportaron %(num)s vecinos", g.cantidad),
+                    bajada=g.bajada,
+                    nivel=2, tamano="card") }}
+  <ul class="p-{{ g.prefijo }}__grupo-lista">
+    {% for r in g.filas %}
+    {% call group_report(r.unidad, r.nombre, r.creado | hace, r.texto, r.etiqueta, variante=r.variante, nota=r.nota) %}
+      {% if r.separable %}
+      {{ button(_("Separar"), variante="secondary", tipo="button", attrs={"data-abre-dialogo": r.dialogo}) }}
+      {% endif %}
+    {% endcall %}
+    {% endfor %}
+  </ul>
+  {% for r in g.filas if r.separable %}
+  {{ confirm_dialog(
+    r.dialogo,
+    _("¿Separar el reporte de %(unidad)s?", unidad=r.unidad),
+    "/grupos/separar",
+    csrf,
+    cuerpo=_("Deja de ser parte de este grupo y aparece como un elemento propio en la bandeja. Si es un reclamo, se analiza por su cuenta."),
+    texto_confirmar=_("Sí, separar"),
+    campos_ocultos=[("ref", r.ref_tipo ~ "-" ~ r.ref_id), ("volver", g.volver)],
+    attrs={"data-confirm-dialog": "manual"},
+  ) }}
+  {% endfor %}
+  {% endif %}
+  {% if g.opciones %}
+  <form class="p-{{ g.prefijo }}__grupo-agrupar" method="post" action="/grupos/agrupar">
+    {{ hidden_field("csrf_token", csrf) }}
+    {{ hidden_field("ref", g.ref_tipo ~ "-" ~ g.ref_id) }}
+    {{ hidden_field("volver", g.volver) }}
+    {{ field("con", _("Agrupar con otro reporte del mismo problema"), tipo="select",
+             opciones=[("", _("Elegí un reporte"))] + g.opciones,
+             ayuda=_("Pasa a este grupo con todos sus vecinos; la decisión de este caso les llega a todos."),
+             requerido=True) }}
+    {{ button(_("Agrupar"), variante="secondary", tipo="submit") }}
+  </form>
+  {% endif %}
+</div>

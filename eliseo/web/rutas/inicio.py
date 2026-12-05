@@ -19,7 +19,7 @@ from starlette.responses import RedirectResponse
 from eliseo import cuentas
 from eliseo.cuentas import Sesion
 from eliseo.panel import padron, servicio
-from eliseo.web import bandeja as presentacion, corte as corte_edificio, sesion as ses
+from eliseo.web import bandeja as presentacion, corte as corte_edificio, grupos as grupos_web, sesion as ses
 from eliseo.web.i18n import _, ngettext
 from eliseo.web.plantillas import render
 from eliseo.web.sesion import requiere_edificio, sesion_actual
@@ -45,7 +45,11 @@ def _detalle(sesion: Sesion, consorcio_id: str, vista: presentacion.Vista, unida
     grupo, item = vista.elegido
     base = {"grupo_item": grupo, "estado": presentacion.ESTADOS[grupo], "clave": presentacion.clave(item)}
     if item.tipo == "derivacion":
-        return {**base, "tipo": "derivacion", "derivacion": servicio.derivacion(sesion, item.id)}
+        d = servicio.derivacion(sesion, item.id)
+        opciones = servicio.opciones_para_agrupar(sesion, "derivacion", item.id)
+        volver = presentacion.url(vista.grupo, presentacion.clave(item))
+        return {**base, "tipo": "derivacion", "derivacion": d,
+                "grupo_vista": grupos_web.vista(d["grupo"], opciones, "derivacion", item.id, volver, "bandeja")}
     detalle = servicio.detalle_caso(sesion, item.id)
     return {**base, "tipo": "caso" if grupo == "pendientes" else "incompleto", "caso": detalle}
 

@@ -65,3 +65,25 @@ def ttl_hilo_dias() -> int:
 def version_prompt(nombre: str) -> str:
     """Versión configurada de un master prompt, p. ej. PROMPT_VECINO_VERSION=v1."""
     return env(f"PROMPT_{nombre.upper()}_VERSION", default="v1")
+
+
+# ------------------------------------------------------------------ Agrupador (spec agrupamiento)
+
+def agrupador_activo() -> bool:
+    """AGRUPADOR_ACTIVO=false lo apaga: cada reporte queda independiente, como antes del change."""
+    return env("AGRUPADOR_ACTIVO", default="true").strip().lower() not in ("0", "false", "no")
+
+
+def agrupador_umbral() -> float:
+    """Confianza mínima para sumar un reporte a un grupo (calibrada en evaluation/agrupador)."""
+    return float(env("AGRUPADOR_UMBRAL", default="0.85"))
+
+
+def agrupador_timeout_s() -> float:
+    return float(env("AGRUPADOR_TIMEOUT_S", default="5"))
+
+
+def ventana_agrupamiento_horas(tipo: str) -> float:
+    """Hasta cuánto después del último reporte un grupo admite reportes nuevos, por tipo."""
+    defecto = {"urgencia": "12", "sin_fuente": "168", "reclamo": "720"}[tipo]
+    return float(env(f"AGRUPADOR_VENTANA_{tipo.upper()}_H", default=defecto))

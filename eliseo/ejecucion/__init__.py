@@ -13,11 +13,11 @@ import logging
 import re
 from typing import Callable
 
-from eliseo import textos
+from eliseo import agrupador, config, textos
 from eliseo.agentes.mediador import precedentes
-from eliseo.plataforma import escritura, lectura
+from eliseo.plataforma import escritura, grupos, lectura
 from eliseo.plataforma.db import get_conn
-from eliseo.schemas import Caso, Dictamen, EstadoCaso, MensajeSaliente
+from eliseo.schemas import Caso, DecisionAdmin, Dictamen, EstadoCaso, MensajeSaliente
 
 log = logging.getLogger(__name__)
 
@@ -80,6 +80,8 @@ def ejecucion(state: dict) -> dict:
     actual = escritura.obtener_caso(conn, caso.caso_id)
     if actual.estado is EstadoCaso.PENDIENTE_APROBACION:
         actual = escritura.cambiar_estado(conn, caso.caso_id, EstadoCaso.APROBADO)
+    for adherente in adherentes(conn, actual):
+        aprobar_adherente(conn, adherente, dictamen, dictamen_id, decision)
     return {"caso": actual}
 
 
@@ -94,28 +96,105 @@ def rechazo(state: dict) -> dict:
     actual = escritura.obtener_caso(conn, caso.caso_id)
     if actual.estado is EstadoCaso.PENDIENTE_APROBACION:
         actual = escritura.cambiar_estado(conn, caso.caso_id, EstadoCaso.RECHAZADO)
+    for adherente, telefono in adherentes(conn, actual):
+        if decision.mensaje_final and telefono:
+            escritura.encolar_mensaje(conn, f"vecino:{telefono}",
+                                      MensajeSaliente(texto=con_numero_de_caso(decision.mensaje_final, adherente.caso_id),
+                                                      de_la_administracion=True),
+                                      clave=f"dictamen:{state['dictamen_id']}:rechazo:{adherente.caso_id}")
+        if adherente.estado is EstadoCaso.AGRUPADO:
+            escritura.cambiar_estado(conn, adherente.caso_id, EstadoCaso.RECHAZADO)
+    if actual.grupo_id is not None:
+        # Un reporte nuevo del mismo problema abre un caso nuevo, no se suma a uno rechazado.
+        grupos.resolver(conn, actual.grupo_id)
     return {"caso": actual}
+
+
+# ---------------------------------------------------------------- grupos (spec agrupamiento)
+
+def adherentes(conn, principal: Caso) -> list[tuple[Caso, str | None]]:
+    """Los casos agrupados con el principal (sin él), con el teléfono de quien reportó cada uno."""
+    if principal.grupo_id is None:
+        return []
+    salida = []
+    for m in grupos.miembros(conn, principal.grupo_id):
+        if m["ref_tipo"] == "caso" and m["ref_id"] != principal.caso_id:
+            salida.append((escritura.obtener_caso(conn, m["ref_id"]), m["telefono"]))
+    return salida
+
+
+def aprobar_adherente(conn, adherente: tuple[Caso, str | None], dictamen: Dictamen, dictamen_id: int,
+                      decision: DecisionAdmin) -> None:
+    """El mensaje aprobado del principal, con el número de caso del adherente. La clave incluye al
+    caso: reintentar no duplica y un adherente que llega después recibe el suyo (design D7)."""
+    caso, telefono = adherente
+    if telefono:
+        escritura.encolar_mensaje(conn, f"vecino:{telefono}",
+                                  MensajeSaliente(texto=mensaje_aprobado(caso, dictamen, decision.mensaje_final)),
+                                  clave=f"dictamen:{dictamen_id}:vecino:{caso.caso_id}")
+    if caso.estado is EstadoCaso.AGRUPADO:
+        escritura.cambiar_estado(conn, caso.caso_id, EstadoCaso.APROBADO)
+
+
+def decision_aprobada(conn, caso_id: int) -> tuple[Dictamen, int, DecisionAdmin] | None:
+    """El último dictamen aprobado (o modificado) de un caso, con su decisión, si lo hay."""
+    f = conn.execute(
+        """SELECT d.dictamen_id, d.dictamen_json, x.accion, x.admin_id, x.mensaje_final, x.motivo
+           FROM decisiones x JOIN dictamenes d USING (dictamen_id)
+           WHERE x.caso_id = ? AND x.accion IN ('APROBAR', 'MODIFICAR') ORDER BY x.id DESC LIMIT 1""",
+        (caso_id,)).fetchone()
+    if not f:
+        return None
+    decision = DecisionAdmin(accion=f["accion"], admin_id=f["admin_id"], mensaje_final=f["mensaje_final"],
+                             motivo=f["motivo"])
+    return Dictamen.model_validate_json(f["dictamen_json"]), f["dictamen_id"], decision
+
+
+def _agrupar_derivacion(conn, tipo: str, der_id: int, ident, texto: str) -> bool:
+    """Suma una urgencia o una consulta sin fuente a su grupo, o abre uno. True si se sumó a uno
+    que ya existía. Con el Agrupador apagado no hace nada."""
+    if not config.agrupador_activo():
+        return False
+    decision, candidatos = agrupador.decidir(conn, ident.consorcio_id, tipo, texto)
+    _, sumado = agrupador.registrar(conn, consorcio_id=ident.consorcio_id, tipo=tipo, ref_tipo="derivacion",
+                                    ref_id=der_id, texto=texto, telefono=ident.telefono, decision=decision,
+                                    candidatos=candidatos)
+    return sumado
 
 
 # ---------------------------------------------------------------- derivaciones (rama de conversación)
 
 def avisar_urgencia(state: dict) -> dict:
+    """La respuesta al vecino con el teléfono de emergencias sale siempre; si la urgencia es la
+    misma que una abierta (spec agrupamiento), se suma a ella sin un aviso nuevo al administrador."""
     ident, conn = state["identidad"], get_conn()
     texto = state["mensaje"].texto
+    tel = lectura.consorcio(conn, ident.consorcio_id)["telefono_emergencias"]
+    salidas = [MensajeSaliente(texto=textos.URGENCIA.format(telefono_emergencias=tel))]
     der_id = escritura.crear_derivacion(conn, "urgencia", texto, consorcio_id=ident.consorcio_id,
                                         unidad_id=ident.unidad_id, telefono=ident.telefono)
-    escritura.encolar_mensaje(conn, f"admin:{ident.consorcio_id}",
-                              MensajeSaliente(texto=f"🚨 URGENCIA en {ident.unidad} ({ident.nombre}, {ident.telefono}): {texto}"),
-                              clave=f"urgencia:{der_id}")
-    tel = lectura.consorcio(conn, ident.consorcio_id)["telefono_emergencias"]
-    return {"salidas": [MensajeSaliente(texto=textos.URGENCIA.format(telefono_emergencias=tel))]}
+    try:
+        sumada = _agrupar_derivacion(conn, "urgencia", der_id, ident, texto)
+    except Exception:  # ante cualquier falla, se avisa: es preferible un aviso de más (design D5)
+        log.exception("No se pudo agrupar la urgencia %s", der_id)
+        sumada = False
+    if not sumada:
+        escritura.encolar_mensaje(conn, f"admin:{ident.consorcio_id}",
+                                  MensajeSaliente(texto=f"🚨 URGENCIA en {ident.unidad} ({ident.nombre}, {ident.telefono}): {texto}"),
+                                  clave=f"urgencia:{der_id}")
+    return {"salidas": salidas}
 
 
 def derivar_sin_fuente(state: dict) -> dict:
-    ident = state["identidad"]
-    escritura.crear_derivacion(get_conn(), "sin_fuente", state["mensaje"].texto, consorcio_id=ident.consorcio_id,
-                               unidad_id=ident.unidad_id, telefono=ident.telefono,
-                               detalle={"verificacion": state.get("verificacion_consulta")})
+    ident, conn = state["identidad"], get_conn()
+    texto = state["mensaje"].texto
+    der_id = escritura.crear_derivacion(conn, "sin_fuente", texto, consorcio_id=ident.consorcio_id,
+                                        unidad_id=ident.unidad_id, telefono=ident.telefono,
+                                        detalle={"verificacion": state.get("verificacion_consulta")})
+    try:
+        _agrupar_derivacion(conn, "sin_fuente", der_id, ident, texto)
+    except Exception:
+        log.exception("No se pudo agrupar la consulta %s", der_id)
     return {"salidas": [MensajeSaliente(texto=textos.DERIVADO_SIN_FUENTE)]}
 
 

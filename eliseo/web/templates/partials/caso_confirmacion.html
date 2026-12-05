@@ -28,6 +28,18 @@
       {% set etiqueta_envio = _("Se le envía a %(dest)s", dest=prev.destinatario) %}
     {% endif %}
     {{ message_box(texto=prev.mensaje, etiqueta=etiqueta_envio) }}
+    {% if prev.destinatarios %}
+    {% set destinatarios_texto = [] %}
+    {% for x in prev.destinatarios %}
+    {% set _sin_uso = destinatarios_texto.append(
+         _("%(nombre)s (%(unidad)s)", nombre=x.nombre, unidad=x.unidad) if x.vinculado
+         else _("%(nombre)s (%(unidad)s) · sin chat vinculado", nombre=x.nombre, unidad=x.unidad)) %}
+    {% endfor %}
+    {{ message_box(etiqueta=ngettext("Le llega a %(num)s vecino del grupo, cada uno con su número de caso",
+                                     "Les llega a los %(num)s vecinos del grupo, cada uno con su número de caso",
+                                     prev.destinatarios | length),
+                   items=destinatarios_texto) }}
+    {% endif %}
     {% if not prev.canal_vinculado %}
     {{ alert(_("Este vecino no tiene Telegram vinculado: el mensaje queda en cola hasta que escriba al bot."), tipo="warning") }}
     {% endif %}

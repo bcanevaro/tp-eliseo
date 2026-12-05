@@ -1,0 +1,78 @@
+# Blueprint de Render: el panel (web) y el bot de Telegram (worker), los dos con el Dockerfile.
+# La base, los checkpoints de los grafos y los archivos (documentos y fotos) viven en Supabase,
+# así que ningún servicio necesita disco propio. Pasos y variables en docs/panel/despliegue.md.
+envVarGroups:
+  - name: eliseo
+    envVars:
+      # Base y Storage (Supabase)
+      - key: ELISEO_DB_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # LLM (proxy LiteLLM del ITBA)
+      - key: LLM_SERVICE_URL
+        value: https://sa-llmproxy.it.itba.edu.ar
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL_FAST
+        value: gpt-4.1-mini
+      - key: LLM_MODEL
+        value: gpt-4.1
+      # RAG y trazas
+      - key: PINECONE_API_KEY
+        sync: false
+      - key: PINECONE_INDEX_NAME
+        value: eliseo
+      - key: PINECONE_REGION
+        value: us-east-1
+      - key: LANGSMITH_TRACING
+        value: "true"
+      - key: LANGSMITH_API_KEY
+        sync: false
+      - key: LANGSMITH_PROJECT
+        value: eliseo
+      # Agrupador
+      - key: AGRUPADOR_ACTIVO
+        value: "true"
+      - key: AGRUPADOR_UMBRAL
+        value: "0.85"
+      - key: AGRUPADOR_TIMEOUT_S
+        value: "5"
+      # Simulador de vecino y /demo en el bot (apagar con 0 en uso real)
+      - key: ELISEO_DEMO
+        value: "1"
+
+services:
+  - type: web
+    name: eliseo-panel
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    region: virginia
+    healthCheckPath: /ingreso
+    # Crea las tablas que falten y carga la demo si no está; no borra nada.
+    preDeployCommand: python scripts/seed_db.py
+    autoDeploy: true
+    envVars:
+      - fromGroup: eliseo
+      - key: ELISEO_SESSION_SECRET
+        generateValue: true
+
+  - type: worker
+    name: eliseo-bot
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerCommand: python -m eliseo.canal.bot
+    plan: starter
+    region: virginia
+    # Una sola instancia: dos procesos con el mismo token de Telegram se pisan (error 409 Conflict).
+    numInstances: 1
+    autoDeploy: true
+    envVars:
+      - fromGroup: eliseo
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false

@@ -12,14 +12,16 @@ otra administración se trata como inexistente (`NoEncontrado`), sin distinguir 
 "no es tuyo".
 """
 import json
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 from eliseo import documentos
 from eliseo.corpus import cargar_corpus
 from eliseo.cuentas import Sesion
-from eliseo.ejecucion import con_numero_de_caso, mensaje_aprobado, tipo_pedido
+from eliseo.ejecucion import adherentes, con_numero_de_caso, mensaje_aprobado, tipo_pedido
 from eliseo.grafo import runtime
-from eliseo.plataforma import escritura, lectura
+from eliseo.plataforma import escritura, grupos as grupos_db, lectura
 from eliseo.plataforma.db import Conexion, get_conn
 from eliseo.schemas import AccionAdmin, Caso, DecisionAdmin, Dictamen, EstadoCaso, MensajeSaliente, tipo_de_referencia
 
@@ -43,6 +45,8 @@ class Item:
     detalle: str
     creado: str
     unidad_id: str | None = None  # la unidad del caso o de la derivación (spec panel-web §7.4)
+    vecinos: int = 1  # cuántos reportes tiene su grupo (spec agrupamiento)
+    unidades: list[str] = field(default_factory=list)  # las unidades que lo reportaron, si es un grupo
 
 
 @dataclass
@@ -58,6 +62,7 @@ class DetalleCaso:
     pedidos: list[dict] = field(default_factory=list)
     precedente: dict | None = None
     esperando_decision: bool = False
+    grupo: list[dict] = field(default_factory=list)  # los reportes del grupo, el principal primero
 
 
 @dataclass
@@ -68,6 +73,8 @@ class VistaPrevia:
     mensaje: str | None
     pedido: str | None
     de_la_administracion: bool
+    # Con un grupo, todos los vecinos que reciben el mensaje: {nombre, unidad, vinculado}.
+    destinatarios: list[dict] = field(default_factory=list)
 
 
 class NoEncontrado(KeyError):
@@ -78,20 +85,53 @@ def _conn(conn: Conexion | None) -> Conexion:
     return conn or get_conn()
 
 
+# Consorcios ya verificados como (administracion_id, consorcio_id) activos durante el pedido en curso.
+# Una página llama a varias funciones de este módulo y cada una valida el consorcio: con la base lejos
+# (Supabase), repetir esa consulta cuesta un viaje cada vez. Solo vive dentro de `recordar_permisos()`
+# (un pedido del panel); fuera de él, cada validación va a la base como siempre.
+_verificados: ContextVar[set[tuple[str, str]] | None] = ContextVar("consorcios_verificados", default=None)
+
+
+@contextmanager
+def recordar_permisos():
+    token = _verificados.set(set())
+    try:
+        yield
+    finally:
+        _verificados.reset(token)
+
+
+def olvidar_consorcio(consorcio_id: str) -> None:
+    """Después de dar de baja un consorcio, que el resto del pedido lo vuelva a validar."""
+    verificados = _verificados.get()
+    if verificados is not None:
+        for clave in [c for c in verificados if c[1] == consorcio_id]:
+            verificados.discard(clave)
+
+
 def consorcios(sesion: Sesion, conn=None) -> list[dict]:
     """Los consorcios activos de la administración de la sesión."""
-    return [dict(f) for f in _conn(conn).execute(
+    filas = [dict(f) for f in _conn(conn).execute(
         "SELECT consorcio_id, nombre FROM consorcios WHERE administracion_id = ? AND activo = 1 ORDER BY nombre",
         (sesion.administracion_id,))]
+    verificados = _verificados.get()
+    if verificados is not None:
+        verificados.update((sesion.administracion_id, f["consorcio_id"]) for f in filas)
+    return filas
 
 
 def _consorcio_de(conn, sesion: Sesion, consorcio_id: str | None) -> str:
     """El mismo consorcio_id si es de la sesión y está activo; si no, NoEncontrado."""
+    verificados = _verificados.get()
+    if consorcio_id and verificados is not None and (sesion.administracion_id, consorcio_id) in verificados:
+        return consorcio_id
     ok = consorcio_id and conn.execute(
         "SELECT 1 FROM consorcios WHERE consorcio_id = ? AND administracion_id = ? AND activo = 1",
         (consorcio_id, sesion.administracion_id)).fetchone()
     if not ok:
         raise NoEncontrado(f"No existe el consorcio {consorcio_id}")
+    if verificados is not None:
+        verificados.add((sesion.administracion_id, consorcio_id))
     return consorcio_id
 
 
@@ -137,27 +177,82 @@ def bandeja(sesion: Sesion, consorcio_id: str, conn=None) -> dict[str, list[Item
     _consorcio_de(conn, sesion, consorcio_id)
     grupos: dict[str, list[Item]] = {g: [] for g, _ in GRUPOS}
 
+    # Los vecinos del consorcio en una sola consulta, en vez de una por fila; quien no esté acá
+    # (p. ej. un teléfono de otro consorcio) se busca como antes con `_vecino`.
+    por_telefono: dict[str, dict] = {}
+    por_unidad: dict[str, dict] = {}
+    for f in conn.execute(
+            """SELECT v.nombre, v.telefono, u.unidad, u.unidad_id FROM vecinos v JOIN unidades u USING (unidad_id)
+               WHERE u.consorcio_id = ? ORDER BY v.telefono""", (consorcio_id,)):
+        v = {"nombre": f["nombre"], "telefono": f["telefono"], "unidad": f["unidad"]}
+        por_telefono.setdefault(f["telefono"], v)
+        por_unidad.setdefault(f["unidad_id"], v)
+
+    def vecino_de(unidad_id: str | None, telefono: str | None = None) -> dict:
+        encontrado = por_telefono.get(telefono) if telefono else por_unidad.get(unidad_id)
+        return encontrado or _vecino(conn, unidad_id, telefono)
+
     derivaciones = conn.execute(
         "SELECT * FROM derivaciones WHERE consorcio_id = ? AND estado = 'pendiente' ORDER BY creado DESC, id DESC",
         (consorcio_id,)).fetchall()
+    # Una fila por grupo (spec panel-admin, "Bandeja por grupo"): el principal es la derivación más
+    # antigua pendiente; la fila lleva la fecha del último reporte y las unidades de todos.
+    por_grupo: dict[int, list] = {}
+    for d in derivaciones:
+        if d["grupo_id"] is not None:
+            por_grupo.setdefault(d["grupo_id"], []).append(d)
     for d in derivaciones:
         grupo = {"urgencia": "urgencias", "sin_fuente": "sin_fuente"}.get(
             d["tipo"], "hablar" if d["tipo"] in _TIPOS_HABLAR else None)
-        if grupo:
-            v = _vecino(conn, d["unidad_id"], d["telefono"])
-            grupos[grupo].append(Item("derivacion", d["id"], f"{v['unidad']} · {v['nombre']}", d["texto"], d["creado"],
-                                      d["unidad_id"]))
+        if not grupo:
+            continue
+        juntas = por_grupo.get(d["grupo_id"], [d]) if d["grupo_id"] is not None else [d]
+        principal = min(juntas, key=lambda x: (x["creado"], x["id"]))
+        if principal["id"] != d["id"]:
+            continue
+        v = vecino_de(d["unidad_id"], d["telefono"])
+        if len(juntas) == 1:
+            titulo = f"{v['unidad']} · {v['nombre']}"
+            unidades = []
+        else:
+            unidades = _unidades([vecino_de(x["unidad_id"], x["telefono"])["unidad"]
+                                  for x in sorted(juntas, key=lambda x: (x["creado"], x["id"]))])
+            titulo = f"{len(juntas)} vecinos · {', '.join(unidades)}"
+        grupos[grupo].append(Item("derivacion", d["id"], titulo, d["texto"], max(x["creado"] for x in juntas),
+                                  d["unidad_id"], vecinos=len(juntas), unidades=unidades))
 
     casos = conn.execute(
         "SELECT * FROM casos WHERE consorcio_id = ? AND estado IN (?, ?) ORDER BY actualizado DESC",
         (consorcio_id, EstadoCaso.PENDIENTE_APROBACION.value, EstadoCaso.INCOMPLETO.value)).fetchall()
     for c in casos:
         caso = escritura.obtener_caso(conn, c["caso_id"])
-        v = _vecino(conn, caso.unidad_id)
+        v = vecino_de(caso.unidad_id)
         grupo = "pendientes" if caso.estado is EstadoCaso.PENDIENTE_APROBACION else "incompletos"
-        grupos[grupo].append(Item("caso", caso.caso_id, f"Caso #{caso.caso_id} · {v['unidad']} · {v['nombre']}",
-                                  caso.reclamo.descripcion, c["actualizado"], caso.unidad_id))
+        titulo, creado, n, unidades = f"Caso #{caso.caso_id} · {v['unidad']} · {v['nombre']}", c["actualizado"], 1, []
+        if caso.grupo_id is not None:
+            miembros = grupos_db.miembros(conn, caso.grupo_id)
+            if len(miembros) > 1:
+                n = len(miembros)
+                unidades = _unidades([vecino_de(escritura.obtener_caso(conn, m["ref_id"]).unidad_id, m["telefono"])["unidad"]
+                                      for m in miembros if m["ref_tipo"] == "caso"])
+                titulo = f"Caso #{caso.caso_id} · {n} vecinos · {', '.join(unidades)}"
+                creado = max(creado, *(_iso(m["creado"]) for m in miembros))
+        grupos[grupo].append(Item("caso", caso.caso_id, titulo, caso.reclamo.descripcion, creado, caso.unidad_id,
+                                  vecinos=n, unidades=unidades))
+    # Un grupo que recibe un reporte nuevo sube al tope de su sección.
+    for items in grupos.values():
+        items.sort(key=lambda i: _iso(i.creado), reverse=True)
     return grupos
+
+
+def _unidades(etiquetas: list[str]) -> list[str]:
+    """Sin repetir, en el orden en que reportaron (un vecino que repite su reporte cuenta una vez)."""
+    return list(dict.fromkeys(etiquetas))
+
+
+def _iso(fecha: str) -> str:
+    """'2026-12-05 10:00:00' y '2026-12-05T10:00:00+00:00' comparables como texto."""
+    return str(fecha).replace("T", " ")[:19]
 
 
 def historial(sesion: Sesion, consorcio_id: str, conn=None, limite: int = 20) -> list[dict]:
@@ -209,7 +304,33 @@ def detalle_caso(sesion: Sesion, caso_id: int, conn=None) -> DetalleCaso:
         caso=caso, vecino=_vecino(conn, caso.unidad_id), dictamen=dictamen,
         dictamen_id=fila["dictamen_id"] if fila else None, version=fila["version"] if fila else None,
         verificacion=verificacion, fuentes=fuentes, decisiones=decisiones, pedidos=pedidos,
-        precedente=dict(prec) if prec else None, esperando_decision=esperando)
+        precedente=dict(prec) if prec else None, esperando_decision=esperando,
+        grupo=_reportes_del_grupo(conn, caso.grupo_id))
+
+
+def _reportes_del_grupo(conn, grupo_id: int | None) -> list[dict]:
+    """Cada reporte del grupo con su vecino, texto, fotos y quién lo agrupó (spec panel-admin,
+    "Detalle del grupo"). Vacío si no hay grupo o si el grupo tiene un solo reporte."""
+    if grupo_id is None:
+        return []
+    miembros = grupos_db.miembros(conn, grupo_id)
+    if len(miembros) < 2:
+        return []
+    salida = []
+    for n, m in enumerate(miembros):
+        if m["ref_tipo"] == "caso":
+            c = escritura.obtener_caso(conn, m["ref_id"])
+            v = _vecino(conn, c.unidad_id, m["telefono"])
+            texto, estado, fotos = c.reclamo.descripcion, c.estado.value, len(c.reclamo.fotos)
+        else:
+            d = conn.execute("SELECT * FROM derivaciones WHERE id = ?", (m["ref_id"],)).fetchone()
+            v = _vecino(conn, d["unidad_id"], d["telefono"])
+            texto, estado, fotos = d["texto"], d["estado"], 0
+        salida.append({"ref_tipo": m["ref_tipo"], "ref_id": m["ref_id"], "principal": n == 0,
+                       "nombre": v["nombre"], "unidad": v["unidad"], "texto": texto, "estado": estado,
+                       "fotos": fotos, "creado": m["creado"], "por": m["por"], "confianza": m["confianza"],
+                       "motivo": m["motivo"]})
+    return salida
 
 
 def armar_decision(accion: AccionAdmin | str, sesion: Sesion, mensaje_final: str | None = None,
@@ -229,12 +350,16 @@ def vista_previa(detalle: DetalleCaso, decision: DecisionAdmin, conn=None) -> Vi
     v = detalle.vecino
     destinatario = f"{v['nombre']} ({v['unidad']}) por Telegram"
     vinculado = bool(v.get("telefono") and lectura.chat_de_telefono(conn, v["telefono"]))
+    # Con un grupo, la confirmación lista a todos los vecinos que reciben el mensaje (spec ejecucion).
+    otros = adherentes(conn, detalle.caso)
+    destinatarios = ([{"nombre": v["nombre"], "unidad": v["unidad"], "vinculado": vinculado}]
+                     + [_destinatario(conn, c.unidad_id, tel) for c, tel in otros]) if otros else []
     if decision.accion is AccionAdmin.RECHAZAR:
         texto = con_numero_de_caso(decision.mensaje_final, detalle.caso.caso_id) if decision.mensaje_final else None
-        return VistaPrevia(destinatario, vinculado, texto, None, True)
+        return VistaPrevia(destinatario, vinculado, texto, None, True, destinatarios)
     d = detalle.dictamen
     return VistaPrevia(destinatario, vinculado, mensaje_aprobado(detalle.caso, d, decision.mensaje_final),
-                       f"{_NOMBRE_PEDIDO[tipo_pedido(d)]}: {d.recomendacion.accion}", False)
+                       f"{_NOMBRE_PEDIDO[tipo_pedido(d)]}: {d.recomendacion.accion}", False, destinatarios)
 
 
 def decidir(sesion: Sesion, caso_id: int, decision: DecisionAdmin) -> Caso:
@@ -254,17 +379,47 @@ def responder_derivacion(sesion: Sesion, derivacion_id: int, texto: str, conn=No
     d = _derivacion_de(conn, sesion, derivacion_id)
     if not d["telefono"]:
         raise NoEncontrado(f"La derivación {derivacion_id} no tiene teléfono")
-    encolado = escritura.encolar_mensaje(conn, f"vecino:{d['telefono']}",
-                                         MensajeSaliente(texto=texto.strip(), de_la_administracion=True),
-                                         clave=f"derivacion:{derivacion_id}:respuesta")
-    escritura.resolver_derivacion(conn, derivacion_id, f"respondida por {sesion.email}")
+    # Con un grupo, la misma respuesta le llega a cada vecino que lo reportó (spec panel-admin).
+    encolado = False
+    for m in _derivaciones_juntas(conn, d):
+        if m["telefono"]:
+            encolado |= escritura.encolar_mensaje(conn, f"vecino:{m['telefono']}",
+                                                  MensajeSaliente(texto=texto.strip(), de_la_administracion=True),
+                                                  clave=f"derivacion:{m['id']}:respuesta")
+        escritura.resolver_derivacion(conn, m["id"], f"respondida por {sesion.email}")
+    if d["grupo_id"] is not None:
+        grupos_db.resolver(conn, d["grupo_id"])
     return encolado
+
+
+def _derivaciones_juntas(conn, d) -> list:
+    """La derivación y, si tiene grupo, las demás pendientes del grupo."""
+    if d["grupo_id"] is None:
+        return [d]
+    return conn.execute("SELECT * FROM derivaciones WHERE grupo_id = ? AND estado = 'pendiente' ORDER BY creado, id",
+                        (d["grupo_id"],)).fetchall() or [d]
+
+
+def destinatarios_derivacion(sesion: Sesion, derivacion_id: int, conn=None) -> list[dict]:
+    """A quiénes llega la respuesta manual de una derivación: {nombre, unidad, vinculado}."""
+    conn = _conn(conn)
+    d = _derivacion_de(conn, sesion, derivacion_id)
+    return [_destinatario(conn, m["unidad_id"], m["telefono"]) for m in _derivaciones_juntas(conn, d)]
+
+
+def _destinatario(conn, unidad_id: str | None, telefono: str | None) -> dict:
+    v = _vecino(conn, unidad_id, telefono)
+    return {"nombre": v["nombre"], "unidad": v["unidad"],
+            "vinculado": bool(v.get("telefono") and lectura.chat_de_telefono(conn, v["telefono"]))}
 
 
 def descartar_derivacion(sesion: Sesion, derivacion_id: int, conn=None) -> None:
     conn = _conn(conn)
-    _derivacion_de(conn, sesion, derivacion_id)
-    escritura.resolver_derivacion(conn, derivacion_id, f"descartada por {sesion.email}")
+    d = _derivacion_de(conn, sesion, derivacion_id)
+    for m in _derivaciones_juntas(conn, d):
+        escritura.resolver_derivacion(conn, m["id"], f"descartada por {sesion.email}")
+    if d["grupo_id"] is not None:
+        grupos_db.resolver(conn, d["grupo_id"], "descartado")
 
 
 def derivacion(sesion: Sesion, derivacion_id: int, conn=None) -> dict:
@@ -272,4 +427,128 @@ def derivacion(sesion: Sesion, derivacion_id: int, conn=None) -> dict:
     d = dict(_derivacion_de(conn, sesion, derivacion_id))
     d["vecino"] = _vecino(conn, d["unidad_id"], d["telefono"])
     d["detalle"] = json.loads(d["detalle_json"]) if d.get("detalle_json") else None
+    d["grupo"] = [r for r in _reportes_del_grupo(conn, d["grupo_id"]) if r["estado"] == "pendiente"]
+    if len(d["grupo"]) < 2:
+        d["grupo"] = []
     return d
+
+
+# ---------------------------------------------------------------- separar y agrupar (spec agrupamiento)
+
+class NoAgrupable(ValueError):
+    """La operación de agrupamiento no se puede hacer (otro tipo, ya resuelto, el principal…)."""
+
+
+def _tipo_de(conn, ref_tipo: str, fila) -> str:
+    if ref_tipo == "caso":
+        return "reclamo"
+    return fila["tipo"]
+
+
+def _ref(conn, sesion: Sesion, ref_tipo: str, ref_id: int):
+    """(fila o Caso, consorcio, tipo de grupo, abierto) de un caso o una derivación de la sesión."""
+    if ref_tipo == "caso":
+        c = _caso_de(conn, sesion, ref_id)
+        abiertos = (EstadoCaso.PENDIENTE_APROBACION, EstadoCaso.AGRUPADO, EstadoCaso.REGISTRADO, EstadoCaso.EN_ANALISIS)
+        return c, c.consorcio_id, "reclamo", c.estado in abiertos
+    if ref_tipo == "derivacion":
+        d = _derivacion_de(conn, sesion, ref_id)
+        agrupable = d["tipo"] in ("urgencia", "sin_fuente")
+        return d, d["consorcio_id"], d["tipo"] if agrupable else None, d["estado"] == "pendiente"
+    raise NoEncontrado(ref_tipo)
+
+
+def separar(sesion: Sesion, ref_tipo: str, ref_id: int, conn=None, lanzar_caso=None) -> None:
+    """Saca un reporte de su grupo (spec agrupamiento, "Separar y agrupar a mano"). Un caso
+    separado vuelve a su dictamen pendiente si ya lo tenía, o a REGISTRADO y se analiza (con
+    `lanzar_caso(caso_id, telefono)`, por defecto `runtime.iniciar_caso`). El principal de un
+    reclamo no se separa: ya tiene su análisis; se separan los demás."""
+    conn = _conn(conn)
+    fila, _, _, abierto = _ref(conn, sesion, ref_tipo, ref_id)
+    grupo_id = fila.grupo_id if ref_tipo == "caso" else fila["grupo_id"]
+    if grupo_id is None or not abierto:
+        raise NoAgrupable("Este reporte no está en un grupo abierto.")
+    miembros = grupos_db.miembros(conn, grupo_id)
+    if ref_tipo == "caso" and miembros and miembros[0]["ref_id"] == ref_id:
+        raise NoAgrupable("El caso principal no se separa: separá los otros reportes.")
+    telefono = grupos_db.telefono_de(conn, ref_tipo, ref_id)
+    grupos_db.separar(conn, ref_tipo, ref_id, sesion.email)
+    if ref_tipo != "caso":
+        return
+    try:
+        esperando = "panel" in runtime.estado_caso(ref_id)["siguiente"]
+    except Exception:
+        esperando = False
+    if esperando:
+        escritura.cambiar_estado(conn, ref_id, EstadoCaso.PENDIENTE_APROBACION)
+        return
+    escritura.cambiar_estado(conn, ref_id, EstadoCaso.REGISTRADO)
+    telefono = telefono or _vecino(conn, fila.unidad_id).get("telefono")
+    (lanzar_caso or runtime.iniciar_caso)(ref_id, telefono)
+
+
+def opciones_para_agrupar(sesion: Sesion, ref_tipo: str, ref_id: int, conn=None) -> list[dict]:
+    """Los elementos abiertos del mismo consorcio y tipo con los que se puede agrupar a mano:
+    {ref_tipo, ref_id, texto}. No incluye los de su propio grupo."""
+    conn = _conn(conn)
+    fila, consorcio_id, tipo, abierto = _ref(conn, sesion, ref_tipo, ref_id)
+    if tipo is None or not abierto:
+        return []
+    propio = fila.grupo_id if ref_tipo == "caso" else fila["grupo_id"]
+    if ref_tipo == "caso":
+        filas = conn.execute(
+            "SELECT caso_id AS id, reclamo_json, grupo_id FROM casos WHERE consorcio_id = ? AND estado = ? AND caso_id <> ?"
+            " ORDER BY actualizado DESC LIMIT 30",
+            (consorcio_id, EstadoCaso.PENDIENTE_APROBACION.value, ref_id)).fetchall()
+        textos = {f["id"]: json.loads(f["reclamo_json"]).get("descripcion", "") for f in filas}
+        return [{"ref_tipo": "caso", "ref_id": f["id"], "texto": f"Caso #{f['id']} · {textos[f['id']][:80]}"}
+                for f in filas if propio is None or f["grupo_id"] != propio]
+    filas = conn.execute(
+        "SELECT id, texto, grupo_id FROM derivaciones WHERE consorcio_id = ? AND tipo = ? AND estado = 'pendiente'"
+        " AND id <> ? ORDER BY creado DESC LIMIT 30", (consorcio_id, tipo, ref_id)).fetchall()
+    return [{"ref_tipo": "derivacion", "ref_id": f["id"], "texto": f["texto"][:80]}
+            for f in filas if propio is None or f["grupo_id"] != propio]
+
+
+def agrupar(sesion: Sesion, ref_tipo: str, ref_id: int, con_tipo: str, con_id: int, conn=None) -> int:
+    """Agrupa a mano: el elemento `con` (y todo su grupo) pasa al grupo de `ref`, que queda como
+    principal. Mismo consorcio, mismo tipo y los dos abiertos; si no, `NoAgrupable`. Devuelve el
+    grupo. La adhesión queda firmada con la cuenta de la sesión."""
+    conn = _conn(conn)
+    a, cons_a, tipo_a, abierto_a = _ref(conn, sesion, ref_tipo, ref_id)
+    b, cons_b, tipo_b, abierto_b = _ref(conn, sesion, con_tipo, con_id)
+    if (ref_tipo, ref_id) == (con_tipo, con_id):
+        raise NoAgrupable("No se puede agrupar un reporte consigo mismo.")
+    if tipo_a is None or tipo_a != tipo_b or cons_a != cons_b:
+        raise NoAgrupable("Solo se agrupan reportes del mismo tipo y del mismo edificio.")
+    if not (abierto_a and abierto_b):
+        raise NoAgrupable("Solo se agrupan reportes que siguen abiertos.")
+    if ref_tipo == "caso" and a.estado is not EstadoCaso.PENDIENTE_APROBACION:
+        raise NoAgrupable("El caso principal tiene que estar pendiente de aprobación.")
+
+    def grupo_de(ref_t, fila):
+        return fila.grupo_id if ref_t == "caso" else fila["grupo_id"]
+
+    def telefono(ref_t, rid, fila):
+        return grupos_db.telefono_de(conn, ref_t, rid) or (
+            _vecino(conn, fila.unidad_id).get("telefono") if ref_t == "caso" else fila["telefono"])
+
+    destino = grupo_de(ref_tipo, a)
+    if destino is None:
+        texto = a.reclamo.descripcion if ref_tipo == "caso" else a["texto"]
+        destino = grupos_db.crear(conn, cons_a, tipo_a, texto, "comun" if tipo_a == "reclamo" else None)
+        grupos_db.sumar(conn, destino, ref_tipo, ref_id, telefono=telefono(ref_tipo, ref_id, a), por=sesion.email)
+    origen = grupo_de(con_tipo, b)
+    a_mover = ([(m["ref_tipo"], m["ref_id"], m["telefono"]) for m in grupos_db.miembros(conn, origen)]
+               if origen is not None else [(con_tipo, con_id, telefono(con_tipo, con_id, b))])
+    for rt, rid, tel in a_mover:
+        if origen is not None:
+            grupos_db.separar(conn, rt, rid, sesion.email)
+        grupos_db.sumar(conn, destino, rt, rid, telefono=tel, por=sesion.email)
+        if rt == "caso":
+            caso = escritura.obtener_caso(conn, rid)
+            if caso.estado is not EstadoCaso.AGRUPADO:
+                escritura.cambiar_estado(conn, rid, EstadoCaso.AGRUPADO)
+    if origen is not None:
+        grupos_db.resolver(conn, origen, "descartado")
+    return destino

@@ -10,9 +10,10 @@ Los montos se guardan como TEXT con dos decimales y se leen como Decimal, para n
 exactitud: los números salen de acá, nunca del LLM.
 """
 import re
+import time
 from pathlib import Path
 
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, event, exc, text
 from sqlalchemy.engine import Engine
 
 from eliseo.config import db_url
@@ -122,7 +123,8 @@ CREATE TABLE IF NOT EXISTS casos (
     reclamo_json TEXT NOT NULL,
     estado TEXT NOT NULL,
     creado TEXT NOT NULL,
-    actualizado TEXT NOT NULL
+    actualizado TEXT NOT NULL,
+    grupo_id INTEGER
 );
 CREATE TABLE IF NOT EXISTS dictamenes (
     dictamen_id {id_auto},
@@ -152,7 +154,8 @@ CREATE TABLE IF NOT EXISTS derivaciones (
     texto TEXT NOT NULL,
     detalle_json TEXT,
     estado TEXT NOT NULL DEFAULT 'pendiente',
-    creado TEXT NOT NULL DEFAULT {ahora}
+    creado TEXT NOT NULL DEFAULT {ahora},
+    grupo_id INTEGER
 );
 -- Idempotencia de la ejecución (spec ejecucion): una acción por dictamen y tipo.
 CREATE TABLE IF NOT EXISTS pedidos (
@@ -193,6 +196,33 @@ CREATE TABLE IF NOT EXISTS documentos (
     creado TEXT NOT NULL DEFAULT {ahora},
     actualizado TEXT NOT NULL DEFAULT {ahora}
 );
+-- La misma problemática reportada por varios vecinos (spec agrupamiento). El principal es el miembro
+-- más antiguo sin separar. estado: abierto (admite reportes nuevos) | resuelto | descartado.
+-- alcance: solo reclamos ('comun' o 'unidad'; NULL si todavía no se sabe).
+CREATE TABLE IF NOT EXISTS grupos (
+    grupo_id {id_auto},
+    consorcio_id TEXT NOT NULL REFERENCES consorcios,
+    tipo TEXT NOT NULL CHECK (tipo IN ('reclamo', 'urgencia', 'sin_fuente')),
+    resumen TEXT NOT NULL,
+    alcance TEXT,
+    estado TEXT NOT NULL DEFAULT 'abierto' CHECK (estado IN ('abierto', 'resuelto', 'descartado')),
+    creado TEXT NOT NULL DEFAULT {ahora},
+    actualizado TEXT NOT NULL DEFAULT {ahora}
+);
+-- Cada reporte de un grupo. ref_tipo/ref_id: el caso o la derivación. por: 'inicio' (abrió el grupo),
+-- 'agrupador' (la IA, con confianza y motivo) o el email de la cuenta que agrupó a mano.
+CREATE TABLE IF NOT EXISTS adhesiones (
+    id {id},
+    grupo_id INTEGER NOT NULL REFERENCES grupos,
+    ref_tipo TEXT NOT NULL CHECK (ref_tipo IN ('caso', 'derivacion')),
+    ref_id INTEGER NOT NULL,
+    telefono TEXT,
+    por TEXT NOT NULL,
+    confianza REAL,
+    motivo TEXT,
+    separado_por TEXT,
+    creado TEXT NOT NULL DEFAULT {ahora}
+);
 CREATE TABLE IF NOT EXISTS precedentes (
     prec_id TEXT PRIMARY KEY,
     consorcio_id TEXT NOT NULL REFERENCES consorcios,
@@ -218,7 +248,7 @@ _DIALECTOS = {
 }
 
 TABLAS = [
-    "documentos", "outbox", "pedidos", "decisiones", "dictamenes", "derivaciones", "precedentes", "casos",
+    "adhesiones", "grupos", "documentos", "outbox", "pedidos", "decisiones", "dictamenes", "derivaciones", "precedentes", "casos",
     "movimientos_cc", "lineas_liquidacion", "liquidaciones", "facturas",
     "vinculos_canal", "vecinos", "unidades", "consorcios", "codigos_vinculacion", "administradores", "administraciones",
 ]
@@ -227,6 +257,8 @@ TABLAS = [
 _COLUMNAS_NUEVAS = {
     "consorcios": [("administracion_id", "TEXT REFERENCES administraciones"),
                    ("activo", "INTEGER NOT NULL DEFAULT 1")],
+    "casos": [("grupo_id", "INTEGER")],
+    "derivaciones": [("grupo_id", "INTEGER")],
 }
 
 
@@ -324,6 +356,9 @@ class Conexion:
         self.engine.dispose()
 
 
+_PING_SI_OCIOSA_SEG = 30.0
+
+
 def crear_engine(url: str) -> Engine:
     if url.startswith("sqlite"):
         engine = create_engine(url, isolation_level="AUTOCOMMIT",
@@ -337,7 +372,31 @@ def crear_engine(url: str) -> Engine:
             cur.close()
 
         return engine
-    return create_engine(url, isolation_level="AUTOCOMMIT", pool_pre_ping=True, pool_recycle=300)
+    # Sin pool_pre_ping: hacía un viaje extra a la base en cada consulta (con Supabase lejos, el doble
+    # de latencia). Se verifica la conexión solo si estuvo ociosa un rato, que es cuando el pooler
+    # puede haberla cortado; si el ping falla, el pool la descarta y abre otra.
+    engine = create_engine(url, isolation_level="AUTOCOMMIT", pool_recycle=300)
+
+    @event.listens_for(engine, "connect")
+    def _al_conectar(dbapi_conn, registro):
+        registro.info["devuelta"] = time.monotonic()
+
+    @event.listens_for(engine, "checkin")
+    def _al_devolver(dbapi_conn, registro):
+        registro.info["devuelta"] = time.monotonic()
+
+    @event.listens_for(engine, "checkout")
+    def _al_tomar(dbapi_conn, registro, proxy):
+        if time.monotonic() - registro.info.get("devuelta", 0.0) < _PING_SI_OCIOSA_SEG:
+            return
+        try:
+            cur = dbapi_conn.cursor()
+            cur.execute("SELECT 1")
+            cur.close()
+        except Exception as e:
+            raise exc.DisconnectionError() from e
+
+    return engine
 
 
 def _url(destino: Path | str | None) -> str:

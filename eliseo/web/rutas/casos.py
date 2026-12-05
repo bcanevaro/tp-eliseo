@@ -2,17 +2,18 @@
 from __future__ import annotations
 
 import logging
-from pathlib import Path
+import mimetypes
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from pydantic import ValidationError
 
+from eliseo import archivos
 from eliseo.cuentas import Sesion
 from eliseo.panel import padron, servicio
 from eliseo.schemas import AccionAdmin, DecisionAdmin, EstadoCaso
-from eliseo.web import corte, i18n
+from eliseo.web import corte, grupos as grupos_web, i18n
 from eliseo.web.i18n import _
 from eliseo.web.plantillas import render
 from eliseo.web.sesion import (
@@ -37,6 +38,7 @@ def _estado_caso(estado: EstadoCaso) -> tuple[str, str]:
         EstadoCaso.EN_ANALISIS: (_("En análisis"), "consulta"),
         EstadoCaso.INCOMPLETO: (_("Incompleto"), "incompleto"),
         EstadoCaso.REGISTRADO: (_("Registrado"), "neutral"),
+        EstadoCaso.AGRUPADO: (_("Agrupado"), "consulta"),
         EstadoCaso.CERRADO: (_("Cerrado"), "neutral"),
     }
     return mapa[estado]
@@ -53,10 +55,10 @@ def _titulo_caso(det: servicio.DetalleCaso) -> str:
 
 
 def _fotos_visibles(det: servicio.DetalleCaso) -> list[dict]:
-    """Miniaturas de las fotos que tienen archivo en disco, conservando su índice original."""
+    """Miniaturas de las fotos guardadas (en disco o en Supabase Storage), con su índice original."""
     fotos = []
     for n, foto in enumerate(det.caso.reclamo.fotos):
-        if foto.ruta_local and Path(foto.ruta_local).is_file():
+        if archivos.foto_disponible(foto.ruta_local):
             fotos.append({
                 "url": f"/casos/{det.caso.caso_id}/fotos/{n}",
                 "alt": _("Foto %(n)s del reclamo", n=n + 1),
@@ -168,7 +170,12 @@ def _contexto_caso(sesion: Sesion, det: servicio.DetalleCaso) -> dict:
         )
     decisiones_vista, pedidos_vista = _registro(det)
     esperando = det.esperando_decision and det.caso.estado is EstadoCaso.PENDIENTE_APROBACION
+    cid = det.caso.caso_id
+    pendiente = det.caso.estado is EstadoCaso.PENDIENTE_APROBACION
+    opciones = servicio.opciones_para_agrupar(sesion, "caso", cid) if pendiente else []
+    grupo_vista = grupos_web.vista(det.grupo, opciones, "caso", cid, f"/casos/{cid}", "caso")
     return {
+        "grupo_vista": grupo_vista,
         "seccion": "casos",
         "det": det,
         "caso": det.caso,
@@ -459,10 +466,9 @@ def foto(caso_id: int, indice: int, sesion: Sesion = Depends(sesion_actual)):
     fotos = det.caso.reclamo.fotos
     if indice < 0 or indice >= len(fotos):
         raise HTTPException(status_code=404)
-    ruta_local = fotos[indice].ruta_local
-    if not ruta_local:
+    foto_ = fotos[indice]
+    contenido = archivos.leer_foto(foto_.ruta_local)
+    if contenido is None:
         raise HTTPException(status_code=404)
-    ruta = Path(ruta_local)
-    if not ruta.is_file():
-        raise HTTPException(status_code=404)
-    return FileResponse(ruta)
+    tipo = mimetypes.guess_type(foto_.ruta_local)[0] or foto_.mime or "image/jpeg"
+    return Response(contenido, media_type=tipo, headers={"Cache-Control": "private, max-age=3600"})

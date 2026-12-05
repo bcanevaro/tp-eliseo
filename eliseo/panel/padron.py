@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
 from eliseo.cuentas import Sesion
-from eliseo.panel.servicio import NoEncontrado, _consorcio_de, _conn
+from eliseo.panel.servicio import NoEncontrado, _consorcio_de, _conn, olvidar_consorcio
 from eliseo.plataforma import escritura
 from eliseo.plataforma.db import slug_administracion
 from eliseo.schemas import Caso, EstadoCaso
@@ -193,6 +193,7 @@ def baja_consorcio(sesion: Sesion, consorcio_id: str, conn=None, index=None) -> 
     conn = _conn(conn)
     _consorcio_de(conn, sesion, consorcio_id)
     conn.execute("UPDATE consorcios SET activo = 0 WHERE consorcio_id = ?", (consorcio_id,))
+    olvidar_consorcio(consorcio_id)
     sacar_de_busqueda(consorcio_id, index)
 
 

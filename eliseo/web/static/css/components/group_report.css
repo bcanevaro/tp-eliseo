@@ -1,0 +1,12 @@
+.c-group-report {display:flex;align-items:flex-start;gap:var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--color-border);list-style:none}
+.c-group-report:first-child {border-top:0}
+.c-group-report__cuerpo {display:flex;flex-direction:column;flex-grow:1;gap:var(--space-1);min-width:0}
+.c-group-report__linea {display:flex;align-items:baseline;gap:var(--space-2);min-width:0}
+.c-group-report__nombre {font-weight:var(--weight-semibold)}
+.c-group-report__hace {margin-left:auto;font-size:var(--text-sm);color:var(--color-text-muted);white-space:nowrap}
+.c-group-report__texto {margin:0;color:var(--color-text-2);overflow-wrap:anywhere;quotes:"\201C" "\201D"}
+.c-group-report__texto::before {content:open-quote}
+.c-group-report__texto::after {content:close-quote}
+.c-group-report__pie {display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+.c-group-report__nota {font-size:var(--text-sm);color:var(--color-text-muted)}
+.c-group-report__accion {flex-shrink:0}

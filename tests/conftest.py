@@ -34,6 +34,8 @@ def sin_red(request, monkeypatch):
     monkeypatch.setenv("GASTOS_MODO", "codigo")
     monkeypatch.setenv("INTAKE_MODO", "reglas")
     monkeypatch.setenv("MEDIADOR_MODO", "codigo")
+    # Sin Agrupador (LLM) salvo en los tests que lo prueban con un modelo falso.
+    monkeypatch.setenv("AGRUPADOR_ACTIVO", "false")
     monkeypatch.setattr(retriever, "_config", {"dense": None, "reranker": None})
     yield
 

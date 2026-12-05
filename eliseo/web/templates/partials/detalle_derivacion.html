@@ -15,12 +15,19 @@
 {% set datos = datos + [(_("Qué pasó"), _("El bot no encontró una fuente que responda esto y no contestó."))] %}
 {% endif %}
 {{ definition_list(datos) }}
+{% set grupo_vista = detalle.grupo_vista %}
+{% if grupo_vista.filas or grupo_vista.opciones %}
+{% include "partials/grupo.html" %}
+{% endif %}
 {% set accion = "/derivaciones/" ~ d.id %}
 <form class="p-bandeja__acciones" method="post" action="{{ accion }}/respuesta"
       hx-post="{{ accion }}/respuesta" hx-target="#bandeja-filas" hx-swap="innerHTML">
   {{ hidden_field("csrf_token", csrf) }}
   {{ hidden_field("grupo", vista.grupo or "") }}
-  {{ field("texto", _("Respuesta al vecino (sale por Telegram como respuesta de la administración)"), tipo="textarea",
+  {{ field("texto", (ngettext("Respuesta a los %(num)s vecinos (sale por Telegram como respuesta de la administración)",
+                             "Respuesta a los %(num)s vecinos (sale por Telegram como respuesta de la administración)",
+                             d.grupo | length) if d.grupo
+                    else _("Respuesta al vecino (sale por Telegram como respuesta de la administración)")), tipo="textarea",
            valor=texto, error=error, attrs={"data-habilita-envio": "true"}) }}
   <div class="p-bandeja__botones">
     {{ button(_("Enviar respuesta"), tipo="submit", deshabilitado=not texto.strip(), attrs={"data-envio": "true"}) }}

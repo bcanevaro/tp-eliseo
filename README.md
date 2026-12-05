@@ -38,7 +38,8 @@ Comandos útiles: `openspec list`, `openspec view`, `openspec show <nombre>`, `o
 | `agente-gastos` (implementado) | agente-gastos, motor-reglas | Bautista | Lu (evaluación y arreglos) | bootstrap |
 | `flujo-reclamo-mediador` (implementado) | agente-mediador, precedentes | Federico | Lu (evaluación y arreglos) | bootstrap, documental (se arranca con stubs) |
 | `panel-admin-ejecucion` (implementado) | panel-admin, ejecucion, evaluacion-e2e | Bautista | Lu (evaluación) | bootstrap, canal (se arranca con fixtures) |
-| `cuentas-administracion` (en implementación) | cuentas-admin, padron-consorcios, documentos-consorcio, canal-administracion | a definir | Juani | bootstrap, documental, canal, panel |
+| `cuentas-administracion` (implementado) | cuentas-admin, padron-consorcios, documentos-consorcio, canal-administracion, datos-ficticios (base en Postgres/Supabase o SQLite) | Juani | — | bootstrap, documental, canal, panel |
+| `agrupar-problematicas` (implementado) | agrupamiento (+ deltas en contratos-compartidos, grafo-orquestacion, panel-admin y ejecucion) | Juana | — | canal, panel, mediador, cuentas |
 
 El bootstrap deja el grafo entero corriendo con stubs, así cada uno reemplaza su nodo sin esperar a los demás. "Implementado" quiere decir que las tasks están hechas y falta archivar; ✓, que ya está archivado. Las tasks pendientes de `canal-telegram-intake` y `panel-admin-ejecucion` están en su `tasks.md`.
 
@@ -98,7 +99,7 @@ Abre en http://localhost:8000 y pide iniciar sesión (cuenta de demo: `admin@dem
 - **Configuración (`/configuracion`):** estado y generación del código `/admin <código>` para vincular el chat de avisos de Telegram donde tu administración recibe las urgencias.
 - **Simulador de vecino (`/simulador`, con `ELISEO_DEMO=1`):** un chat que usa el mismo runtime que el bot, para probar el flujo completo sin Telegram. Los mensajes que se aprueban en el panel aparecen ahí.
 
-La guía completa de uso, arranque, arquitectura y operación del panel está en [`docs/panel/`](docs/panel/README.md).
+La guía completa de uso, arranque, arquitectura y operación del panel está en [`docs/panel/`](docs/panel/README.md). Para subir el panel y el bot a la nube (Render + Supabase, con `render.yaml`): [`docs/panel/despliegue.md`](docs/panel/despliegue.md).
 
 ## Bot de Telegram
 
@@ -156,6 +157,7 @@ eliseo/
   panel/          lógica del panel por sesión: servicio.py, padron.py, documentos.py
   web/            panel web (FastAPI, plantillas Jinja, componentes, CSS con tokens, HTMX y catálogo es_AR)
   agentes/        documental/, gastos/ y mediador/: la implementación de cada agente
+  agrupador/      LLM step que junta la misma problemática de varios vecinos (reclamos comunes, urgencias, consultas sin fuente)
   grafo/
     conversacion.py   grafo por vecino: identificar → intake → ramas por intent
     caso.py           grafo por reclamo: Documental ‖ Precedentes → Mediador ⇄ verificador → panel → ejecución

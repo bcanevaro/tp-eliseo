@@ -136,6 +136,60 @@ def test_vc051_fotos_en_disco_y_aislamiento(cliente_admin, fabrica_clientes, edi
     assert otro.get(f"/casos/{caso_id}/fotos/0").status_code == 404
 
 
+def test_fotos_en_supabase_storage(cliente_admin, monkeypatch):
+    """Con el bot en otra máquina, la foto está en Storage: el panel la muestra y la sirve desde ahí."""
+    from eliseo import archivos
+
+    contenido = b"JFIF-foto-en-storage"
+    pedidas = []
+
+    class StorageFalso:
+        def download(self, ruta):
+            pedidas.append(ruta)
+            if ruta != "fotos/abc.jpg":
+                raise RuntimeError("no existe")
+            return contenido
+
+    monkeypatch.setattr(archivos, "_storage", lambda: StorageFalso())
+    caso_id = _registrar_caso_completo(fotos=[
+        Adjunto(tipo="foto", file_id="f0", ruta_local="storage:fotos/abc.jpg", mime="image/jpeg"),
+        Adjunto(tipo="foto", file_id="f1", ruta_local="storage:fotos/borrada.jpg", mime="image/jpeg"),
+    ])
+
+    html = cliente_admin.get(f"/casos/{caso_id}").text
+    assert f'src="/casos/{caso_id}/fotos/0"' in html
+
+    r = cliente_admin.get(f"/casos/{caso_id}/fotos/0")
+    assert r.status_code == 200
+    assert r.content == contenido
+    assert r.headers["content-type"] == "image/jpeg"
+    assert cliente_admin.get(f"/casos/{caso_id}/fotos/1").status_code == 404
+    assert pedidas == ["fotos/abc.jpg", "fotos/borrada.jpg"]
+
+
+def test_guardar_foto_sube_a_storage_o_a_disco(monkeypatch, tmp_path):
+    """El bot guarda la foto en Storage si está configurado; si no, en data/fotos con la ruta del archivo."""
+    from eliseo import archivos
+
+    subidas = {}
+
+    class StorageFalso:
+        def upload(self, ruta, contenido, opciones):
+            subidas[ruta] = (contenido, opciones["content-type"])
+
+    monkeypatch.setattr(archivos, "_con_storage", lambda: True)
+    monkeypatch.setattr(archivos, "_storage", lambda: StorageFalso())
+    assert archivos.guardar_foto("AgAD x.jpg", b"jpg") == "storage:fotos/AgAD_x.jpg"
+    assert subidas == {"fotos/AgAD_x.jpg": (b"jpg", "image/jpeg")}
+
+    monkeypatch.setattr(archivos, "_con_storage", lambda: False)
+    monkeypatch.setattr(archivos, "FOTOS_DIR", tmp_path)
+    ruta = archivos.guardar_foto("AgAD.jpg", b"jpg")
+    assert ruta == str(tmp_path / "AgAD.jpg")
+    assert archivos.leer_foto(ruta) == b"jpg"
+    assert archivos.leer_foto(str(tmp_path / "otra.jpg")) is None
+
+
 def test_vc052_caso_en_analisis_sin_dictamen(cliente_admin):
     """VC-052: EN_ANALISIS sin dictamen muestra el mensaje de FR-052 y ningún panel de decisión."""
     conn = get_conn()

@@ -12,6 +12,18 @@
 - **Recarga tras generar código de avisos sin HTMX:** como el código de vinculación no se guarda en sesión ni en la URL, recargar la página después de un envío sin HTMX reenvía el formulario y genera un código nuevo.
 - **Sin modo oscuro ni favicon propio:** `tokens.css` concentra las variables para facilitar un tema oscuro a futuro, pero solo está implementado el tema claro.
 
+## Reportes agrupados (spec agrupamiento)
+
+Cuando varios vecinos del mismo edificio reportan la misma problemática, el Agrupador (`eliseo/agrupador/`) los junta en un grupo. Se agrupan las urgencias, los reclamos de espacios o servicios comunes y las consultas sin fuente; los pedidos de hablar con una persona no se agrupan nunca.
+
+- **Bandeja:** una fila por grupo, con la cantidad de vecinos y sus unidades ("3 vecinos · 2°A, 5°B, 6°A"). La fila sube cuando se suma un reporte.
+- **Detalle (bandeja o caso):** la sección "Lo reportaron N vecinos" lista cada reporte con su texto. Los que sumó la IA muestran "Agrupado por la IA" con su confianza y su motivo, y los que agrupó una persona, su cuenta.
+- **Separar:** el botón pide confirmación. Una urgencia o una consulta vuelve a la bandeja como elemento propio. Un reclamo vuelve a su dictamen pendiente o se analiza por su cuenta. El primer reporte de un reclamo no se separa: se separan los demás.
+- **Agrupar con…:** junta el elemento con otro abierto del mismo tipo y del mismo edificio. Para reclamos, el caso de la página tiene que estar pendiente de aprobación y pasa a ser el principal.
+- **Decisión y respuesta:** aprobar o rechazar el caso principal, o responder una urgencia o consulta agrupada, le llega a todos los vecinos del grupo, cada uno con su número de caso. La confirmación lista a todos y marca a los que no tienen el chat vinculado.
+- **Configuración:** `AGRUPADOR_ACTIVO`, `AGRUPADOR_UMBRAL` (0,85, calibrado en `evaluation/agrupador/RESULTADOS.md`), `AGRUPADOR_TIMEOUT_S` y las ventanas `AGRUPADOR_VENTANA_*_H` (ver `.env.example`). Si el LLM falla, el reporte queda independiente y la urgencia avisa igual al chat de la administración.
+- **Base:** las tablas `grupos` y `adhesiones`, y la columna `grupo_id` de `casos` y `derivaciones`, se crean con `python scripts/seed_db.py` (no borra nada: `crear_esquema` + `migrar`). En una base que ya existía, como la de Supabase, hay que correrlo una vez antes de levantar el panel o el bot con esta versión.
+
 ## Solución de problemas frecuentes
 
 ### La app no arranca y pide `ELISEO_SESSION_SECRET`

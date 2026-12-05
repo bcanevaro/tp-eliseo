@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 20:12-0300\n"
+"POT-Creation-Date: 2026-12-05 17:29-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -28,8 +28,16 @@ msgid "%(edificio)s · %(unidad)s"
 msgstr "%(edificio)s · %(unidad)s"
 
 #, python-format
+msgid "%(nombre)s (%(unidad)s)"
+msgstr "%(nombre)s (%(unidad)s)"
+
+#, python-format
 msgid "%(nombre)s (%(unidad)s) deja de poder usar el bot desde su próximo mensaje."
 msgstr "%(nombre)s (%(unidad)s) deja de poder usar el bot desde su próximo mensaje."
+
+#, python-format
+msgid "%(nombre)s (%(unidad)s) · sin chat vinculado"
+msgstr "%(nombre)s (%(unidad)s) · sin chat vinculado"
 
 #, python-format
 msgid "%(nombre)s agregado."
@@ -90,6 +98,13 @@ msgid "%(num)s unidad"
 msgid_plural "%(num)s unidades"
 msgstr[0] "%(num)s unidad"
 msgstr[1] "%(num)s unidades"
+msgstr[2] ""
+
+#, python-format
+msgid "%(num)s vecino reportó este problema"
+msgid_plural "%(num)s vecinos reportaron este problema"
+msgstr[0] "%(num)s vecino reportó este problema"
+msgstr[1] "%(num)s vecinos reportaron este problema"
 msgstr[2] ""
 
 #, python-format
@@ -215,6 +230,23 @@ msgid ""
 msgstr ""
 "Agregá una fila por unidad. El coeficiente es el porcentual de expensas y mayorías (tienen que "
 "sumar 1)."
+
+msgid "Agrupado"
+msgstr "Agrupado"
+
+#, python-format
+msgid "Agrupado por %(quien)s"
+msgstr "Agrupado por %(quien)s"
+
+#, python-format
+msgid "Agrupado por la IA · %(n)s%% de confianza"
+msgstr "Agrupado por la IA · %(n)s%% de confianza"
+
+msgid "Agrupar"
+msgstr "Agrupar"
+
+msgid "Agrupar con otro reporte del mismo problema"
+msgstr "Agrupar con otro reporte del mismo problema"
 
 msgid "Algo falló. Probá de nuevo en un momento."
 msgstr "Algo falló. Probá de nuevo en un momento."
@@ -424,6 +456,13 @@ msgstr "De baja"
 msgid "De la administración:"
 msgstr "De la administración:"
 
+msgid ""
+"Deja de ser parte de este grupo y aparece como un elemento propio en la bandeja. Si es un "
+"reclamo, se analiza por su cuenta."
+msgstr ""
+"Deja de ser parte de este grupo y aparece como un elemento propio en la bandeja. Si es un "
+"reclamo, se analiza por su cuenta."
+
 msgid "Depto"
 msgstr "Depto"
 
@@ -520,11 +559,20 @@ msgstr "El código sirve una sola vez y vence a los 15 minutos."
 msgid "El reglamento y las actas son lo único que el bot usa para responder y para analizar reclamos."
 msgstr "El reglamento y las actas son lo único que el bot usa para responder y para analizar reclamos."
 
+msgid "El reporte quedó separado del grupo."
+msgstr "El reporte quedó separado del grupo."
+
+msgid "Elegí con qué reporte agruparlo."
+msgstr "Elegí con qué reporte agruparlo."
+
 msgid "Elegí un archivo Markdown (.md) para revisar."
 msgstr "Elegí un archivo Markdown (.md) para revisar."
 
 msgid "Elegí un elemento de la bandeja."
 msgstr "Elegí un elemento de la bandeja."
+
+msgid "Elegí un reporte"
+msgstr "Elegí un reporte"
 
 msgid "Eliseo, inicio"
 msgstr "Eliseo, inicio"
@@ -689,11 +737,17 @@ msgstr "Ir a vecinos"
 msgid "Ir al ingreso"
 msgstr "Ir al ingreso"
 
+msgid "La decisión les llega a todos, cada uno con su número de caso."
+msgstr "La decisión les llega a todos, cada uno con su número de caso."
+
 msgid "La página venció."
 msgstr "La página venció."
 
 msgid "La página venció. Recargala y probá de nuevo."
 msgstr "La página venció. Recargala y probá de nuevo."
+
+msgid "La respuesta les llega a todos."
+msgstr "La respuesta les llega a todos."
 
 msgid "La revisión venció. Volvé a subir el archivo."
 msgstr "La revisión venció. Volvé a subir el archivo."
@@ -707,6 +761,13 @@ msgid ""
 msgstr ""
 "Las urgencias de tus edificios llegan a un chat de Telegram. Si no hay uno vinculado, quedan solo"
 " en la bandeja."
+
+#, python-format
+msgid "Le llega a %(num)s vecino del grupo, cada uno con su número de caso"
+msgid_plural "Les llega a los %(num)s vecinos del grupo, cada uno con su número de caso"
+msgstr[0] "Le llega a %(num)s vecino del grupo, cada uno con su número de caso"
+msgstr[1] "Les llega a los %(num)s vecinos del grupo, cada uno con su número de caso"
+msgstr[2] ""
 
 msgid "Limpiar"
 msgstr "Limpiar"
@@ -723,12 +784,22 @@ msgstr "Lo confirmaría:"
 msgid "Lo que buscás no existe o no es de tu administración."
 msgstr "Lo que buscás no existe o no es de tu administración."
 
+#, python-format
+msgid "Lo reportó %(num)s vecino"
+msgid_plural "Lo reportaron %(num)s vecinos"
+msgstr[0] "Lo reportó %(num)s vecino"
+msgstr[1] "Lo reportaron %(num)s vecinos"
+msgstr[2] ""
+
 msgid "Los casos que esperan una decisión aparecen en la bandeja."
 msgstr "Los casos que esperan una decisión aparecen en la bandeja."
 
 #, python-format
 msgid "Los edificios activos de la %(administracion)s."
 msgstr "Los edificios activos de la %(administracion)s."
+
+msgid "Los reportes quedaron agrupados."
+msgstr "Los reportes quedaron agrupados."
 
 msgid "Los últimos 20 casos que ya no esperan una decisión. Los que la esperan están en la bandeja."
 msgstr "Los últimos 20 casos que ya no esperan una decisión. Los que la esperan están en la bandeja."
@@ -849,6 +920,9 @@ msgstr ""
 "Para probar sin Telegram: usa el mismo asistente que el bot. Los mensajes que la administración "
 "aprueba en el panel aparecen acá."
 
+msgid "Pasa a este grupo con todos sus vecinos; la decisión de este caso les llega a todos."
+msgstr "Pasa a este grupo con todos sus vecinos; la decisión de este caso les llega a todos."
+
 msgid "Pasos"
 msgstr "Pasos"
 
@@ -889,6 +963,9 @@ msgstr "Piso de %(u)s"
 
 msgid "Por aprobar"
 msgstr "Por aprobar"
+
+msgid "Primer reporte"
+msgstr "Primer reporte"
 
 msgid "Principal"
 msgstr "Principal"
@@ -987,6 +1064,19 @@ msgstr "Reintentar indexación"
 msgid "Reparto de expensas"
 msgstr "Reparto de expensas"
 
+msgid "Reportes"
+msgstr "Reportes"
+
+msgid "Reportes del mismo problema"
+msgstr "Reportes del mismo problema"
+
+#, python-format
+msgid "Respuesta a los %(num)s vecinos (sale por Telegram como respuesta de la administración)"
+msgid_plural "Respuesta a los %(num)s vecinos (sale por Telegram como respuesta de la administración)"
+msgstr[0] "Respuesta a los %(num)s vecinos (sale por Telegram como respuesta de la administración)"
+msgstr[1] "Respuesta a los %(num)s vecinos (sale por Telegram como respuesta de la administración)"
+msgstr[2] ""
+
 msgid "Respuesta al vecino (sale por Telegram como respuesta de la administración)"
 msgstr "Respuesta al vecino (sale por Telegram como respuesta de la administración)"
 
@@ -1021,6 +1111,9 @@ msgstr "Se le envía a %(dest)s (como respuesta de la administración)"
 
 msgid "Secciones del edificio"
 msgstr "Secciones del edificio"
+
+msgid "Separar"
+msgstr "Separar"
 
 msgid ""
 "Si cambiás la unidad o el celular de un vecino, o lo das de baja, un reclamo que tenga a medio "
@@ -1103,6 +1196,9 @@ msgstr "Sí"
 
 msgid "Sí, dar de baja"
 msgstr "Sí, dar de baja"
+
+msgid "Sí, separar"
+msgstr "Sí, separar"
 
 msgid "Teléfono"
 msgstr "Teléfono"
@@ -1286,4 +1382,8 @@ msgstr "¿Dar de baja a %(nombre)s?"
 
 msgid "¿Gotea?"
 msgstr "¿Gotea?"
+
+#, python-format
+msgid "¿Separar el reporte de %(unidad)s?"
+msgstr "¿Separar el reporte de %(unidad)s?"
 
