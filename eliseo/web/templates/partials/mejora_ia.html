@@ -1,0 +1,17 @@
+{#- Respuesta de POST /redaccion/mejorar, dentro de #campo-<campo>-ia (partials/mejorar_ia.html).
+    La sugerencia va en un <template data-texto-ia>: app.js la pone en el campo. `original` (lo que
+    había escrito la administración) queda oculto para "Volver a mi versión" y para la próxima mejora.
+    Contexto: `campo`, `sugerencia`, `original`, `error_ia`. -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% set fid = "campo-" ~ campo %}
+{% if original %}{{ hidden_field("ia_original", original, id=fid ~ "-ia-original") }}{% endif %}
+{% if error_ia %}{{ alert(error_ia, tipo="danger") }}{% endif %}
+{% if sugerencia %}
+<template data-texto-ia>{{ sugerencia }}</template>
+{{ alert(_("Este es el texto que sugiere la IA. Revisalo y editalo si hace falta antes de enviarlo."), tipo="success") }}
+{% endif %}
+{% if original %}
+{{ button(_("Volver a mi versión"), variante="ghost", tipo="button", attrs={"data-restaurar-ia": fid}) }}
+{% endif %}

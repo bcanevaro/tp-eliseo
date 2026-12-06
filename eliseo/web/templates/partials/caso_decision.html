@@ -6,6 +6,7 @@
 {% from "components/definition_list.html" import definition_list %}
 {% from "components/field.html" import field %}
 {% from "components/hidden_field.html" import hidden_field %}
+{% from "partials/mejorar_ia.html" import boton_mejorar_ia, sugerencia_ia %}
 {% from "components/message_box.html" import message_box %}
 {% from "components/section_header.html" import section_header %}
 {% from "components/segmented.html" import segmented %}
@@ -43,6 +44,8 @@
       <div class="p-caso__panel-opcion" data-decision-panel="MODIFICAR"{% if accion_actual != "MODIFICAR" %} hidden{% endif %}>
         {{ field("mensaje_modificar", _("Mensaje al vecino"), tipo="textarea", valor=msg_mod, filas=5,
                  error=errores.get("mensaje_modificar"), ayuda=_("Reemplaza al mensaje propuesto por la IA.")) }}
+        {{ sugerencia_ia("mensaje_modificar") }}
+        {{ boton_mejorar_ia("mensaje_modificar", "caso:" ~ caso.caso_id) }}
       </div>
 
       <div class="p-caso__panel-opcion" data-decision-panel="RECHAZAR"{% if accion_actual != "RECHAZAR" %} hidden{% endif %}>
@@ -51,6 +54,8 @@
                  attrs={"data-motivo-rechazo": ""}) }}
         {{ field("mensaje_rechazar", _("Tu respuesta al vecino (opcional)"), tipo="textarea", valor=msg_rech, filas=3,
                  ayuda=_("Si escribís una respuesta, sale como de la administración.")) }}
+        {{ sugerencia_ia("mensaje_rechazar") }}
+        {{ boton_mejorar_ia("mensaje_rechazar", "caso:" ~ caso.caso_id) }}
       </div>
 
       {{ button(_("Revisar y confirmar"), tipo="submit", variante="primary", ancho_completo=True,

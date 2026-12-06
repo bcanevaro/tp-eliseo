@@ -6,6 +6,7 @@
 {% from "components/button.html" import button %}
 {% from "components/field.html" import field %}
 {% from "components/hidden_field.html" import hidden_field %}
+{% from "partials/mejorar_ia.html" import boton_mejorar_ia, sugerencia_ia %}
 {% from "components/section_header.html" import section_header %}
 {% set accion = "/derivaciones/" ~ d.id %}
 {% set texto_chat = texto_chat | default("") %}
@@ -22,8 +23,10 @@
     {{ hidden_field("grupo", vista.grupo or "") }}
     {{ field("texto", _("Mensaje al vecino (le llega por Telegram como mensaje de la administración)"), tipo="textarea",
              valor=texto_chat, error=error_chat | default(None), attrs={"data-habilita-envio": "true"}) }}
+    {{ sugerencia_ia("texto") }}
     <div class="p-bandeja__botones">
       {{ button(_("Enviar"), tipo="submit", deshabilitado=not texto_chat.strip(), attrs={"data-envio": "true"}) }}
+      {{ boton_mejorar_ia("texto", "derivacion:" ~ d.id) }}
       {{ button(_("Terminar conversación"), variante="secondary", tipo="submit",
                 attrs={"formaction": accion ~ "/terminar", "hx-post": accion ~ "/terminar",
                        "hx-target": "#bandeja-filas", "hx-swap": "innerHTML"}) }}

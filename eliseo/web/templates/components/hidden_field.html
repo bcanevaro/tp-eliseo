@@ -1,5 +1,6 @@
-{#- hidden_field(nombre, valor): campo oculto de un formulario (token CSRF, ids y teléfonos que no
-    van en la URL, BR-005). Para el token: hidden_field("csrf_token", csrf). -#}
-{% macro hidden_field(nombre, valor) -%}
-<input class="c-hidden-field" type="hidden" name="{{ nombre }}" value="{{ valor }}">
+{#- hidden_field(nombre, valor, id=None): campo oculto de un formulario (token CSRF, ids y teléfonos que
+    no van en la URL, BR-005). Para el token: hidden_field("csrf_token", csrf). `id`: para incluirlo
+    desde un botón con hx-include (p. ej. lo que había escrito la administración antes de "Mejorar con IA"). -#}
+{% macro hidden_field(nombre, valor, id=None) -%}
+<input class="c-hidden-field" type="hidden"{% if id %} id="{{ id }}"{% endif %} name="{{ nombre }}" value="{{ valor }}">
 {%- endmacro %}

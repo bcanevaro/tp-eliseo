@@ -1,0 +1,23 @@
+{#- "Mejorar con IA" para un campo donde la administración le escribe a un vecino (como en Comunicados).
+    `boton_mejorar_ia(campo, origen)`: el botón; `campo` es el nombre del campo (su id es "campo-<campo>")
+    y `origen` "derivacion:<id>" o "caso:<id>" (de ahí sale el contexto que ve la IA).
+    `sugerencia_ia(campo)`: debajo del campo, donde aparece el aviso con "Volver a mi versión".
+    POST /redaccion/mejorar devuelve partials/mejora_ia.html; app.js pasa la sugerencia al campo. -#}
+{% from "components/button.html" import button %}
+
+{% macro boton_mejorar_ia(campo, origen) -%}
+{% set fid = "campo-" ~ campo %}
+{#- hx-vals como texto común (no Markup, como devuelve `tojson`) para que xmlattr escape las comillas. -#}
+{% set valores = '{"campo": "' ~ campo ~ '", "origen": "' ~ origen ~ '"}' %}
+{{ button(_("Mejorar con IA"), variante="secondary", tipo="button", con_spinner=True, attrs={
+  "hx-post": "/redaccion/mejorar",
+  "hx-include": "#" ~ fid ~ ", #" ~ fid ~ "-ia-original",
+  "hx-vals": valores,
+  "hx-target": "#" ~ fid ~ "-ia",
+  "hx-swap": "innerHTML",
+}) }}
+{%- endmacro %}
+
+{% macro sugerencia_ia(campo) -%}
+<div id="campo-{{ campo }}-ia" data-campo="campo-{{ campo }}" aria-live="polite"></div>
+{%- endmacro %}

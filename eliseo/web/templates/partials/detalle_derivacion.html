@@ -8,6 +8,7 @@
 {% from "components/field.html" import field %}
 {% from "components/button.html" import button %}
 {% from "components/hidden_field.html" import hidden_field %}
+{% from "partials/mejorar_ia.html" import boton_mejorar_ia, sugerencia_ia %}
 {% set d = detalle.derivacion %}
 {% set v = d.vecino %}
 {% set queja = (d.detalle or {}).get("convivencia") %}
@@ -41,8 +42,10 @@
                              d.grupo | length) if d.grupo
                     else _("Respuesta al vecino (sale por Telegram como respuesta de la administración)")), tipo="textarea",
            valor=texto, error=error, attrs={"data-habilita-envio": "true"}) }}
+  {{ sugerencia_ia("texto") }}
   <div class="p-bandeja__botones">
     {{ button(_("Enviar respuesta"), tipo="submit", deshabilitado=not texto.strip(), attrs={"data-envio": "true"}) }}
+    {{ boton_mejorar_ia("texto", "derivacion:" ~ d.id) }}
     {{ button(_("Marcar como resuelta sin responder"), variante="destructive", tipo="submit",
               attrs={"formaction": accion ~ "/descartar", "hx-post": accion ~ "/descartar"}) }}
   </div>

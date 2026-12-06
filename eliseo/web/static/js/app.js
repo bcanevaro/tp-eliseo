@@ -405,4 +405,35 @@
     bajarAlFinal(document);
   });
   document.addEventListener("DOMContentLoaded", function () { bajarAlFinal(document); });
+
+  /* "Mejorar con IA" en un mensaje a un vecino (partials/mejorar_ia.html): la respuesta trae la
+     sugerencia en un <template data-texto-ia> y la pasamos al campo; "Volver a mi versión"
+     ([data-restaurar-ia]) devuelve lo que había escrito la administración. El evento input deja
+     habilitado o no el botón de enviar, como si lo hubiera escrito a mano. */
+  function ponerEnCampo(campo, texto) {
+    campo.value = texto;
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  document.addEventListener("htmx:afterSwap", function (evento) {
+    var zona = evento.detail.target;  // el evento sale del botón; la zona es el destino del swap
+    var sugerencia = zona.querySelector && zona.querySelector("template[data-texto-ia]");
+    if (!sugerencia) return;
+    var campo = document.getElementById(zona.getAttribute("data-campo"));
+    if (campo) {
+      ponerEnCampo(campo, sugerencia.content.textContent);
+      campo.focus();
+    }
+    sugerencia.remove();
+  });
+  document.addEventListener("click", function (evento) {
+    var boton = evento.target.closest && evento.target.closest("[data-restaurar-ia]");
+    if (!boton) return;
+    var id = boton.getAttribute("data-restaurar-ia");
+    var campo = document.getElementById(id);
+    var original = document.getElementById(id + "-ia-original");
+    if (campo && original) ponerEnCampo(campo, original.value);
+    var zona = document.getElementById(id + "-ia");
+    if (zona) zona.innerHTML = "";
+    if (campo) campo.focus();
+  });
 })();

@@ -58,6 +58,15 @@ Cuando un vecino toca «Hablar con la administración», el pedido aparece en la
 
 La tabla `mensajes_derivacion` se crea con el esquema (`crear_esquema`). En una base existente, como la de Supabase, hay que correr `python scripts/seed_db.py` o crear la tabla a mano antes de desplegar.
 
+## Mejorar con IA los mensajes a un vecino
+
+Como en Comunicados, los campos donde la administración le escribe a un vecino tienen el botón **Mejorar con IA**: la respuesta a una derivación, el chat de un pedido de hablar y los mensajes al modificar o rechazar un dictamen (`eliseo/panel/redaccion.py`, prompt `mensaje_vecino`).
+
+- El modelo rápido reescribe el borrador en un tono claro y profesional. Como contexto ve lo que planteó el vecino: el mensaje de la derivación, los últimos 8 mensajes del chat o el reclamo y el mensaje propuesto del caso.
+- Es solo una sugerencia: reemplaza el texto del campo y no se envía nada. **Volver a mi versión** deja lo que había escrito la administración.
+- El consumo aparece en Consumo como "Redacción de mensajes a vecinos", en el edificio o el caso correspondiente.
+- El motivo de rechazo de un caso no tiene el botón: es una nota interna, no un mensaje al vecino.
+
 ## Fuentes citadas y pedidos inapropiados (bot)
 
 - **"¿Qué dice el REG-15?":** también "mostrame el artículo 13", "ACTA-2024-11-10#3" o "¿qué dice esa fuente?", que se refiere a lo último que citó el bot. El bot muestra el texto tal cual está en el reglamento o el acta (`eliseo/referencias.py`), sin LLM y sin derivar. Si el artículo fue reemplazado o complementado por un acta, lo aclara. Si la referencia no existe, lo dice.

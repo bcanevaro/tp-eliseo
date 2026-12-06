@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 19:04-0300\n"
+"POT-Creation-Date: 2026-12-06 19:22-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -808,6 +808,9 @@ msgstr ""
 msgid "Escribí como el vecino…"
 msgstr "Escribí como el vecino…"
 
+msgid "Escribí un borrador para que la IA lo mejore."
+msgstr "Escribí un borrador para que la IA lo mejore."
+
 #, python-brace-format
 msgid ""
 "Escribí {nombre} o {unidad} en el mensaje y cada vecino lo recibe con su nombre o su unidad. Por "
@@ -1154,6 +1157,9 @@ msgstr "No se pudo ejecutar la decisión. Revisá el estado del caso antes de re
 msgid "No se pudo indexar: probá más tarde."
 msgstr "No se pudo indexar: probá más tarde."
 
+msgid "No se pudo mejorar el texto con IA. Probá de nuevo en un rato."
+msgstr "No se pudo mejorar el texto con IA. Probá de nuevo en un rato."
+
 msgid "No se puede guardar. Corregí esto y volvé a subirlo:"
 msgstr "No se puede guardar. Corregí esto y volvé a subirlo:"
 
@@ -1346,6 +1352,9 @@ msgstr "Redacción con IA"
 
 msgid "Redacción de comunicados"
 msgstr "Redacción de comunicados"
+
+msgid "Redacción de mensajes a vecinos"
+msgstr "Redacción de mensajes a vecinos"
 
 msgid "Redacción de respuestas"
 msgstr "Redacción de respuestas"
