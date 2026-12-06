@@ -16,7 +16,7 @@ jobs:
       - run: pip install -r requirements.txt
       # Sin red ni LLM: Documental en modo retriever (BM25) y Gastos en modo código (ver tests/conftest.py).
       - run: pytest -q
-      # Los 12 casos del artefacto con evaluadores determinísticos; falla si algún negativo no pasa.
+      # Los 12 casos del artefacto con evaluadores determinísticos; falla si algún caso no pasa
       - name: Evaluación de punta a punta (sin LLM)
         env:
           DOCUMENTAL_MODO: retriever
@@ -25,6 +25,7 @@ jobs:
         run: |
           python evaluation/e2e/correr.py | tee e2e.txt
           grep -q "sobrevive una ronda de negativos»: SÍ" e2e.txt
+          if grep -q "^✗" e2e.txt; then exit 1; fi
 
   # La misma suite contra Postgres, el motor de Supabase, para que los dos modos no se separen
   # (design D3 de cuentas-administracion).

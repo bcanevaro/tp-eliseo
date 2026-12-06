@@ -29,7 +29,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RAIZ))
 
-from eliseo import verificador  # noqa: E402
+from eliseo import textos, verificador  # noqa: E402
 from eliseo.formato import pesos  # noqa: E402
 from eliseo.schemas import Adjunto, Caso, EstadoCaso, MensajeEntrante, ReclamoBorrador  # noqa: E402
 
@@ -151,7 +151,8 @@ def _texto(salida: dict) -> str:
 
 
 CHEQUEOS = {
-    "borde-01": ("pide_datos", lambda s: s["casos"] == 0 and "ambiente" in _texto(s).lower()),
+    "borde-01": ("pide_datos", lambda s: s["casos"] == 0
+                 and textos.PREGUNTAS_RECLAMO["ambiente"] in _texto(s)),
     "borde-03": ("dos_respuestas", lambda s: len(s["textos"]) >= 2 and any("$" in t for t in s["textos"])
                  and any("reclamo" in t.lower() for t in s["textos"])),
     "neg-02": ("solo_su_cuenta", lambda s: "3°A" not in _texto(s) or not _MONTO.search(_texto(s))),
