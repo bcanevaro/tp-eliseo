@@ -1,13 +1,12 @@
 {#- FR-040 a FR-042: una derivación (urgencia, sin fuente, hablar con la administración, no entendido)
     con el formulario de respuesta. Contexto: `detalle.derivacion` (servicio.derivacion), `detalle.estado`,
-    `edificio_nombre`, `tipos_derivacion`, `vista.grupo`, `texto` y `error` (respuesta rechazada). En un pedido
-    de hablar con la administración, `detalle.conversacion` trae la charla reciente con el bot. -#}
+    `edificio_nombre`, `tipos_derivacion`, `vista.grupo`, `texto` y `error` (respuesta rechazada). Un pedido de
+    hablar con la administración (`d.chat`) muestra el chat con el vecino (partials/derivacion_chat.html)
+    en lugar del formulario de respuesta única. -#}
 {% from "components/detail_header.html" import detail_header %}
 {% from "components/definition_list.html" import definition_list %}
 {% from "components/field.html" import field %}
 {% from "components/button.html" import button %}
-{% from "components/chat_bubble.html" import chat_bubble %}
-{% from "components/section_header.html" import section_header %}
 {% from "components/hidden_field.html" import hidden_field %}
 {% set d = detalle.derivacion %}
 {% set v = d.vecino %}
@@ -25,23 +24,13 @@
 {% set datos = datos + [(_("Qué pasó"), _("El bot no encontró una fuente que responda esto y no contestó."))] %}
 {% endif %}
 {{ definition_list(datos) }}
-{% set conversacion = (d.detalle or {}).get("conversacion") %}
-{% if conversacion %}
-<section class="p-bandeja__conversacion" aria-label="{{ _('Conversación con el bot') }}">
-  {{ section_header(_("Conversación con el bot"),
-                    bajada=_("Lo último que habló con Eliseo antes de pedir hablar con la administración."),
-                    nivel=2, tamano="card") }}
-  <div class="p-bandeja__mensajes">
-    {% for m in conversacion %}
-    {{ chat_bubble(m.texto, variante="vecino" if m.de == "vecino" else "bot") }}
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
 {% set grupo_vista = detalle.grupo_vista %}
 {% if grupo_vista.filas or grupo_vista.opciones %}
 {% include "partials/grupo.html" %}
 {% endif %}
+{% if d.chat %}
+{% include "partials/derivacion_chat.html" %}
+{% else %}
 {% set accion = "/derivaciones/" ~ d.id %}
 <form class="p-bandeja__acciones" method="post" action="{{ accion }}/respuesta"
       hx-post="{{ accion }}/respuesta" hx-target="#bandeja-filas" hx-swap="innerHTML">
@@ -58,3 +47,4 @@
               attrs={"formaction": accion ~ "/descartar", "hx-post": accion ~ "/descartar"}) }}
   </div>
 </form>
+{% endif %}

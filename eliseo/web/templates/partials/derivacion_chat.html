@@ -1,0 +1,32 @@
+{#- Chat de un pedido de hablar con la administración (#conversacion, eliseo/atencion.py): la charla
+    previa con el bot, el pedido, lo que se escribieron desde ahí y el campo para escribirle al vecino.
+    La lista de mensajes se sondea cada 5 s con la pestaña visible (204 si no hay nada nuevo).
+    Contexto: `d` (servicio.derivacion, con `mensajes` y `atendida`), `csrf`, `vista.grupo` y, si el
+    envío falló, `texto_chat` y `error_chat`. -#}
+{% from "components/button.html" import button %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/section_header.html" import section_header %}
+{% set accion = "/derivaciones/" ~ d.id %}
+{% set texto_chat = texto_chat | default("") %}
+<section class="p-bandeja__conversacion" id="conversacion" aria-label="{{ _('Conversación con el vecino') }}">
+  {{ section_header(_("Conversación"),
+                    bajada=(_("Estás atendiendo esta conversación: el bot no le contesta al vecino hasta que la termines.")
+                            if d.atendida else
+                            _("Mientras no le escribas, le sigue contestando el bot. Cuando le escribas, tomás la conversación.")),
+                    nivel=2, tamano="card") }}
+  {% include "partials/derivacion_chat_mensajes.html" %}
+  <form class="p-bandeja__acciones" method="post" action="{{ accion }}/mensaje"
+        hx-post="{{ accion }}/mensaje" hx-target="#conversacion" hx-swap="outerHTML">
+    {{ hidden_field("csrf_token", csrf) }}
+    {{ hidden_field("grupo", vista.grupo or "") }}
+    {{ field("texto", _("Mensaje al vecino (le llega por Telegram como mensaje de la administración)"), tipo="textarea",
+             valor=texto_chat, error=error_chat | default(None), attrs={"data-habilita-envio": "true"}) }}
+    <div class="p-bandeja__botones">
+      {{ button(_("Enviar"), tipo="submit", deshabilitado=not texto_chat.strip(), attrs={"data-envio": "true"}) }}
+      {{ button(_("Terminar conversación"), variante="secondary", tipo="submit",
+                attrs={"formaction": accion ~ "/terminar", "hx-post": accion ~ "/terminar",
+                       "hx-target": "#bandeja-filas", "hx-swap": "innerHTML"}) }}
+    </div>
+  </form>
+</section>

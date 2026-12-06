@@ -17,4 +17,10 @@
 .p-bandeja__grupo-lista { margin: 0; padding: 0; }
 .p-bandeja__grupo-agrupar { align-items: flex-start; }
 .p-bandeja__conversacion { display: flex; flex-direction: column; gap: var(--space-3); }
-.p-bandeja__mensajes { display: flex; flex-direction: column; gap: var(--space-2); max-height: 420px; overflow-y: auto; }
+.p-bandeja__mensajes { display: flex; flex-direction: column; gap: var(--space-2); max-height: 460px; overflow-y: auto; }
+.p-bandeja__separador { align-self: center; padding: var(--space-1) 0; }
+/* Con las 3 columnas lado a lado, el corte no se estira hasta la altura de la columna más larga (el
+   edificio quedaba centrado, muy abajo): queda arriba y acompaña el scroll. */
+@media (min-width: 1200px) {
+  .p-bandeja__corte { align-self: flex-start; position: sticky; top: var(--space-4); }
+}

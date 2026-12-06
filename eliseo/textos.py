@@ -82,3 +82,9 @@ SEGUIMIENTO_SIN_NADA = ("No tengo ningún reclamo ni pedido tuyo abierto en este
                         "algo para registrarlo?")
 SEGUIMIENTO_CIERRE = ("Apenas la administración responda te escribo por acá. Si es urgente, tocá «Hablar con la "
                       "administración» y le pido a alguien que te contacte.")
+
+# Atención humana (eliseo/atencion.py).
+CONVERSACION_TERMINADA = ("La administración dio por terminada la conversación. Si necesitás algo más, escribime "
+                          "por acá y te ayudo.")
+# Al chat de avisos de la administración, por cada mensaje del vecino mientras lo atiende una persona.
+AVISO_MENSAJE_VECINO = "💬 {nombre} ({unidad}) te escribió:\n«{texto}»\nRespondele desde la bandeja del panel."

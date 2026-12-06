@@ -1,6 +1,8 @@
 """La bandeja (spec panel-web §4.2, §4.4): `GET /` (página), `GET /bandeja/lista` y
 `GET /bandeja/detalle` (fragmentos de HTMX), y las respuestas a derivaciones
-(`POST /derivaciones/{id}/respuesta`, `POST /derivaciones/{id}/descartar`).
+(`POST /derivaciones/{id}/respuesta`, `POST /derivaciones/{id}/descartar`) y el chat de un pedido de hablar
+con la administración (`GET /derivaciones/{id}/chat`, `POST /derivaciones/{id}/mensaje`,
+`POST /derivaciones/{id}/terminar`; eliseo/atencion.py).
 
 Todas dependen del edificio activo (FR-009: sin edificios, "Bienvenida"). La query lleva `grupo`
 (el filtro) y `sel` (`<tipo>-<id>`, ver `eliseo.web.bandeja`).
@@ -11,10 +13,12 @@ Elementos que reemplaza HTMX (ids):
 - `#bandeja-filas`: las filas; se reemplaza su contenido (innerHTML) al refrescar cada 30 s, al elegir
   un elemento y después de responder o descartar.
 - `#bandeja-detalle`: el panel de detalle (outerHTML).
+- `#conversacion`: el chat de un pedido de hablar (outerHTML al escribir); `#conversacion-mensajes`, su lista
+  de mensajes (outerHTML en el sondeo de 5 s, que devuelve 204 si no hay nada nuevo).
 - `#bandeja-corte`: la tarjeta del corte del edificio (FR-030 a FR-038; fuera de banda al elegir y refrescar).
 """
 from fastapi import APIRouter, Depends, Form, Request
-from starlette.responses import RedirectResponse
+from starlette.responses import RedirectResponse, Response
 
 from eliseo import cuentas
 from eliseo.cuentas import Sesion
@@ -46,6 +50,8 @@ def _detalle(sesion: Sesion, consorcio_id: str, vista: presentacion.Vista, unida
     base = {"grupo_item": grupo, "estado": presentacion.ESTADOS[grupo], "clave": presentacion.clave(item)}
     if item.tipo == "derivacion":
         d = servicio.derivacion(sesion, item.id)
+        if d["chat"]:  # abrir el chat es leer los mensajes nuevos del vecino
+            servicio.marcar_conversacion_leida(sesion, item.id)
         opciones = servicio.opciones_para_agrupar(sesion, "derivacion", item.id)
         volver = presentacion.url(vista.grupo, presentacion.clave(item))
         return {**base, "tipo": "derivacion", "derivacion": d,
@@ -155,3 +161,52 @@ def descartar(request: Request, derivacion_id: int, grupo: str = Form(""),
     """FR-042: marca la derivación como resuelta sin responder (`servicio.descartar_derivacion`)."""
     servicio.descartar_derivacion(sesion, derivacion_id)
     return _despues_de_resolver(request, sesion, consorcio_id, grupo, _("Marcada como resuelta sin responder."))
+
+
+# ---------------------------------------------------------------- chat de un pedido de hablar (eliseo/atencion.py)
+
+def _chat(request: Request, sesion: Sesion, consorcio_id: str, derivacion_id: int, grupo: str | None,
+          plantilla: str, **extra):
+    d = servicio.derivacion(sesion, derivacion_id)
+    if not d["chat"] or d["estado"] != "pendiente":
+        raise servicio.NoEncontrado(f"La derivación {derivacion_id} no es una conversación abierta")
+    servicio.marcar_conversacion_leida(sesion, derivacion_id)
+    vista = presentacion.armar({}, grupo, None, {})
+    return render(request, plantilla, {"d": d, "vista": vista, **extra})
+
+
+@router.get("/derivaciones/{derivacion_id}/chat")
+def chat(request: Request, derivacion_id: int, desde: int = 0,
+         sesion: Sesion = Depends(sesion_actual), consorcio_id: str = Depends(requiere_edificio)):
+    """El sondeo del chat (cada 5 s): 204 si no hay mensajes después de `desde`; si hay, la lista nueva.
+    Ver el chat marca como leídos los mensajes del vecino."""
+    d = servicio.derivacion(sesion, derivacion_id)
+    if not d["chat"] or not d["mensajes"] or d["mensajes"][-1]["id"] <= desde:
+        return Response(status_code=204)
+    return _chat(request, sesion, consorcio_id, derivacion_id, None, "partials/derivacion_chat_mensajes.html")
+
+
+@router.post("/derivaciones/{derivacion_id}/mensaje")
+def escribir(request: Request, derivacion_id: int, texto: str = Form(""), grupo: str = Form(""),
+             sesion: Sesion = Depends(sesion_actual), consorcio_id: str = Depends(requiere_edificio)):
+    """La administración le escribe al vecino y toma la conversación: el bot deja de contestarle."""
+    sel = presentacion.url(grupo or None, f"derivacion-{derivacion_id}")
+    try:
+        servicio.escribir_en_conversacion(sesion, derivacion_id, texto)
+    except ValueError as e:  # texto vacío
+        if not ses.es_htmx(request):
+            return RedirectResponse(sel, status_code=303)
+        return _chat(request, sesion, consorcio_id, derivacion_id, grupo or None, "partials/derivacion_chat.html",
+                     texto_chat=texto, error_chat=str(e))
+    if not ses.es_htmx(request):
+        return RedirectResponse(sel, status_code=303)
+    return _chat(request, sesion, consorcio_id, derivacion_id, grupo or None, "partials/derivacion_chat.html")
+
+
+@router.post("/derivaciones/{derivacion_id}/terminar")
+def terminar(request: Request, derivacion_id: int, grupo: str = Form(""),
+             sesion: Sesion = Depends(sesion_actual), consorcio_id: str = Depends(requiere_edificio)):
+    """Termina la conversación: el vecino recibe el aviso y le vuelve a contestar el bot."""
+    servicio.terminar_conversacion(sesion, derivacion_id)
+    return _despues_de_resolver(request, sesion, consorcio_id, grupo,
+                                _("Conversación terminada: al vecino le vuelve a contestar el bot."))

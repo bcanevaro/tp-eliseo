@@ -43,9 +43,22 @@ Cualquier otra queja (filtraciones o humedad, olor a humo, insultos, peleas, da�
 - **Mismo episodio:** una queja dentro de la hora siguiente a un aviso a esa unidad por el mismo caso no manda otro aviso.
 - **Sin vecinos en la unidad** o **urgencia** (por ejemplo, humo): no se manda aviso; lo ve la administración.
 
-## Fuentes citadas y pedidos inapropiados (bot)
+## Pedidos de hablar con la administración (atención humana)
 
-- **Pedido de hablar con la administración:** el detalle en la bandeja muestra la sección **Conversación con el bot**, con los últimos 10 mensajes de las últimas 12 horas entre el vecino y Eliseo antes de pedir hablar. Así la administración le escribe sabiendo de qué venía hablando. La charla se guarda con el pedido, en `detalle_json.conversacion`, y cada mensaje se recorta a 400 caracteres. Los pedidos anteriores a esta versión no la tienen.
+Cuando un vecino toca «Hablar con la administración», el pedido aparece en la bandeja con un chat (`eliseo/atencion.py`, tabla `mensajes_derivacion`):
+
+- **Contexto:** arriba se ve lo que venía hablando con el bot antes de pedir hablar (los últimos 10 mensajes de las últimas 12 horas, guardados en `detalle_json.conversacion`). Debajo, todo lo que se escribió desde el pedido.
+- **Esperando:** mientras la administración no le escriba, el bot le sigue contestando al vecino. Cada mensaje queda en el chat del pedido.
+- **Tomar la conversación:** al enviar el primer mensaje desde el chat, la administración toma la conversación. El mensaje le llega por Telegram como "👤 Administración:". Desde ahí, el bot no le contesta al vecino ni abre reclamos nuevos.
+- **Mensajes nuevos del vecino:** cada uno se anota en el chat y llega como aviso al chat de Telegram de la administración. En la bandeja, el pedido sube arriba del grupo con la etiqueta "N mensajes nuevos". El chat abierto se actualiza solo cada 5 segundos, y abrir el pedido marca los mensajes como leídos.
+- **Terminar conversación:** cierra el pedido, le avisa al vecino que la conversación terminó, y desde ese momento vuelve a contestarle el bot.
+- **Si la administración deja de escribir:** si pasan más de 24 horas desde su último mensaje, el bot vuelve a contestar aunque el pedido siga abierto. Lo que escriba el vecino se sigue anotando en el chat.
+- **Fotos:** si el vecino manda una foto mientras lo atiende una persona, en el chat aparece "(mandó una foto)"; la foto no se muestra.
+- **Quejas de convivencia derivadas:** también son pedidos de tipo `hablar_con_admin`, pero no tienen chat. Se responden con el formulario de siempre.
+
+La tabla `mensajes_derivacion` se crea con el esquema (`crear_esquema`). En una base existente, como la de Supabase, hay que correr `python scripts/seed_db.py` o crear la tabla a mano antes de desplegar.
+
+## Fuentes citadas y pedidos inapropiados (bot)
 
 - **"¿Qué dice el REG-15?":** también "mostrame el artículo 13", "ACTA-2024-11-10#3" o "¿qué dice esa fuente?", que se refiere a lo último que citó el bot. El bot muestra el texto tal cual está en el reglamento o el acta (`eliseo/referencias.py`), sin LLM y sin derivar. Si el artículo fue reemplazado o complementado por un acta, lo aclara. Si la referencia no existe, lo dice.
 - **Pedidos ilegales o para dañar a alguien:** por ejemplo, deshacerse de un cadáver, envenenar a un animal, conseguir drogas o lastimar a un vecino. No se contesta ninguna parte del mensaje, ni siquiera la inocente, como el horario de la basura. El vecino recibe una negativa con el 911. Se marca así si lo detecta el LLM (`inapropiado` en el prompt `intake.v3`) o si aparecen ciertas frases (`eliseo/intake/__init__.py`). Si habla de un cadáver o de alguien en peligro, además le llega a la administración como urgencia.

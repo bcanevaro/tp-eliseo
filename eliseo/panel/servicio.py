@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
-from eliseo import documentos
+from eliseo import atencion, documentos
 from eliseo.corpus import cargar_corpus
 from eliseo.cuentas import Sesion
 from eliseo.ejecucion import adherentes, con_numero_de_caso, mensaje_aprobado, tipo_pedido
@@ -47,6 +47,8 @@ class Item:
     unidad_id: str | None = None  # la unidad del caso o de la derivación (spec panel-web §7.4)
     vecinos: int = 1  # cuántos reportes tiene su grupo (spec agrupamiento)
     unidades: list[str] = field(default_factory=list)  # las unidades que lo reportaron, si es un grupo
+    nuevos: int = 0  # pedido de hablar: mensajes del vecino que la administración no vio (eliseo/atencion.py)
+    en_conversacion: bool = False  # pedido de hablar que la administración está atendiendo
 
 
 @dataclass
@@ -195,6 +197,7 @@ def bandeja(sesion: Sesion, consorcio_id: str, conn=None) -> dict[str, list[Item
     derivaciones = conn.execute(
         "SELECT * FROM derivaciones WHERE consorcio_id = ? AND estado = 'pendiente' ORDER BY creado DESC, id DESC",
         (consorcio_id,)).fetchall()
+    sin_leer = atencion.no_leidos(conn, [d["id"] for d in derivaciones if d["tipo"] == "hablar_con_admin"])
     # Una fila por grupo (spec panel-admin, "Bandeja por grupo"): el principal es la derivación más
     # antigua pendiente; la fila lleva la fecha del último reporte y las unidades de todos.
     por_grupo: dict[int, list] = {}
@@ -218,8 +221,17 @@ def bandeja(sesion: Sesion, consorcio_id: str, conn=None) -> dict[str, list[Item
             unidades = _unidades([vecino_de(x["unidad_id"], x["telefono"])["unidad"]
                                   for x in sorted(juntas, key=lambda x: (x["creado"], x["id"]))])
             titulo = f"{len(juntas)} vecinos · {', '.join(unidades)}"
-        grupos[grupo].append(Item("derivacion", d["id"], titulo, d["texto"], max(x["creado"] for x in juntas),
-                                  d["unidad_id"], vecinos=len(juntas), unidades=unidades))
+        item = Item("derivacion", d["id"], titulo, d["texto"], max(x["creado"] for x in juntas),
+                    d["unidad_id"], vecinos=len(juntas), unidades=unidades)
+        if d["tipo"] == "hablar_con_admin":
+            item.en_conversacion = atencion.atendida(conn, d["id"])
+            if nuevo := sin_leer.get(d["id"]):
+                # El último mensaje del vecino y su hora: la fila sube y muestra lo que escribió.
+                item.nuevos, item.detalle, item.creado = nuevo["cantidad"], nuevo["ultimo"], _iso(nuevo["creado"])
+        grupos[grupo].append(item)
+
+    # Los pedidos con mensajes nuevos del vecino, primero (el más reciente arriba).
+    grupos["hablar"].sort(key=lambda i: (i.nuevos > 0, _iso(i.creado) if i.nuevos else ""), reverse=True)
 
     casos = conn.execute(
         "SELECT * FROM casos WHERE consorcio_id = ? AND estado IN (?, ?) ORDER BY actualizado DESC",
@@ -430,7 +442,37 @@ def derivacion(sesion: Sesion, derivacion_id: int, conn=None) -> dict:
     d["grupo"] = [r for r in _reportes_del_grupo(conn, d["grupo_id"]) if r["estado"] == "pendiente"]
     if len(d["grupo"]) < 2:
         d["grupo"] = []
+    d["chat"] = d["tipo"] == "hablar_con_admin" and not (d["detalle"] or {}).get("convivencia")
+    d["mensajes"] = atencion.mensajes(conn, derivacion_id) if d["chat"] else []
+    d["atendida"] = d["chat"] and atencion.atendida(conn, derivacion_id)
     return d
+
+
+# ---------------------------------------------------------------- atención humana (eliseo/atencion.py)
+
+def _pedido_de_hablar(conn, sesion: Sesion, derivacion_id: int) -> dict:
+    d = dict(_derivacion_de(conn, sesion, derivacion_id))
+    if d["tipo"] != "hablar_con_admin" or d["estado"] != "pendiente" or not d["telefono"]:
+        raise NoEncontrado(f"La derivación {derivacion_id} no es una conversación abierta")
+    return d
+
+
+def escribir_en_conversacion(sesion: Sesion, derivacion_id: int, texto: str, conn=None) -> bool:
+    """La administración le escribe al vecino desde el chat del pedido y toma la conversación."""
+    conn = _conn(conn)
+    return atencion.escribir(conn, _pedido_de_hablar(conn, sesion, derivacion_id), texto, sesion.email)
+
+
+def terminar_conversacion(sesion: Sesion, derivacion_id: int, conn=None) -> None:
+    """Cierra el pedido de hablar: el vecino recibe el aviso y vuelve a contestar el bot."""
+    conn = _conn(conn)
+    atencion.terminar(conn, _pedido_de_hablar(conn, sesion, derivacion_id), sesion.email)
+
+
+def marcar_conversacion_leida(sesion: Sesion, derivacion_id: int, conn=None) -> None:
+    conn = _conn(conn)
+    _derivacion_de(conn, sesion, derivacion_id)
+    atencion.marcar_leidos(conn, derivacion_id)
 
 
 # ---------------------------------------------------------------- separar y agrupar (spec agrupamiento)

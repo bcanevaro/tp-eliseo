@@ -16,6 +16,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
 import eliseo.schemas as schemas
+from eliseo import atencion
 from eliseo.config import checkpoint_db_path, db_url, es_postgres
 from eliseo.grafo import caso as grafo_caso
 from eliseo.grafo import conversacion as grafo_conversacion
@@ -101,9 +102,14 @@ def procesar_mensaje(msg: MensajeEntrante, al_avanzar=None, lanzar_caso=None) ->
                 al_avanzar(nodo, actualizacion)
         resultado = conversacion.get_state(config).values
     identidad = resultado.get("identidad")
+    salidas = resultado.get("salidas", [])
+    if identidad is not None:
+        # Si hay un pedido de hablar esperando a la administración, el turno queda en su chat.
+        texto = msg.texto or ("(mandó una foto)" if msg.adjuntos else "")
+        atencion.anotar_turno(get_conn(), identidad, texto, salidas)
     for caso_id in resultado.get("casos_lanzados") or []:
         (lanzar_caso or iniciar_caso)(caso_id, identidad.telefono)
-    return resultado.get("salidas", [])
+    return salidas
 
 
 def iniciar_caso(caso_id: int, telefono: str) -> dict:

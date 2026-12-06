@@ -259,6 +259,19 @@ CREATE TABLE IF NOT EXISTS avisos_convivencia (
     creado TEXT NOT NULL DEFAULT {ahora}
 );
 CREATE INDEX IF NOT EXISTS avisos_convivencia_unidad_tipo ON avisos_convivencia (unidad_id, tipo, creado);
+-- Chat de un pedido de hablar con la administración (eliseo/atencion.py): lo que se escribieron el vecino,
+-- Eliseo y la administración desde el pedido. Mientras la administración lo atiende, el bot no contesta.
+-- de: vecino | eliseo | administracion. leido: 1 cuando la administración ya vio el mensaje del vecino.
+CREATE TABLE IF NOT EXISTS mensajes_derivacion (
+    id {id},
+    derivacion_id INTEGER NOT NULL REFERENCES derivaciones,
+    de TEXT NOT NULL CHECK (de IN ('vecino', 'eliseo', 'administracion')),
+    texto TEXT NOT NULL,
+    autor TEXT,
+    leido INTEGER NOT NULL DEFAULT 0,
+    creado TEXT NOT NULL DEFAULT {ahora}
+);
+CREATE INDEX IF NOT EXISTS mensajes_derivacion_derivacion ON mensajes_derivacion (derivacion_id, id);
 CREATE TABLE IF NOT EXISTS precedentes (
     prec_id TEXT PRIMARY KEY,
     consorcio_id TEXT NOT NULL REFERENCES consorcios,
@@ -284,7 +297,7 @@ _DIALECTOS = {
 }
 
 TABLAS = [
-    "avisos_convivencia", "consumo_llm", "adhesiones", "grupos", "documentos", "outbox", "pedidos", "decisiones", "dictamenes", "derivaciones", "precedentes", "casos",
+    "mensajes_derivacion", "avisos_convivencia", "consumo_llm", "adhesiones", "grupos", "documentos", "outbox", "pedidos", "decisiones", "dictamenes", "derivaciones", "precedentes", "casos",
     "movimientos_cc", "lineas_liquidacion", "liquidaciones", "facturas",
     "vinculos_canal", "vecinos", "unidades", "consorcios", "codigos_vinculacion", "administradores", "administraciones",
 ]

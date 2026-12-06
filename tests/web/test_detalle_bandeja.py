@@ -99,18 +99,18 @@ def test_vc041_texto_vacio_no_cambia_nada(cliente_admin, bandeja_demo, post_csrf
 
 def test_vc042_marcar_como_resuelta(cliente_admin, bandeja_demo, post_csrf, bandeja_html):
     filas, _, _ = bandeja_html
-    id_, sel = bandeja_demo["HABLAR_ID"], bandeja_demo["HABLAR"]
+    id_, sel = bandeja_demo["SIN_FUENTE_ID"], bandeja_demo["SIN_FUENTE"]
     d = cliente_admin.get(f"/?sel={sel}").text
     assert re.search(rf'<button class="c-button c-button--destructive" type="submit" formaction="/derivaciones/{id_}/descartar"'
                      rf' hx-post="/derivaciones/{id_}/descartar"><span class="c-button__texto">Marcar como resuelta sin '
                      r'responder</span>', d)
-    r = post_csrf(cliente_admin, f"/derivaciones/{id_}/descartar", {"grupo": "hablar"}, headers=HX)
+    r = post_csrf(cliente_admin, f"/derivaciones/{id_}/descartar", {"grupo": "sin_fuente"}, headers=HX)
     assert r.status_code == 200
     assert _estado(id_) == "descartada por admin@demo.eliseo.test"
     assert _toast(r) == "Marcada como resuelta sin responder."
     # Conserva el filtro: el grupo queda vacío ("Nada pendiente").
     assert filas(r.text) == [] and "Nada pendiente" in r.text
-    assert r.headers["HX-Push-Url"] == "/?grupo=hablar"
+    assert r.headers["HX-Push-Url"] == "/?grupo=sin_fuente"
 
 
 def test_vc041_vc042_sin_htmx_redirigen_a_la_bandeja(cliente_admin, bandeja_demo, post_csrf):
@@ -207,9 +207,8 @@ def test_queja_de_convivencia_derivada_muestra_motivo_y_avisos(cliente_admin, ba
     assert len(_dd(d, "Avisos automáticos enviados").split(" · ")) == 3
 
 
-def test_pedido_de_hablar_muestra_la_conversacion_con_el_bot(cliente_admin, bandeja_html):
-    """Cuando el vecino pide hablar con la administración, el detalle muestra lo que venía hablando
-    con el bot, para que la administración le escriba con contexto."""
+def _pedido_de_hablar() -> int:
+    """Sofía (4°B) cuenta un problema y pide hablar con la administración. Devuelve el id del pedido."""
     from eliseo import textos
     from eliseo.grafo import runtime
     from eliseo.plataforma.db import get_conn
@@ -217,21 +216,93 @@ def test_pedido_de_hablar_muestra_la_conversacion_con_el_bot(cliente_admin, band
 
     runtime._grafos.cache_clear()
     runtime._checkpointer.cache_clear()
-
-    def vecino(texto="", **kw):
-        return runtime.procesar_mensaje(MensajeEntrante(chat_id="c-hablar", usuario_canal_id="u-hablar", texto=texto,
-                                                        **kw))
-
-    vecino(telefono_compartido="+5491100000402")
-    vecino("se me llueve el baño")
-    vecino(textos.BOTON_HABLAR)
+    for kw in ({"telefono_compartido": "+5491100000402"}, {"texto": "se me llueve el baño"},
+               {"texto": textos.BOTON_HABLAR}):
+        runtime.procesar_mensaje(MensajeEntrante(chat_id="c-hablar", usuario_canal_id="u-hablar", **kw))
     (derivacion_id,) = get_conn().execute(
         "SELECT MAX(id) FROM derivaciones WHERE tipo = 'hablar_con_admin'").fetchone()
+    return derivacion_id
 
+
+def _vecino_escribe(texto: str) -> list:
+    from eliseo.grafo import runtime
+    from eliseo.schemas import MensajeEntrante
+
+    return runtime.procesar_mensaje(MensajeEntrante(chat_id="c-hablar", usuario_canal_id="u-hablar", texto=texto))
+
+
+def _burbujas(html: str) -> list[tuple[str, str]]:
+    return re.findall(r'c-chat-bubble--(vecino|bot|administracion)">\s*(?:<strong[^>]*>[^<]*</strong>\s*)?'
+                      r'<span class="c-chat-bubble__texto">([^<]*)</span>', html)
+
+
+def test_pedido_de_hablar_muestra_la_conversacion_con_el_bot(cliente_admin, db_path, bandeja_html):
+    """Cuando el vecino pide hablar con la administración, el detalle muestra lo que venía hablando
+    con el bot, para que la administración le escriba con contexto, y el campo para escribirle."""
+    from eliseo import textos
+
+    derivacion_id = _pedido_de_hablar()
     _, _, detalle = bandeja_html
     d = detalle(cliente_admin.get(f"/?sel=derivacion-{derivacion_id}").text)
-    assert "Conversación con el bot" in d
-    burbujas = re.findall(r'c-chat-bubble--(vecino|bot)">\s*<span class="c-chat-bubble__texto">([^<]*)</span>', d)
+    assert "Conversación" in d and "le sigue contestando el bot" in d
+    burbujas = _burbujas(d)
     assert ("vecino", "se me llueve el baño") in burbujas
     assert any(de == "bot" and "Lamento el inconveniente" in texto for de, texto in burbujas)
-    assert burbujas[-1] == ("vecino", textos.BOTON_HABLAR)
+    assert burbujas[-2:] == [("vecino", textos.BOTON_HABLAR), ("bot", textos.DERIVADO_HABLAR)]
+    assert f'hx-post="/derivaciones/{derivacion_id}/mensaje"' in d
+    assert f'hx-post="/derivaciones/{derivacion_id}/terminar"' in d
+    assert f'hx-get="/derivaciones/{derivacion_id}/chat?desde=' in d
+
+
+def test_la_administracion_toma_la_conversacion(cliente_admin, db_path, post_csrf, bandeja_html):
+    """Al escribirle, el mensaje sale al vecino como de la administración y el bot deja de contestar;
+    lo que escribe el vecino aparece como nuevo en la bandeja y en el chat."""
+    from eliseo.plataforma.db import get_conn
+
+    derivacion_id = _pedido_de_hablar()
+    r = post_csrf(cliente_admin, f"/derivaciones/{derivacion_id}/mensaje",
+                  {"texto": "Hola Sofía, soy de la administración.", "grupo": ""}, headers=HX)
+    assert r.status_code == 200
+    assert r.text.lstrip().startswith('<section class="p-bandeja__conversacion" id="conversacion"')
+    assert ("administracion", "Hola Sofía, soy de la administración.") in _burbujas(r.text)
+    assert "Estás atendiendo esta conversación" in r.text
+    (salida,) = [json.loads(f["mensaje_json"]) for f in get_conn().execute(
+        "SELECT mensaje_json FROM outbox WHERE destino = 'vecino:+5491100000402'").fetchall()
+        if json.loads(f["mensaje_json"]).get("de_la_administracion")]
+    assert salida["texto"] == "Hola Sofía, soy de la administración."
+
+    assert _vecino_escribe("gracias, ¿cuándo pueden venir?") == []   # el bot no contesta
+    filas, _, _ = bandeja_html
+    lista = cliente_admin.get("/?grupo=hablar").text
+    assert "1 mensaje nuevo" in lista and "gracias, ¿cuándo pueden venir?" in lista
+
+    # El sondeo trae solo si hay algo nuevo.
+    ultimo = get_conn().execute("SELECT MAX(id) FROM mensajes_derivacion").fetchone()[0]
+    assert cliente_admin.get(f"/derivaciones/{derivacion_id}/chat?desde={ultimo}", headers=HX).status_code == 204
+    r = cliente_admin.get(f"/derivaciones/{derivacion_id}/chat?desde={ultimo - 1}", headers=HX)
+    assert r.status_code == 200 and ("vecino", "gracias, ¿cuándo pueden venir?") in _burbujas(r.text)
+
+    # Abrirlo lo marca como leído.
+    cliente_admin.get(f"/?sel=derivacion-{derivacion_id}")
+    assert "mensaje nuevo" not in cliente_admin.get("/?grupo=hablar").text
+    assert "En conversación" in cliente_admin.get("/?grupo=hablar").text
+
+
+def test_mensaje_vacio_no_se_manda(cliente_admin, db_path, post_csrf):
+    derivacion_id = _pedido_de_hablar()
+    r = post_csrf(cliente_admin, f"/derivaciones/{derivacion_id}/mensaje", {"texto": "  ", "grupo": ""}, headers=HX)
+    assert 'class="c-field__error"' in r.text and "Estás atendiendo" not in r.text
+
+
+def test_terminar_conversacion_devuelve_al_bot(cliente_admin, db_path, post_csrf, bandeja_html):
+    from eliseo import textos
+
+    derivacion_id = _pedido_de_hablar()
+    post_csrf(cliente_admin, f"/derivaciones/{derivacion_id}/mensaje", {"texto": "Mañana va el plomero."}, headers=HX)
+    r = post_csrf(cliente_admin, f"/derivaciones/{derivacion_id}/terminar", {"grupo": ""}, headers=HX)
+    assert r.status_code == 200
+    assert _toast(r) == "Conversación terminada: al vecino le vuelve a contestar el bot."
+    filas, _, _ = bandeja_html
+    assert f"derivacion-{derivacion_id}" not in filas(r.text)
+    (respuesta,) = _vecino_escribe("gracias")
+    assert respuesta.texto != textos.CONVERSACION_TERMINADA and respuesta.texto   # contesta el bot

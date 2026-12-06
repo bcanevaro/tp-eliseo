@@ -392,4 +392,17 @@
       }
     }
   });
+
+  /* Chat de un pedido de hablar con la administración: la lista de mensajes ([data-al-final]) muestra
+     siempre lo último, al cargar y cada vez que llega un mensaje nuevo (el sondeo devuelve 204 si no
+     hay nada nuevo, así que no mueve el scroll mientras se lee lo anterior). */
+  function bajarAlFinal(scope) {
+    var listas = scope.matches && scope.matches("[data-al-final]") ? [scope]
+      : (scope.querySelectorAll ? scope.querySelectorAll("[data-al-final]") : []);
+    Array.prototype.forEach.call(listas, function (lista) { lista.scrollTop = lista.scrollHeight; });
+  }
+  document.addEventListener("htmx:afterSwap", function (evento) {
+    bajarAlFinal(document);
+  });
+  document.addEventListener("DOMContentLoaded", function () { bajarAlFinal(document); });
 })();

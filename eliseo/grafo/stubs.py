@@ -392,7 +392,8 @@ def hablar_con_admin(state: dict) -> dict:
            for d in lectura.derivaciones_pendientes(conn, ident)):
         return {"salidas": [MensajeSaliente(texto=textos.YA_DERIVADO_HABLAR)]}
     # La charla reciente va con el pedido: la administración ve de qué venía hablando antes de escribirle.
-    conversacion = [*(state.get("historial") or []), {"de": "vecino", "texto": state["mensaje"].texto}]
+    # El pedido mismo y lo que sigue se anotan en el chat del pedido (eliseo/atencion.py).
+    conversacion = list(state.get("historial") or [])
     escritura.crear_derivacion(conn, "hablar_con_admin", state["mensaje"].texto, consorcio_id=ident.consorcio_id,
                                unidad_id=ident.unidad_id, telefono=ident.telefono,
                                detalle={"conversacion": conversacion})

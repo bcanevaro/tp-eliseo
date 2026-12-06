@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from urllib.parse import urlencode
 
 from eliseo.panel import servicio
-from eliseo.web.i18n import _
+from eliseo.web.i18n import _, ngettext
 
 # Grupo de servicio.GRUPOS → variante de estado de badge, avatar y unit_cell.
 ESTADOS = {"urgencias": "urgente", "pendientes": "pendiente", "sin_fuente": "consulta", "hablar": "persona",
@@ -54,6 +54,16 @@ def tipos_derivacion() -> dict[str, str]:
     """El tipo de una derivación, para el badge del detalle (FR-040)."""
     return {"urgencia": _("Urgencia"), "sin_fuente": _("Consulta sin fuente"),
             "hablar_con_admin": _("Pide hablar con una persona"), "no_entendido": _("El bot no entendió")}
+
+
+def _etiqueta(grupo: str, item: servicio.Item, etiquetas: dict[str, str]) -> str:
+    """El badge de la fila. Un pedido de hablar que atiende la administración dice si hay mensajes
+    nuevos del vecino o que la conversación sigue abierta."""
+    if item.nuevos:
+        return ngettext("%(num)s mensaje nuevo", "%(num)s mensajes nuevos", item.nuevos)
+    if item.en_conversacion:
+        return _("En conversación")
+    return etiquetas[grupo]
 
 
 def clave(item: servicio.Item) -> str:
@@ -130,7 +140,7 @@ def armar(grupos: dict[str, list[servicio.Item]], grupo: str | None, sel: str | 
         "titulo": i.titulo,
         "texto": i.detalle,
         "creado": i.creado,
-        "etiqueta": etiquetas[g],
+        "etiqueta": _etiqueta(g, i, etiquetas),
         "estado": ESTADOS[g],
         "avatar": unidades.get(i.unidad_id or "", "—"),
         "cita": g in GRUPOS_CON_CITA,

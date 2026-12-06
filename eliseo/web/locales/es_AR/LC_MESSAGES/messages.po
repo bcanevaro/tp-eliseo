@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 18:36-0300\n"
+"POT-Creation-Date: 2026-12-06 19:04-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -161,6 +161,13 @@ msgstr[1] "%(num)s mensajes de vecinos"
 msgstr[2] ""
 
 #, python-format
+msgid "%(num)s mensaje nuevo"
+msgid_plural "%(num)s mensajes nuevos"
+msgstr[0] "%(num)s mensaje nuevo"
+msgstr[1] "%(num)s mensajes nuevos"
+msgstr[2] ""
+
+#, python-format
 msgid "%(num)s reclamo"
 msgid_plural "%(num)s reclamos"
 msgstr[0] "%(num)s reclamo"
@@ -282,6 +289,9 @@ msgstr "Actualizado"
 
 msgid "Administración"
 msgstr "Administración"
+
+msgid "Administración:"
+msgstr "Administración:"
 
 msgid "Afirmaciones sin evidencia (no se usan para decidir)"
 msgstr "Afirmaciones sin evidencia (no se usan para decidir)"
@@ -533,8 +543,11 @@ msgstr "Contraseña"
 msgid "Conversación"
 msgstr "Conversación"
 
-msgid "Conversación con el bot"
-msgstr "Conversación con el bot"
+msgid "Conversación con el vecino"
+msgstr "Conversación con el vecino"
+
+msgid "Conversación terminada: al vecino le vuelve a contestar el bot."
+msgstr "Conversación terminada: al vecino le vuelve a contestar el bot."
 
 msgid "Corrientes 1200, CABA"
 msgstr "Corrientes 1200, CABA"
@@ -771,6 +784,9 @@ msgstr "En análisis"
 msgid "En contra"
 msgstr "En contra"
 
+msgid "En conversación"
+msgstr "En conversación"
+
 msgid "Encabezado del caso"
 msgstr "Encabezado del caso"
 
@@ -842,6 +858,9 @@ msgstr "Este reglamento va a reemplazar al vigente."
 
 msgid "Este vecino no tiene Telegram vinculado: el mensaje queda en cola hasta que escriba al bot."
 msgstr "Este vecino no tiene Telegram vinculado: el mensaje queda en cola hasta que escriba al bot."
+
+msgid "Estás atendiendo esta conversación: el bot no le contesta al vecino hasta que la termines."
+msgstr "Estás atendiendo esta conversación: el bot no le contesta al vecino hasta que la termines."
 
 msgid "Fecha"
 msgstr "Fecha"
@@ -1010,9 +1029,6 @@ msgstr[0] "Lo reportó %(num)s vecino"
 msgstr[1] "Lo reportaron %(num)s vecinos"
 msgstr[2] ""
 
-msgid "Lo último que habló con Eliseo antes de pedir hablar con la administración."
-msgstr "Lo último que habló con Eliseo antes de pedir hablar con la administración."
-
 msgid "Los casos que esperan una decisión aparecen en la bandeja."
 msgstr "Los casos que esperan una decisión aparecen en la bandeja."
 
@@ -1047,6 +1063,9 @@ msgstr "Mensaje"
 msgid "Mensaje al vecino"
 msgstr "Mensaje al vecino"
 
+msgid "Mensaje al vecino (le llega por Telegram como mensaje de la administración)"
+msgstr "Mensaje al vecino (le llega por Telegram como mensaje de la administración)"
+
 msgid "Mensaje final al vecino"
 msgstr "Mensaje final al vecino"
 
@@ -1064,6 +1083,9 @@ msgstr "Mensajes personalizados"
 
 msgid "Mes anterior"
 msgstr "Mes anterior"
+
+msgid "Mientras no le escribas, le sigue contestando el bot. Cuando le escribas, tomás la conversación."
+msgstr "Mientras no le escribas, le sigue contestando el bot. Cuando le escribas, tomás la conversación."
 
 msgid "Modelo"
 msgstr "Modelo"
@@ -1201,6 +1223,9 @@ msgstr "Pide una persona"
 
 msgid "Piden una persona"
 msgstr "Piden una persona"
+
+msgid "Pidió hablar con la administración"
+msgstr "Pidió hablar con la administración"
 
 msgid "Piso"
 msgstr "Piso"
@@ -1519,6 +1544,9 @@ msgstr "Teléfono"
 
 msgid "Teléfono de emergencias"
 msgstr "Teléfono de emergencias"
+
+msgid "Terminar conversación"
+msgstr "Terminar conversación"
 
 msgid "Texto"
 msgstr "Texto"
