@@ -57,7 +57,13 @@ La base ya está creada y con la demo cargada. Revisá dos cosas:
 
 ## Actualizar
 
-Con `autoDeploy: true`, cada push a la rama conectada redeploya el servicio. El servicio nuevo vuelve a registrar el webhook al arrancar, y los mensajes que llegan durante el deploy Telegram los reintenta.
+Render deploya cuando el CI de GitHub (`.github/workflows/ci.yml`) termina en verde en `main`. El job `deploy` llama al **Deploy Hook** del servicio, así que no hace falta que Render tenga acceso de administrador al repo. Para configurarlo, una sola vez:
+
+1. En Render, abrí el servicio **eliseo → Settings → Deploy Hook** y copiá la URL.
+2. En GitHub, en el repo, andá a **Settings → Secrets and variables → Actions → New repository secret**, con nombre `RENDER_DEPLOY_HOOK` y la URL como valor. Hace falta permiso de administrador del repo. Sin el secreto, el job no hace nada.
+3. En Render, poné **Settings → Auto-Deploy** en **Off**, para que no haya dos deploys por push si algún día Render también recibe los avisos de GitHub.
+
+El servicio nuevo vuelve a registrar el webhook de Telegram al arrancar, y Telegram reintenta los mensajes que llegan durante el deploy. Para deployar sin push: **Manual Deploy → Deploy latest commit**.
 
 ## Problemas comunes
 

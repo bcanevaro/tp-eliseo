@@ -56,3 +56,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t eliseo .
+
+  # Deploy en Render cuando main queda en verde. Llama al Deploy Hook del servicio (Render →
+  # eliseo → Settings → Deploy Hook), guardado como secreto RENDER_DEPLOY_HOOK. Sin el secreto (forks,
+  # PRs) no hace nada. Ver docs/panel/despliegue.md.
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [tests, tests-postgres, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Disparar el deploy en Render
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "Sin RENDER_DEPLOY_HOOK: no se deploya."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Deploy pedido a Render."
