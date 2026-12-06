@@ -1,0 +1,9 @@
+.p-comunicados { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 1440px; margin: 0 auto; }
+.p-comunicados__encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.p-comunicados__columnas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); width: 100%; min-width: 0; }
+.p-comunicados__principal { flex: 2 1 560px; min-width: 0; max-width: 100%; }
+.p-comunicados__lateral { display: flex; flex: 1 1 320px; flex-direction: column; gap: var(--space-4); min-width: 0; max-width: 100%; }
+.p-comunicados__form, .p-comunicados__mensaje, .p-comunicados__destinatarios { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.p-comunicados__acciones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* La lista de vecinos solo se ve con "Elegir vecinos" (con "Todo el edificio" el servidor la ignora). */
+.p-comunicados__destinatarios:has(input[name="destinatarios"][value="todos"]:checked) .p-comunicados__elegidos { display: none; }

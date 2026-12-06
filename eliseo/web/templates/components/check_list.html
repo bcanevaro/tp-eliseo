@@ -1,0 +1,27 @@
+{#- check_list(nombre, opciones, seleccionadas=[], etiqueta=None, id=None, error=None)
+    Lista de casillas para elegir varias opciones (p. ej. los vecinos que reciben un comunicado).
+    Usa <input type="checkbox"> nativo: se envían todos los `nombre` marcados en el formulario.
+    `opciones`: lista de dicts `{valor, texto, detalle, aviso}` (`detalle` y `aviso` opcionales; `aviso`
+    se muestra como una etiqueta al costado). `etiqueta`: el título del grupo (<legend>). Textos ya
+    traducidos. -#}
+{% from "components/badge.html" import badge %}
+{% macro check_list(nombre, opciones, seleccionadas=[], etiqueta=None, id=None, error=None) -%}
+{% set prefijo = id or ("check-" ~ nombre) %}
+<fieldset class="c-check-list{% if error %} c-check-list--error{% endif %}"{% if id %} id="{{ id }}"{% endif %}>
+  {% if etiqueta %}<legend class="c-check-list__titulo">{{ etiqueta }}</legend>{% endif %}
+  {% if error %}<p class="c-check-list__error">{{ error }}</p>{% endif %}
+  <ul class="c-check-list__lista">
+    {% for o in opciones %}
+    {% set oid = prefijo ~ "-" ~ loop.index %}
+    <li class="c-check-list__item">
+      <input class="c-check-list__input" type="checkbox" id="{{ oid }}" name="{{ nombre }}" value="{{ o.valor }}"{% if o.valor in seleccionadas %} checked{% endif %}>
+      <label class="c-check-list__opcion" for="{{ oid }}">
+        <span class="c-check-list__texto">{{ o.texto }}</span>
+        {% if o.detalle %}<span class="c-check-list__detalle">{{ o.detalle }}</span>{% endif %}
+      </label>
+      {% if o.aviso %}<span class="c-check-list__aviso">{{ badge(o.aviso, variante="incompleto") }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</fieldset>
+{%- endmacro %}

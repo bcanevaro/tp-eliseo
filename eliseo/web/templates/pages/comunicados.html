@@ -1,0 +1,27 @@
+{#- Comunicados a los vecinos del edificio activo (GET /comunicados). -#}
+{% extends "layouts/app.html" %}
+{% from "components/breadcrumbs.html" import breadcrumbs %}
+{% from "components/card.html" import card %}
+{% from "components/nav_pills.html" import nav_pills %}
+{% from "components/section_header.html" import section_header %}
+{% block titulo %}{{ _("Comunicados") }}{% endblock %}
+{% block contenido %}
+<div class="p-comunicados">
+  {{ breadcrumbs([(_("Edificios"), "/edificios"), (edificio_nombre, "/edificios/" ~ consorcio_id), (_("Comunicados"), None)]) }}
+
+  {% call card() %}
+  <div class="p-comunicados__encabezado">
+    {{ section_header(
+      _("Comunicados a %(edificio)s", edificio=edificio_nombre),
+      bajada=_("Mandales un mensaje por Telegram a todo el edificio o solo a los vecinos que elijas."),
+      nivel=1,
+    ) }}
+    {{ nav_pills(subnav, activo="comunicados", etiqueta=_("Secciones del edificio")) }}
+  </div>
+  {% endcall %}
+
+  <div id="comunicados-contenido">
+    {% include "partials/comunicados_contenido.html" %}
+  </div>
+</div>
+{% endblock %}

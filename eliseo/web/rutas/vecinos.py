@@ -12,6 +12,7 @@ from eliseo.cuentas import Sesion
 from eliseo.panel import padron, servicio
 from eliseo.web import formularios, sesion as ses
 from eliseo.web.i18n import _, ngettext
+from eliseo.web.navegacion import subnav_edificio
 from eliseo.web.plantillas import render
 from eliseo.web.sesion import requiere_edificio, sesion_actual
 
@@ -81,14 +82,6 @@ def _validar_unidad_del_edificio(sesion: Sesion, consorcio_id: str, unidad_id: s
         raise HTTPException(status_code=404)
 
 
-def _subnav_edificio(consorcio_id: str) -> list[dict]:
-    return [
-        {"id": "datos", "texto": _("Datos y unidades"), "href": f"/edificios/{consorcio_id}"},
-        {"id": "vecinos", "texto": _("Vecinos"), "href": f"/edificios/{consorcio_id}/vecinos"},
-        {"id": "documentos", "texto": _("Documentos"), "href": f"/edificios/{consorcio_id}/documentos"},
-    ]
-
-
 def _etiqueta_piso(piso: int) -> str:
     return _("PB") if piso == 0 else _("Piso %(n)d", n=piso)
 
@@ -142,7 +135,7 @@ def _contexto_vecinos(
     return {
         "seccion": "edificios",
         "consorcio_id": consorcio_id,
-        "subnav": _subnav_edificio(consorcio_id),
+        "subnav": subnav_edificio(consorcio_id),
         "edificio_nombre": datos_edificio["nombre"],
         "titulo_padron": ngettext("%(num)d vecino", "%(num)d vecinos", len(lista)),
         "columnas_vecinos": _columnas_vecinos(),

@@ -12,6 +12,7 @@ from eliseo.cuentas import Sesion
 from eliseo.panel import padron, servicio
 from eliseo.web import corte, formularios, i18n, sesion as ses
 from eliseo.web.i18n import _, ngettext
+from eliseo.web.navegacion import subnav_edificio
 from eliseo.web.plantillas import render
 from eliseo.web.sesion import sesion_actual
 
@@ -197,11 +198,7 @@ def _contexto_ficha(
         unidades=ngettext("%(num)d unidad", "%(num)d unidades", len(unidades_bd)),
         vecinos=ngettext("%(num)d vecino en el padrón", "%(num)d vecinos en el padrón", len(vecinos_bd)),
     )
-    subnav = [
-        {"id": "datos", "texto": _("Datos y unidades"), "href": f"/edificios/{consorcio_id}"},
-        {"id": "vecinos", "texto": _("Vecinos"), "href": f"/edificios/{consorcio_id}/vecinos"},
-        {"id": "documentos", "texto": _("Documentos"), "href": f"/edificios/{consorcio_id}/documentos"},
-    ]
+    subnav = subnav_edificio(consorcio_id)
     return {
         "seccion": "edificios",
         "consorcio_id": consorcio_id,

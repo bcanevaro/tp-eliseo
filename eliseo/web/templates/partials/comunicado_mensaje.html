@@ -1,0 +1,39 @@
+{#- Bloque del texto del comunicado (#comunicado-mensaje): el campo, "Mejorar con IA" y, después
+    de una sugerencia, "Volver a mi versión". Lo reemplazan /comunicados/mejorar y /restaurar. -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+<div id="comunicado-mensaje" class="p-comunicados__mensaje">
+  {{ field(
+    "mensaje",
+    _("Mensaje"),
+    tipo="textarea",
+    valor=form.mensaje,
+    id="comunicado-texto",
+    filas=8,
+    placeholder=_("Hola {nombre}, les avisamos que..."),
+    ayuda=_("Hasta %(max)d caracteres. Les llega por Telegram como mensaje de la administración.", max=max_caracteres),
+    error=error,
+    attrs={"maxlength": max_caracteres},
+  ) }}
+  {% if error_ia %}{{ alert(error_ia, tipo="danger") }}{% endif %}
+  {% if original %}
+  {{ hidden_field("original", original) }}
+  {{ alert(_("Este es el texto que sugiere la IA. Revisalo y editalo si hace falta antes de enviarlo."), tipo="success") }}
+  {% endif %}
+  <div class="p-comunicados__acciones">
+    {{ button(_("Mejorar con IA"), variante="secondary", tipo="button", con_spinner=True, attrs={
+      "hx-post": "/comunicados/mejorar",
+      "hx-target": "#comunicado-mensaje",
+      "hx-swap": "outerHTML",
+    }) }}
+    {% if original %}
+    {{ button(_("Volver a mi versión"), variante="ghost", tipo="button", attrs={
+      "hx-post": "/comunicados/restaurar",
+      "hx-target": "#comunicado-mensaje",
+      "hx-swap": "outerHTML",
+    }) }}
+    {% endif %}
+  </div>
+</div>

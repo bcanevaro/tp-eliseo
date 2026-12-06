@@ -1,0 +1,34 @@
+{#- Diálogo de confirmación del comunicado: cómo le llega a un vecino y a cuántos. -#}
+{% from "components/alert.html" import alert %}
+{% from "components/confirm_dialog.html" import confirm_dialog %}
+{% from "components/message_box.html" import message_box %}
+{% set primero = prev.destinatarios[0] %}
+{% call confirm_dialog(
+    id="dialogo-comunicado",
+    titulo=ngettext("¿Enviar el comunicado a %(num)d vecino?", "¿Enviar el comunicado a %(num)d vecinos?",
+                    prev.destinatarios | length),
+    accion="/comunicados",
+    csrf=csrf,
+    texto_confirmar=_("Confirmar y enviar"),
+    texto_cancelar=_("Seguir editando"),
+    campos_ocultos=campos_envio,
+    con_spinner=True,
+    abierto=abierto_dialogo,
+    hx_target="#comunicados-contenido",
+    hx_swap="innerHTML",
+) %}
+  {{ message_box(texto=prev.ejemplo,
+                 etiqueta=_("Así le llega a %(nombre)s (%(unidad)s)", nombre=primero.nombre, unidad=primero.unidad)) }}
+  {% if form.destinatarios == "elegidos" %}
+  {% set nombres = [] %}
+  {% for d in prev.destinatarios %}
+  {% set _sin_uso = nombres.append(_("%(nombre)s (%(unidad)s)", nombre=d.nombre, unidad=d.unidad)) %}
+  {% endfor %}
+  {{ message_box(etiqueta=_("Destinatarios"), items=nombres) }}
+  {% endif %}
+  {% if prev.sin_telegram %}
+  {{ alert(ngettext("%(num)d de ellos todavía no vinculó Telegram: lo recibe cuando le escriba al bot.",
+                    "%(num)d de ellos todavía no vincularon Telegram: lo reciben cuando le escriban al bot.",
+                    prev.sin_telegram | length), tipo="warning") }}
+  {% endif %}
+{% endcall %}

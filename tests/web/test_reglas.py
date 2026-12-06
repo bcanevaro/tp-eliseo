@@ -27,7 +27,7 @@ RUTAS = WEB / "rutas"
 # BR-022: los únicos CSS de componentes que pueden usar --color-brand*.
 COMPONENTES_CON_MARCA = {
     "button", "icon_button", "nav_pills", "building_picker", "filter_tile", "inbox_row", "unit_cell",
-    "segmented", "field", "breadcrumbs", "avatar", "app_header", "summary_band", "brand_panel",
+    "segmented", "check_list", "field", "breadcrumbs", "avatar", "app_header", "summary_band", "brand_panel",
 }
 # §7.2, para VC-125 (c) en la iteración 11.
 COMPONENTES_SPEC = {

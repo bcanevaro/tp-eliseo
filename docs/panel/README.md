@@ -40,6 +40,10 @@ Si tu administración todavía no tiene edificios activos, las pantallas que dep
 
 Lista el padrón de vecinos del edificio activo con unidad, nombre y celular normalizado. Desde el panel lateral podés agregar un vecino nuevo o seleccionar una fila para editar sus datos o darlo de baja (con confirmación). La pantalla recuerda cómo impactan las mudanzas, los cambios de celular y las bajas sobre reclamos abiertos y sobre el vínculo con Telegram.
 
+### Comunicados (`/comunicados`)
+
+Manda un mensaje por Telegram a los vecinos del edificio activo: a **todo el edificio** o solo a los vecinos que elijas de la lista (los que todavía no vincularon Telegram aparecen marcados y lo reciben cuando le escriban al bot). Para personalizarlo, escribí `{nombre}` o `{unidad}` en el texto y cada vecino lo recibe con sus datos. El botón **Mejorar con IA** reescribe el borrador en un tono claro y profesional (prompt `prompts/comunicado.v1.md`, consumo en el componente "Redacción de comunicados"); es solo una sugerencia que podés editar o deshacer con "Volver a mi versión". Antes de enviar, un diálogo muestra cómo le llega a un vecino y a cuántos; cada envío lleva una clave por lote, así un doble clic no lo duplica.
+
 ### Documentos (`/documentos`)
 
 Administra el reglamento de copropiedad y las actas del edificio activo:

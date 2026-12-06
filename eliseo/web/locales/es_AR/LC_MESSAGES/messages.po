@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-05 19:32-0300\n"
+"POT-Creation-Date: 2026-12-06 16:16-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -83,6 +83,13 @@ msgstr[1] "%(num)d artículos"
 msgstr[2] ""
 
 #, python-format
+msgid "%(num)d de ellos todavía no vinculó Telegram: lo recibe cuando le escriba al bot."
+msgid_plural "%(num)d de ellos todavía no vincularon Telegram: lo reciben cuando le escriban al bot."
+msgstr[0] "%(num)d de ellos todavía no vinculó Telegram: lo recibe cuando le escriba al bot."
+msgstr[1] "%(num)d de ellos todavía no vincularon Telegram: lo reciben cuando le escriban al bot."
+msgstr[2] ""
+
+#, python-format
 msgid "%(num)d punto"
 msgid_plural "%(num)d puntos"
 msgstr[0] "%(num)d punto"
@@ -108,6 +115,13 @@ msgid "%(num)d vecino en el padrón"
 msgid_plural "%(num)d vecinos en el padrón"
 msgstr[0] "%(num)d vecino en el padrón"
 msgstr[1] "%(num)d vecinos en el padrón"
+msgstr[2] ""
+
+#, python-format
+msgid "%(num)d vecino todavía no vinculó Telegram: recibe el comunicado cuando le escriba al bot."
+msgid_plural "%(num)d vecinos todavía no vincularon Telegram: reciben el comunicado cuando le escriban al bot."
+msgstr[0] "%(num)d vecino todavía no vinculó Telegram: recibe el comunicado cuando le escriba al bot."
+msgstr[1] "%(num)d vecinos todavía no vincularon Telegram: reciben el comunicado cuando le escriban al bot."
 msgstr[2] ""
 
 #, python-format
@@ -241,6 +255,9 @@ msgstr "911 · guardia de la administración"
 msgid "A favor"
 msgstr "A favor"
 
+msgid "A quiénes se envía"
+msgstr "A quiénes se envía"
+
 msgid "Abrir"
 msgstr "Abrir"
 
@@ -291,6 +308,9 @@ msgstr ""
 "Agregá una fila por unidad. El coeficiente es el porcentual de expensas y mayorías (tienen que "
 "sumar 1)."
 
+msgid "Agregá vecinos al padrón para poder mandarles comunicados."
+msgstr "Agregá vecinos al padrón para poder mandarles comunicados."
+
 msgid "Agrupado"
 msgstr "Agrupado"
 
@@ -332,6 +352,10 @@ msgstr "Archivo Markdown (.md)"
 #, python-format
 msgid "Asignar según la hipótesis %(h)s"
 msgstr "Asignar según la hipótesis %(h)s"
+
+#, python-format
+msgid "Así le llega a %(nombre)s (%(unidad)s)"
+msgstr "Así le llega a %(nombre)s (%(unidad)s)"
 
 msgid "Autor"
 msgstr "Autor"
@@ -445,6 +469,20 @@ msgstr "Columna %(depto)s de la unidad %(unidad)s"
 
 msgid "Completá los datos del consorcio y cargá sus unidades."
 msgstr "Completá los datos del consorcio y cargá sus unidades."
+
+#, python-format
+msgid "Comunicado enviado a %(num)d vecino."
+msgid_plural "Comunicado enviado a %(num)d vecinos."
+msgstr[0] "Comunicado enviado a %(num)d vecino."
+msgstr[1] "Comunicado enviado a %(num)d vecinos."
+msgstr[2] ""
+
+msgid "Comunicados"
+msgstr "Comunicados"
+
+#, python-format
+msgid "Comunicados a %(edificio)s"
+msgstr "Comunicados a %(edificio)s"
 
 #, python-format
 msgid "Con fallas: %(fallas)s"
@@ -604,6 +642,9 @@ msgstr "Desde"
 msgid "Desde el chat donde querés recibirlos, mandale al bot:"
 msgstr "Desde el chat donde querés recibirlos, mandale al bot:"
 
+msgid "Destinatarios"
+msgstr "Destinatarios"
+
 msgid "Detalle"
 msgstr "Detalle"
 
@@ -694,6 +735,9 @@ msgstr "El reglamento y las actas son lo único que el bot usa para responder y 
 msgid "El reporte quedó separado del grupo."
 msgstr "El reporte quedó separado del grupo."
 
+msgid "Elegir vecinos"
+msgstr "Elegir vecinos"
+
 msgid "Elegí con qué reporte agruparlo."
 msgstr "Elegí con qué reporte agruparlo."
 
@@ -742,6 +786,14 @@ msgstr ""
 msgid "Escribí como el vecino…"
 msgstr "Escribí como el vecino…"
 
+#, python-brace-format
+msgid ""
+"Escribí {nombre} o {unidad} en el mensaje y cada vecino lo recibe con su nombre o su unidad. Por "
+"ejemplo: «Hola {nombre}, te escribimos por la unidad {unidad}»."
+msgstr ""
+"Escribí {nombre} o {unidad} en el mensaje y cada vecino lo recibe con su nombre o su unidad. Por "
+"ejemplo: «Hola {nombre}, te escribimos por la unidad {unidad}»."
+
 msgid "Escrito por la IA · revisalo antes de aprobar"
 msgstr "Escrito por la IA · revisalo antes de aprobar"
 
@@ -772,6 +824,9 @@ msgstr "Este edificio todavía no tiene vecinos cargados."
 
 msgid "Este edificio todavía no tiene vecinos."
 msgstr "Este edificio todavía no tiene vecinos."
+
+msgid "Este es el texto que sugiere la IA. Revisalo y editalo si hace falta antes de enviarlo."
+msgstr "Este es el texto que sugiere la IA. Revisalo y editalo si hace falta antes de enviarlo."
 
 msgid "Este mes"
 msgstr "Este mes"
@@ -823,6 +878,10 @@ msgstr "Guardar datos"
 msgid "Guardar unidades"
 msgstr "Guardar unidades"
 
+#, python-format
+msgid "Hasta %(max)d caracteres. Les llega por Telegram como mensaje de la administración."
+msgstr "Hasta %(max)d caracteres. Les llega por Telegram como mensaje de la administración."
+
 msgid ""
 "Hay documentos pendientes de indexar: el bot los encuentra igual, pero la búsqueda es menos "
 "precisa."
@@ -853,6 +912,10 @@ msgstr "Históricos"
 msgid "Hola"
 msgstr "Hola"
 
+#, python-brace-format
+msgid "Hola {nombre}, les avisamos que..."
+msgstr "Hola {nombre}, les avisamos que..."
+
 #, python-format
 msgid "Hola, %(nombre)s"
 msgstr "Hola, %(nombre)s"
@@ -871,6 +934,9 @@ msgstr "Ingresar"
 
 msgid "Inspección"
 msgstr "Inspección"
+
+msgid "Ir a Vecinos"
+msgstr "Ir a Vecinos"
 
 msgid "Ir a la bandeja"
 msgstr "Ir a la bandeja"
@@ -951,6 +1017,9 @@ msgstr "Los reportes quedaron agrupados."
 msgid "Los últimos 20 casos que ya no esperan una decisión. Los que la esperan están en la bandeja."
 msgstr "Los últimos 20 casos que ya no esperan una decisión. Los que la esperan están en la bandeja."
 
+msgid "Mandales un mensaje por Telegram a todo el edificio o solo a los vecinos que elijas."
+msgstr "Mandales un mensaje por Telegram a todo el edificio o solo a los vecinos que elijas."
+
 msgid "Mandar foto"
 msgstr "Mandar foto"
 
@@ -959,6 +1028,9 @@ msgstr "Marcada como resuelta sin responder."
 
 msgid "Marcar como resuelta sin responder"
 msgstr "Marcar como resuelta sin responder"
+
+msgid "Mejorar con IA"
+msgstr "Mejorar con IA"
 
 msgid "Mensaje"
 msgstr "Mensaje"
@@ -977,6 +1049,9 @@ msgstr "Mensajes"
 
 msgid "Mensajes de vecinos y reclamos analizados con IA en el período."
 msgstr "Mensajes de vecinos y reclamos analizados con IA en el período."
+
+msgid "Mensajes personalizados"
+msgstr "Mensajes personalizados"
 
 msgid "Mes anterior"
 msgstr "Mes anterior"
@@ -1056,6 +1131,9 @@ msgstr "Nombre"
 
 msgid "Nombre y apellido"
 msgstr "Nombre y apellido"
+
+msgid "Nuevo comunicado"
+msgstr "Nuevo comunicado"
 
 msgid "Nuevo edificio"
 msgstr "Nuevo edificio"
@@ -1226,6 +1304,12 @@ msgstr "Recomendación: asignar según la hipótesis %(h)s."
 msgid "Recomendación: inspección."
 msgstr "Recomendación: inspección."
 
+msgid "Redacción con IA"
+msgstr "Redacción con IA"
+
+msgid "Redacción de comunicados"
+msgstr "Redacción de comunicados"
+
 msgid "Redacción de respuestas"
 msgstr "Redacción de respuestas"
 
@@ -1284,6 +1368,9 @@ msgstr "Revisar y confirmar"
 msgid "Revisar y decidir"
 msgstr "Revisar y decidir"
 
+msgid "Revisar y enviar"
+msgstr "Revisar y enviar"
+
 msgid "Ruta"
 msgstr "Ruta"
 
@@ -1311,6 +1398,9 @@ msgstr ""
 msgid "Secciones del edificio"
 msgstr "Secciones del edificio"
 
+msgid "Seguir editando"
+msgstr "Seguir editando"
+
 msgid "Separar"
 msgstr "Separar"
 
@@ -1337,6 +1427,9 @@ msgstr "Simulador"
 
 msgid "Simulador de vecino"
 msgstr "Simulador de vecino"
+
+msgid "Sin Telegram"
+msgstr "Sin Telegram"
 
 msgid "Sin edificios para esa búsqueda"
 msgstr "Sin edificios para esa búsqueda"
@@ -1454,6 +1547,13 @@ msgstr "Todavía no hay edificios"
 msgid "Todavía no vinculaste un chat: las urgencias quedan solo en la bandeja."
 msgstr "Todavía no vinculaste un chat: las urgencias quedan solo en la bandeja."
 
+#, python-format
+msgid "Todo el edificio (%(num)d vecino)"
+msgid_plural "Todo el edificio (%(num)d vecinos)"
+msgstr[0] "Todo el edificio (%(num)d vecino)"
+msgstr[1] "Todo el edificio (%(num)d vecinos)"
+msgstr[2] ""
+
 msgid "Todos"
 msgstr "Todos"
 
@@ -1517,6 +1617,13 @@ msgstr "Urgencia"
 msgid "Urgencias"
 msgstr "Urgencias"
 
+msgid ""
+"Usá «Mejorar con IA» para que reescriba tu borrador con un tono más claro y profesional. Revisá "
+"la sugerencia antes de enviarla: podés volver a tu versión."
+msgstr ""
+"Usá «Mejorar con IA» para que reescriba tu borrador con un tono más claro y profesional. Revisá "
+"la sugerencia antes de enviarla: podés volver a tu versión."
+
 msgid "Vecino"
 msgid_plural "Vecinos"
 msgstr[0] "Vecino"
@@ -1532,6 +1639,12 @@ msgstr "Vecinos"
 #, python-format
 msgid "Vecinos de %(edificio)s"
 msgstr "Vecinos de %(edificio)s"
+
+msgid "Vecinos que reciben el comunicado"
+msgstr "Vecinos que reciben el comunicado"
+
+msgid "Vecinos sin Telegram"
+msgstr "Vecinos sin Telegram"
 
 msgid "Ver el caso"
 msgstr "Ver el caso"
@@ -1573,6 +1686,9 @@ msgstr "Vista previa del documento"
 msgid "Vista previa · %(ref)s · %(fecha)s · %(cantidad)s"
 msgstr "Vista previa · %(ref)s · %(fecha)s · %(cantidad)s"
 
+msgid "Volver a mi versión"
+msgstr "Volver a mi versión"
+
 msgid "responsable: el consorcio"
 msgstr "responsable: el consorcio"
 
@@ -1597,6 +1713,13 @@ msgstr "¿Dar de baja %(nombre)s?"
 #, python-format
 msgid "¿Dar de baja a %(nombre)s?"
 msgstr "¿Dar de baja a %(nombre)s?"
+
+#, python-format
+msgid "¿Enviar el comunicado a %(num)d vecino?"
+msgid_plural "¿Enviar el comunicado a %(num)d vecinos?"
+msgstr[0] "¿Enviar el comunicado a %(num)d vecino?"
+msgstr[1] "¿Enviar el comunicado a %(num)d vecinos?"
+msgstr[2] ""
 
 msgid "¿Gotea?"
 msgstr "¿Gotea?"

@@ -1,0 +1,66 @@
+{#- Cuerpo de /comunicados (adentro de #comunicados-contenido): formulario, ayuda y diálogo de
+    confirmación. Se reemplaza con innerHTML para que app.js abra el diálogo que llega. -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/check_list.html" import check_list %}
+{% from "components/empty_state.html" import empty_state %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/segmented.html" import segmented %}
+<div class="p-comunicados__columnas">
+  <div class="p-comunicados__principal">
+    {% call card(etiqueta=_("Nuevo comunicado")) %}
+    {% if hay_vecinos %}
+    <form class="p-comunicados__form" method="post" action="/comunicados/vista-previa"
+          hx-post="/comunicados/vista-previa" hx-target="#comunicados-contenido" hx-swap="innerHTML">
+      {{ section_header(_("Nuevo comunicado"), nivel=2, tamano="card") }}
+      {% if enviado %}{{ alert(enviado, tipo="success") }}{% endif %}
+      {{ hidden_field("csrf_token", csrf) }}
+      {{ hidden_field("lote", form.lote) }}
+
+      {% include "partials/comunicado_mensaje.html" %}
+
+      <div class="p-comunicados__destinatarios">
+        {{ section_header(_("Destinatarios"), nivel=3, tamano="card") }}
+        {{ segmented("destinatarios", [("todos", opcion_todos), ("elegidos", _("Elegir vecinos"))],
+                     seleccionada=form.destinatarios, etiqueta=_("A quiénes se envía")) }}
+        <div class="p-comunicados__elegidos">
+          {{ check_list("telefonos", opciones_vecinos, seleccionadas=form.telefonos,
+                        etiqueta=_("Vecinos que reciben el comunicado"), id="comunicado-vecinos",
+                        error=error_elegidos) }}
+        </div>
+      </div>
+
+      <div class="p-comunicados__acciones">
+        {{ button(_("Revisar y enviar"), variante="primary", tipo="submit", icono="enviar") }}
+      </div>
+    </form>
+    {% else %}
+    {{ empty_state(
+      _("Este edificio todavía no tiene vecinos."),
+      texto=_("Agregá vecinos al padrón para poder mandarles comunicados."),
+      accion={"texto": _("Ir a Vecinos"), "href": "/vecinos"},
+    ) }}
+    {% endif %}
+    {% endcall %}
+  </div>
+
+  <aside class="p-comunicados__lateral">
+    {{ alert(
+      _("Escribí {nombre} o {unidad} en el mensaje y cada vecino lo recibe con su nombre o su unidad. Por ejemplo: «Hola {nombre}, te escribimos por la unidad {unidad}»."),
+      tipo="info",
+      titulo=_("Mensajes personalizados"),
+    ) }}
+    {{ alert(
+      _("Usá «Mejorar con IA» para que reescriba tu borrador con un tono más claro y profesional. Revisá la sugerencia antes de enviarla: podés volver a tu versión."),
+      tipo="info",
+      titulo=_("Redacción con IA"),
+    ) }}
+    {% if aviso_sin_telegram %}{{ alert(aviso_sin_telegram, tipo="warning", titulo=_("Vecinos sin Telegram")) }}{% endif %}
+  </aside>
+
+  {% if prev %}
+  {% include "partials/comunicado_confirmacion.html" %}
+  {% endif %}
+</div>

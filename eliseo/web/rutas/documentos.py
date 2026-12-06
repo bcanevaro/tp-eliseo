@@ -25,6 +25,7 @@ from eliseo.panel import documentos as panel_docs
 from eliseo.panel import padron
 from eliseo.web import i18n, sesion as ses
 from eliseo.web.i18n import _, ngettext
+from eliseo.web.navegacion import subnav_edificio
 from eliseo.web.plantillas import render
 from eliseo.web.sesion import requiere_edificio, sesion_actual
 
@@ -193,14 +194,6 @@ def _url_docs(cat: str = "", estado: str = "", q: str = "") -> str:
     return f"/documentos?{urlencode(params)}" if params else "/documentos"
 
 
-def _subnav_edificio(consorcio_id: str) -> list[dict]:
-    return [
-        {"id": "datos", "texto": _("Datos y unidades"), "href": f"/edificios/{consorcio_id}"},
-        {"id": "vecinos", "texto": _("Vecinos"), "href": f"/edificios/{consorcio_id}/vecinos"},
-        {"id": "documentos", "texto": _("Documentos"), "href": f"/edificios/{consorcio_id}/documentos"},
-    ]
-
-
 def _contexto_documentos(
     sesion: Sesion,
     consorcio_id: str,
@@ -267,7 +260,7 @@ def _contexto_documentos(
     return {
         "seccion": "edificios",
         "consorcio_id": consorcio_id,
-        "subnav": _subnav_edificio(consorcio_id),
+        "subnav": subnav_edificio(consorcio_id),
         "edificio_nombre": datos_edificio["nombre"],
         "columnas_documentos": _columnas_documentos(),
         "filas_documentos": _filas_documentos(filtrados),
