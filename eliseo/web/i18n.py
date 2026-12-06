@@ -116,7 +116,40 @@ def decimal4(valor) -> str:
     return format_decimal(Decimal(str(valor)), format="0.0000", locale=LOCALE)
 
 
-FILTROS = {"fecha": fecha, "fecha_hora": fecha_hora, "hace": hace, "decimal4": decimal4}
+MONEDA = "US$\u00a0"  # con espacio que no se corta: el símbolo no queda solo al final de una línea
+
+
+def usd(valor, decimales: int | None = None) -> str:
+    """Costos en dólares con coma decimal (Consumo de IA): `0.01234` → `US$ 0,0123`, `12.5` →
+    `US$ 12,50`. Montos chicos con 4 decimales; uno positivo menor que 0,0001 → `< US$ 0,0001`.
+    `decimales=2` fija dos decimales (precios de lista, el supuesto del plan de negocio)."""
+    if valor is None or valor == "":
+        return "—"
+    numero = Decimal(str(valor))
+    if decimales == 2:
+        return MONEDA + format_decimal(numero, format="#,##0.00", locale=LOCALE)
+    if 0 < numero < Decimal("0.0001"):
+        return "< " + MONEDA + format_decimal(Decimal("0.0001"), format="0.0000", locale=LOCALE)
+    patron = "#,##0.00" if numero >= 1 or numero == 0 else "0.0000"
+    return MONEDA + format_decimal(numero, format=patron, locale=LOCALE)
+
+
+def entero(valor) -> str:
+    """Cantidades con separador de miles: `12345` → `12.345`."""
+    if valor is None or valor == "":
+        return "—"
+    return format_decimal(int(valor), format="#,##0", locale=LOCALE)
+
+
+def porcentaje(valor) -> str:
+    """Un porcentaje de 0 a 100 con hasta un decimal: `12.34` → `12,3 %`."""
+    if valor is None or valor == "":
+        return "—"
+    return format_decimal(round(Decimal(str(valor)), 1), format="#,##0.#", locale=LOCALE) + " %"
+
+
+FILTROS = {"fecha": fecha, "fecha_hora": fecha_hora, "hace": hace, "decimal4": decimal4, "usd": usd,
+           "entero": entero, "porcentaje": porcentaje}
 
 
 # ------------------------------------------------------------------ mantenimiento del catálogo

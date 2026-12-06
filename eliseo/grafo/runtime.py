@@ -9,6 +9,7 @@
 """
 import sqlite3
 from functools import lru_cache
+from uuid import uuid4
 
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.checkpoint.sqlite import SqliteSaver
@@ -90,7 +91,8 @@ def procesar_mensaje(msg: MensajeEntrante, al_avanzar=None, lanzar_caso=None) ->
     `lanzar_caso(caso_id, telefono)`, si se pasa, reemplaza a `iniciar_caso`: el bot lo usa para
     correr el análisis del reclamo después de contestarle al vecino."""
     conversacion, _ = grafos()
-    config = {"configurable": {"thread_id": thread_conversacion(msg)}}
+    # eliseo_turno agrupa las llamadas al LLM de este mensaje (costo por consulta, spec consumo-llm).
+    config = {"configurable": {"thread_id": thread_conversacion(msg)}, "metadata": {"eliseo_turno": uuid4().hex}}
     if al_avanzar is None:
         resultado = conversacion.invoke({"mensaje": msg}, config)
     else:

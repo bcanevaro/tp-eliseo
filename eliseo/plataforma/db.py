@@ -223,6 +223,26 @@ CREATE TABLE IF NOT EXISTS adhesiones (
     separado_por TEXT,
     creado TEXT NOT NULL DEFAULT {ahora}
 );
+-- Consumo de los modelos de lenguaje (spec consumo-llm): una fila por llamada al LLM. Sin claves
+-- foráneas a propósito: el consumo es un registro de lo que pasó y no frena la baja de un edificio.
+-- administracion_id NULL: una llamada fuera del grafo (p. ej. una evaluación); el panel no la muestra.
+-- dia: la fecha de Buenos Aires de la llamada (los cortes por día y por período del panel).
+-- costo_usd NULL: el modelo no tiene precio configurado. turno: un mensaje del vecino.
+CREATE TABLE IF NOT EXISTS consumo_llm (
+    id {id_auto},
+    administracion_id TEXT,
+    consorcio_id TEXT,
+    caso_id INTEGER,
+    turno TEXT,
+    componente TEXT NOT NULL,
+    modelo TEXT NOT NULL,
+    tokens_entrada INTEGER NOT NULL DEFAULT 0,
+    tokens_salida INTEGER NOT NULL DEFAULT 0,
+    costo_usd DOUBLE PRECISION,
+    dia TEXT NOT NULL,
+    creado TEXT NOT NULL DEFAULT {ahora}
+);
+CREATE INDEX IF NOT EXISTS consumo_llm_administracion_dia ON consumo_llm (administracion_id, dia);
 CREATE TABLE IF NOT EXISTS precedentes (
     prec_id TEXT PRIMARY KEY,
     consorcio_id TEXT NOT NULL REFERENCES consorcios,
@@ -248,7 +268,7 @@ _DIALECTOS = {
 }
 
 TABLAS = [
-    "adhesiones", "grupos", "documentos", "outbox", "pedidos", "decisiones", "dictamenes", "derivaciones", "precedentes", "casos",
+    "consumo_llm", "adhesiones", "grupos", "documentos", "outbox", "pedidos", "decisiones", "dictamenes", "derivaciones", "precedentes", "casos",
     "movimientos_cc", "lineas_liquidacion", "liquidaciones", "facturas",
     "vinculos_canal", "vecinos", "unidades", "consorcios", "codigos_vinculacion", "administradores", "administraciones",
 ]

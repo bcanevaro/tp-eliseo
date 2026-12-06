@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-05 17:29-0300\n"
+"POT-Creation-Date: 2026-12-05 19:32-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -24,8 +24,28 @@ msgid "%(autor)s · %(cuando)s"
 msgstr "%(autor)s · %(cuando)s"
 
 #, python-format
+msgid "%(dia)s: %(costo)s · %(llamadas)s"
+msgstr "%(dia)s: %(costo)s · %(llamadas)s"
+
+#, python-format
+msgid "%(dia)s: %(costo)s, %(llamadas)s"
+msgstr "%(dia)s: %(costo)s, %(llamadas)s"
+
+#, python-format
 msgid "%(edificio)s · %(unidad)s"
 msgstr "%(edificio)s · %(unidad)s"
+
+#, python-format
+msgid "%(entrada)s de entrada · %(salida)s de salida"
+msgstr "%(entrada)s de entrada · %(salida)s de salida"
+
+#, python-format
+msgid "%(entrada)s entrada · %(salida)s salida"
+msgstr "%(entrada)s entrada · %(salida)s salida"
+
+#, python-format
+msgid "%(llamadas)s · %(tokens)s tokens"
+msgstr "%(llamadas)s · %(tokens)s tokens"
 
 #, python-format
 msgid "%(nombre)s (%(unidad)s)"
@@ -38,6 +58,10 @@ msgstr "%(nombre)s (%(unidad)s) deja de poder usar el bot desde su próximo mens
 #, python-format
 msgid "%(nombre)s (%(unidad)s) · sin chat vinculado"
 msgstr "%(nombre)s (%(unidad)s) · sin chat vinculado"
+
+#, python-format
+msgid "%(nombre)s (dado de baja)"
+msgstr "%(nombre)s (dado de baja)"
 
 #, python-format
 msgid "%(nombre)s agregado."
@@ -91,6 +115,42 @@ msgid "%(num)s cosa espera una persona"
 msgid_plural "%(num)s cosas esperan una persona"
 msgstr[0] "%(num)s cosa espera una persona"
 msgstr[1] "%(num)s cosas esperan una persona"
+msgstr[2] ""
+
+#, python-format
+msgid "%(num)s llamada"
+msgid_plural "%(num)s llamadas"
+msgstr[0] "%(num)s llamada"
+msgstr[1] "%(num)s llamadas"
+msgstr[2] ""
+
+#, python-format
+msgid ""
+"%(num)s llamada usó un modelo sin precio configurado y no suma al costo. Pedile al equipo de "
+"Eliseo que cargue su precio."
+msgid_plural ""
+"%(num)s llamadas usaron modelos sin precio configurado y no suman al costo. Pedile al equipo de "
+"Eliseo que cargue sus precios."
+msgstr[0] ""
+"%(num)s llamada usó un modelo sin precio configurado y no suma al costo. Pedile al equipo de "
+"Eliseo que cargue su precio."
+msgstr[1] ""
+"%(num)s llamadas usaron modelos sin precio configurado y no suman al costo. Pedile al equipo de "
+"Eliseo que cargue sus precios."
+msgstr[2] ""
+
+#, python-format
+msgid "%(num)s mensaje de vecinos"
+msgid_plural "%(num)s mensajes de vecinos"
+msgstr[0] "%(num)s mensaje de vecinos"
+msgstr[1] "%(num)s mensajes de vecinos"
+msgstr[2] ""
+
+#, python-format
+msgid "%(num)s reclamo"
+msgid_plural "%(num)s reclamos"
+msgstr[0] "%(num)s reclamo"
+msgstr[1] "%(num)s reclamos"
 msgstr[2] ""
 
 #, python-format
@@ -242,6 +302,9 @@ msgstr "Agrupado por %(quien)s"
 msgid "Agrupado por la IA · %(n)s%% de confianza"
 msgstr "Agrupado por la IA · %(n)s%% de confianza"
 
+msgid "Agrupamiento de reportes"
+msgstr "Agrupamiento de reportes"
+
 msgid "Agrupar"
 msgstr "Agrupar"
 
@@ -293,6 +356,9 @@ msgstr "Buscar por referencia o autor"
 
 msgid "Búsqueda"
 msgstr "Búsqueda"
+
+msgid "Búsqueda en reglamento y actas"
+msgstr "Búsqueda en reglamento y actas"
 
 msgid "Cambiar de chat"
 msgstr "Cambiar de chat"
@@ -360,6 +426,9 @@ msgstr "Cita rechazada"
 msgid "Cita verificada"
 msgstr "Cita verificada"
 
+msgid "Clasificación de mensajes"
+msgstr "Clasificación de mensajes"
+
 msgid "Coeficiente"
 msgstr "Coeficiente"
 
@@ -399,8 +468,23 @@ msgstr "Consorcio Corrientes 1200"
 msgid "Consulta sin fuente"
 msgstr "Consulta sin fuente"
 
+msgid "Consultas de gastos"
+msgstr "Consultas de gastos"
+
 msgid "Consultas sin fuente"
 msgstr "Consultas sin fuente"
+
+msgid "Consumo"
+msgstr "Consumo"
+
+msgid "Consumo de IA"
+msgstr "Consumo de IA"
+
+msgid "Consumo por edificio"
+msgstr "Consumo por edificio"
+
+msgid "Consumo por modelo"
+msgstr "Consumo por modelo"
 
 msgid "Contraseña"
 msgstr "Contraseña"
@@ -415,11 +499,39 @@ msgstr "Corrientes 1200, CABA"
 msgid "Corte del edificio %(nombre)s"
 msgstr "Corte del edificio %(nombre)s"
 
+msgid "Costo"
+msgstr "Costo"
+
+msgid "Costo estimado"
+msgstr "Costo estimado"
+
+msgid "Costo estimado por día del período"
+msgstr "Costo estimado por día del período"
+
+msgid "Costo por componente"
+msgstr "Costo por componente"
+
+msgid "Costo por día"
+msgstr "Costo por día"
+
+msgid "Costo por mensaje"
+msgstr "Costo por mensaje"
+
+msgid "Costo por reclamo analizado"
+msgstr "Costo por reclamo analizado"
+
+msgid "Costo por unidad funcional, por mes"
+msgstr "Costo por unidad funcional, por mes"
+
 msgid "Crear edificio"
 msgstr "Crear edificio"
 
 msgid "Cuando llegue algo que necesite una persona, aparece acá."
 msgstr "Cuando llegue algo que necesite una persona, aparece acá."
+
+#, python-format
+msgid "Cuánto usó Eliseo los modelos de lenguaje en los edificios de %(administracion)s. %(rango)s."
+msgstr "Cuánto usó Eliseo los modelos de lenguaje en los edificios de %(administracion)s. %(rango)s."
 
 msgid "Código de vinculación"
 msgstr "Código de vinculación"
@@ -427,6 +539,9 @@ msgstr "Código de vinculación"
 #, python-format
 msgid "Código del error: %(id)s"
 msgstr "Código del error: %(id)s"
+
+msgid "Cómo se calcula"
+msgstr "Cómo se calcula"
 
 msgid "Dar de baja"
 msgstr "Dar de baja"
@@ -463,6 +578,13 @@ msgstr ""
 "Deja de ser parte de este grupo y aparece como un elemento propio en la bandeja. Si es un "
 "reclamo, se analiza por su cuenta."
 
+#, python-format
+msgid "Del %(desde)s al %(hasta)s"
+msgstr "Del %(desde)s al %(hasta)s"
+
+msgid "Dentro del supuesto"
+msgstr "Dentro del supuesto"
+
 msgid "Depto"
 msgstr "Depto"
 
@@ -491,6 +613,9 @@ msgstr "Dictamen"
 msgid "Dictamen por aprobar"
 msgstr "Dictamen por aprobar"
 
+msgid "Dictámenes de reclamos"
+msgstr "Dictámenes de reclamos"
+
 msgid "Dictámenes por aprobar"
 msgstr "Dictámenes por aprobar"
 
@@ -509,6 +634,10 @@ msgstr "Documentos del edificio"
 
 msgid "Documentos indexados."
 msgstr "Documentos indexados."
+
+#, python-format
+msgid "Día de mayor costo: %(costo)s"
+msgstr "Día de mayor costo: %(costo)s"
 
 msgid "Edificio"
 msgstr "Edificio"
@@ -552,6 +681,9 @@ msgid ""
 msgstr ""
 "El coeficiente es el porcentual de expensas y mayorías de cada unidad (tienen que sumar 1). Una "
 "unidad con vecinos o casos no se puede quitar."
+
+msgid "El costo se estima con el precio de lista de cada modelo, en dólares por millón de tokens."
+msgstr "El costo se estima con el precio de lista de cada modelo, en dólares por millón de tokens."
 
 msgid "El código sirve una sola vez y vence a los 15 minutos."
 msgstr "El código sirve una sola vez y vence a los 15 minutos."
@@ -598,6 +730,15 @@ msgstr "Enviar"
 msgid "Enviar respuesta"
 msgstr "Enviar respuesta"
 
+msgid ""
+"Es una estimación: tokens por el precio de lista de cada modelo. No incluye la búsqueda en "
+"documentos (Pinecone) ni el servidor. El costo por unidad funcional se lleva a 30 días para "
+"compararlo con el supuesto mensual del plan de negocio."
+msgstr ""
+"Es una estimación: tokens por el precio de lista de cada modelo. No incluye la búsqueda en "
+"documentos (Pinecone) ni el servidor. El costo por unidad funcional se lleva a 30 días para "
+"compararlo con el supuesto mensual del plan de negocio."
+
 msgid "Escribí como el vecino…"
 msgstr "Escribí como el vecino…"
 
@@ -631,6 +772,9 @@ msgstr "Este edificio todavía no tiene vecinos cargados."
 
 msgid "Este edificio todavía no tiene vecinos."
 msgstr "Este edificio todavía no tiene vecinos."
+
+msgid "Este mes"
+msgstr "Este mes"
 
 msgid "Este reglamento va a reemplazar al vigente."
 msgstr "Este reglamento va a reemplazar al vigente."
@@ -778,6 +922,9 @@ msgstr "Limpiar filtros"
 msgid "Lista de edificios"
 msgstr "Lista de edificios"
 
+msgid "Llamadas"
+msgstr "Llamadas"
+
 msgid "Lo confirmaría:"
 msgstr "Lo confirmaría:"
 
@@ -824,6 +971,21 @@ msgstr "Mensaje final al vecino"
 
 msgid "Mensaje propuesto al vecino"
 msgstr "Mensaje propuesto al vecino"
+
+msgid "Mensajes"
+msgstr "Mensajes"
+
+msgid "Mensajes de vecinos y reclamos analizados con IA en el período."
+msgstr "Mensajes de vecinos y reclamos analizados con IA en el período."
+
+msgid "Mes anterior"
+msgstr "Mes anterior"
+
+msgid "Modelo"
+msgstr "Modelo"
+
+msgid "Modelos y precios"
+msgstr "Modelos y precios"
 
 msgid "Modifica"
 msgstr "Modifica"
@@ -926,6 +1088,9 @@ msgstr "Pasa a este grupo con todos sus vecinos; la decisión de este caso les l
 msgid "Pasos"
 msgstr "Pasos"
 
+msgid "Pasá el puntero o enfocá una barra para ver el detalle."
+msgstr "Pasá el puntero o enfocá una barra para ver el detalle."
+
 msgid "Pedido"
 msgstr "Pedido"
 
@@ -937,6 +1102,9 @@ msgstr "Pendiente de aprobación"
 
 msgid "Pendiente de indexar"
 msgstr "Pendiente de indexar"
+
+msgid "Período"
+msgstr "Período"
 
 msgid "Pide hablar con una persona"
 msgstr "Pide hablar con una persona"
@@ -963,6 +1131,21 @@ msgstr "Piso de %(u)s"
 
 msgid "Por aprobar"
 msgstr "Por aprobar"
+
+msgid "Por componente"
+msgstr "Por componente"
+
+msgid "Por edificio"
+msgstr "Por edificio"
+
+msgid "Por encima del supuesto"
+msgstr "Por encima del supuesto"
+
+msgid "Por unidad"
+msgstr "Por unidad"
+
+msgid "Precio por millón de tokens"
+msgstr "Precio por millón de tokens"
 
 msgid "Primer reporte"
 msgstr "Primer reporte"
@@ -994,6 +1177,9 @@ msgstr "Quitar"
 msgid "Quitar unidad"
 msgstr "Quitar unidad"
 
+msgid "Qué parte de Eliseo usó el modelo."
+msgstr "Qué parte de Eliseo usó el modelo."
+
 msgid "Qué pasó"
 msgstr "Qué pasó"
 
@@ -1021,6 +1207,9 @@ msgstr "Reclamo del vecino"
 msgid "Reclamo incompleto"
 msgstr "Reclamo incompleto"
 
+msgid "Reclamos"
+msgstr "Reclamos"
+
 msgid "Reclamos con fuente. Decisión tuya."
 msgstr "Reclamos con fuente. Decisión tuya."
 
@@ -1036,6 +1225,9 @@ msgstr "Recomendación: asignar según la hipótesis %(h)s."
 
 msgid "Recomendación: inspección."
 msgstr "Recomendación: inspección."
+
+msgid "Redacción de respuestas"
+msgstr "Redacción de respuestas"
 
 msgid "Reemplaza al mensaje propuesto por la IA."
 msgstr "Reemplaza al mensaje propuesto por la IA."
@@ -1109,6 +1301,13 @@ msgstr "Se le envía a %(dest)s"
 msgid "Se le envía a %(dest)s (como respuesta de la administración)"
 msgstr "Se le envía a %(dest)s (como respuesta de la administración)"
 
+msgid ""
+"Se registra cada vez que el bot usa un modelo de lenguaje para responder a un vecino o analizar "
+"un reclamo."
+msgstr ""
+"Se registra cada vez que el bot usa un modelo de lenguaje para responder a un vecino o analizar "
+"un reclamo."
+
 msgid "Secciones del edificio"
 msgstr "Secciones del edificio"
 
@@ -1144,6 +1343,9 @@ msgstr "Sin edificios para esa búsqueda"
 
 msgid "Sin hipótesis con fuente: la IA no asigna responsabilidad."
 msgstr "Sin hipótesis con fuente: la IA no asigna responsabilidad."
+
+msgid "Sin precio"
+msgstr "Sin precio"
 
 msgid "Sin texto disponible."
 msgstr "Sin texto disponible."
@@ -1183,6 +1385,10 @@ msgstr "Subir un documento"
 
 msgid "Subí el reglamento de copropiedad para que el bot pueda responder consultas."
 msgstr "Subí el reglamento de copropiedad para que el bot pueda responder consultas."
+
+#, python-format
+msgid "Supuesto del plan de negocio: %(supuesto)s"
+msgstr "Supuesto del plan de negocio: %(supuesto)s"
 
 msgid ""
 "Sus vecinos dejan de poder usar el bot y sus documentos salen de las búsquedas. El historial de "
@@ -1230,6 +1436,9 @@ msgstr "Todas las citas existen y están vigentes."
 msgid "Todavía no hay casos en el historial"
 msgstr "Todavía no hay casos en el historial"
 
+msgid "Todavía no hay consumo en este período"
+msgstr "Todavía no hay consumo en este período"
+
 msgid "Todavía no hay dictamen para este caso"
 msgstr "Todavía no hay dictamen para este caso"
 
@@ -1247,6 +1456,15 @@ msgstr "Todavía no vinculaste un chat: las urgencias quedan solo en la bandeja.
 
 msgid "Todos"
 msgstr "Todos"
+
+msgid "Tokens"
+msgstr "Tokens"
+
+msgid "Tokens de entrada"
+msgstr "Tokens de entrada"
+
+msgid "Tokens de salida"
+msgstr "Tokens de salida"
 
 msgid "Total"
 msgstr "Total"
@@ -1386,4 +1604,7 @@ msgstr "¿Gotea?"
 #, python-format
 msgid "¿Separar el reporte de %(unidad)s?"
 msgstr "¿Separar el reporte de %(unidad)s?"
+
+msgid "Últimos 30 días"
+msgstr "Últimos 30 días"
 

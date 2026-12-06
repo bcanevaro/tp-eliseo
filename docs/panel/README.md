@@ -1,6 +1,6 @@
 # Panel web de Eliseo
 
-El panel web es la interfaz de trabajo diaria para las administradoras y los auxiliares de cada administración de consorcios. Desde el navegador permite atender la bandeja de pendientes, revisar y decidir los dictámenes generados por el asistente, mantener el padrón de edificios y vecinos, subir reglamentos y actas, vincular el chat de avisos de Telegram y —con el modo demo encendido— probar el bot desde un simulador integrado.
+El panel web es la interfaz de trabajo diaria para las administradoras y los auxiliares de cada administración de consorcios. Desde el navegador permite atender la bandeja de pendientes, revisar y decidir los dictámenes generados por el asistente, mantener el padrón de edificios y vecinos, subir reglamentos y actas, ver el consumo de IA de la administración, vincular el chat de avisos de Telegram y —con el modo demo encendido— probar el bot desde un simulador integrado.
 
 Cada cuenta pertenece a una única administración y ve únicamente los edificios activos de su administración. El edificio activo se elige desde el selector de la barra superior y permanece guardado en la sesión mientras navegás por el panel.
 
@@ -48,6 +48,23 @@ Administra el reglamento de copropiedad y las actas del edificio activo:
 - Avisa si el edificio no tiene reglamento vigente o si hay documentos pendientes de indexar, ofreciendo "Reintentar indexación".
 - Permite descargar el archivo original de cualquier documento y dar de baja actas activas con confirmación (el reglamento vigente solo se reemplaza subiendo uno nuevo).
 - El bloque **Subir un documento** ofrece plantillas descargables para Reglamento y Acta, valida el archivo `.md` y muestra línea por línea cualquier error de formato, o bien una vista previa de todos los artículos/puntos antes de confirmar.
+
+### Consumo de IA (`/consumo`)
+
+Muestra cuánto usó Eliseo los modelos de lenguaje en todos los edificios de la administración. Se puede ver de los últimos 30 días, del mes en curso o del mes anterior.
+
+- **Métricas del período:**
+  - costo estimado en dólares;
+  - tokens de entrada y de salida;
+  - costo por mensaje de vecino;
+  - costo por reclamo analizado;
+  - costo por unidad funcional, comparado con el supuesto del plan de negocio (US$ 0,02 por unidad y por mes).
+- **Detalle:**
+  - el costo por día, con el dato de cada día al pasar el puntero o al enfocar la barra;
+  - qué parte de Eliseo consumió más: clasificación de mensajes, búsqueda en reglamento y actas, redacción de respuestas, gastos, dictámenes o agrupamiento;
+  - una tabla por edificio;
+  - una tabla por modelo con el precio usado.
+- **Cómo se estima:** tokens por el precio de lista de cada modelo (configurable con `ELISEO_PRECIOS_LLM`). No incluye Pinecone ni el servidor. Si un modelo no tiene precio, la página lo avisa.
 
 ### Configuración (`/configuracion`)
 

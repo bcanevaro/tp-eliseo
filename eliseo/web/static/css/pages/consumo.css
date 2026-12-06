@@ -1,0 +1,8 @@
+.p-consumo { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 1440px; margin: 0 auto; }
+.p-consumo__encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.p-consumo__metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: var(--space-4); }
+.p-consumo__columnas { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-4); width: 100%; min-width: 0; }
+.p-consumo__principal { flex: 2 1 560px; min-width: 0; max-width: 100%; }
+.p-consumo__lateral { flex: 1 1 320px; min-width: 0; max-width: 100%; }
+.p-consumo__bloque { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.p-consumo__bloque--llena { flex: 1 1 auto; }

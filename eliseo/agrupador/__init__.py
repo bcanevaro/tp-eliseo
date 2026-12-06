@@ -25,7 +25,7 @@ def _modelo():
     from eliseo import llm
 
     try:
-        return llm.get_fast_model(timeout=config.agrupador_timeout_s())
+        return llm.get_fast_model(timeout=config.agrupador_timeout_s(), componente="agrupador")
     except KeyError:
         return None
 

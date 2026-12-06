@@ -35,7 +35,7 @@ def _modelo(cual: str):
     from eliseo import llm
 
     try:
-        return llm.get_fast_model() if cual == "rapido" else llm.get_model()
+        return llm.get_fast_model(componente="redaccion") if cual == "rapido" else llm.get_model(componente="documental")
     except KeyError:
         return None
 

@@ -37,7 +37,7 @@ def _modelo():
     from eliseo import llm
 
     try:
-        return llm.get_fast_model()
+        return llm.get_fast_model(componente="intake")
     except KeyError:
         return None
 

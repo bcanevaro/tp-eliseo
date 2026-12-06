@@ -1,7 +1,7 @@
 {#- app_header(sesion, csrf, seccion=None, demo=False, edificios=[], edificio=None, origen="/"):
     barra superior de las páginas autenticadas. `sesion`: la cuentas.Sesion; `csrf`: el token para
     los formularios; `seccion`: id de la píldora activa (bandeja, casos, edificios, vecinos,
-    documentos, simulador, configuracion); `edificios`, `edificio` y `origen`: para building_picker
+    documentos, consumo, simulador, configuracion); `edificios`, `edificio` y `origen`: para building_picker
     (sin edificios no se dibuja el selector). -#}
 {% from "components/icon.html" import icon %}
 {% from "components/building_picker.html" import building_picker %}
@@ -14,6 +14,7 @@
   {"id": "bandeja", "texto": _("Bandeja"), "href": "/"},
   {"id": "casos", "texto": _("Casos"), "href": "/casos"},
   {"id": "edificios", "texto": _("Edificios"), "href": "/edificios"},
+  {"id": "consumo", "texto": _("Consumo"), "href": "/consumo"},
 ] + ([{"id": "simulador", "texto": _("Simulador"), "href": "/simulador"}] if demo else []) %}
 <header class="c-app-header">
   <a class="c-app-header__marca" href="/" aria-label="{{ _('Eliseo, inicio') }}">
