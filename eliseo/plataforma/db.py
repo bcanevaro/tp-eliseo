@@ -243,6 +243,22 @@ CREATE TABLE IF NOT EXISTS consumo_llm (
     creado TEXT NOT NULL DEFAULT {ahora}
 );
 CREATE INDEX IF NOT EXISTS consumo_llm_administracion_dia ON consumo_llm (administracion_id, dia);
+-- Quejas de convivencia contra otra unidad (eliseo/convivencia.py): ruido, objetos en el pasillo, agua del
+-- balcón o auto en la cochera. unidad_id: la unidad de la que se quejan; telefono: quién se quejó (nunca se le
+-- dice a la unidad). resultado: avisado (se le mandó el aviso), repetido (mismo episodio, sin aviso nuevo),
+-- derivado (tope de avisos alcanzado: pasó a la bandeja como derivacion_id), sin_vecinos (nadie a quien avisar).
+CREATE TABLE IF NOT EXISTS avisos_convivencia (
+    id {id},
+    consorcio_id TEXT NOT NULL,
+    unidad_id TEXT NOT NULL,
+    tipo TEXT NOT NULL,
+    telefono TEXT NOT NULL,
+    texto TEXT NOT NULL,
+    resultado TEXT NOT NULL,
+    derivacion_id INTEGER,
+    creado TEXT NOT NULL DEFAULT {ahora}
+);
+CREATE INDEX IF NOT EXISTS avisos_convivencia_unidad_tipo ON avisos_convivencia (unidad_id, tipo, creado);
 CREATE TABLE IF NOT EXISTS precedentes (
     prec_id TEXT PRIMARY KEY,
     consorcio_id TEXT NOT NULL REFERENCES consorcios,
@@ -268,7 +284,7 @@ _DIALECTOS = {
 }
 
 TABLAS = [
-    "consumo_llm", "adhesiones", "grupos", "documentos", "outbox", "pedidos", "decisiones", "dictamenes", "derivaciones", "precedentes", "casos",
+    "avisos_convivencia", "consumo_llm", "adhesiones", "grupos", "documentos", "outbox", "pedidos", "decisiones", "dictamenes", "derivaciones", "precedentes", "casos",
     "movimientos_cc", "lineas_liquidacion", "liquidaciones", "facturas",
     "vinculos_canal", "vecinos", "unidades", "consorcios", "codigos_vinculacion", "administradores", "administraciones",
 ]

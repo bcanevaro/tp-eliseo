@@ -24,6 +24,25 @@ Cuando varios vecinos del mismo edificio reportan la misma problemática, el Agr
 - **Configuración:** `AGRUPADOR_ACTIVO`, `AGRUPADOR_UMBRAL` (0,85, calibrado en `evaluation/agrupador/RESULTADOS.md`), `AGRUPADOR_TIMEOUT_S` y las ventanas `AGRUPADOR_VENTANA_*_H` (ver `.env.example`). Si el LLM falla, el reporte queda independiente y la urgencia avisa igual al chat de la administración.
 - **Base:** las tablas `grupos` y `adhesiones`, y la columna `grupo_id` de `casos` y `derivaciones`, se crean con `python scripts/seed_db.py` (no borra nada: `crear_esquema` + `migrar`). En una base que ya existía, como la de Supabase, hay que correrlo una vez antes de levantar el panel o el bot con esta versión.
 
+## Quejas de convivencia (aviso directo a la unidad)
+
+Cuando un vecino se queja de otra unidad por **uno de estos 4 casos**, el bot le avisa directo a esa unidad, sin pasar por la administración (`eliseo/convivencia.py`, intent `CONVIVENCIA` del prompt `intake.v2`):
+
+| Caso | Ejemplos |
+|---|---|
+| Ruido | música, fiesta, gritos, golpes, perro que ladra o llora |
+| Objetos en el pasillo | bicicletas, bolsas, basura o cajas en el pasillo o el palier |
+| Agua que cae del balcón | riego de plantas, goteo del aire acondicionado, ropa que chorrea |
+| Auto en la cochera | auto mal estacionado que bloquea a otro |
+
+Cualquier otra queja (filtraciones o humedad, olor a humo, insultos, peleas, daños, obras fuera de horario) sigue el camino de siempre hacia la administración.
+
+- **Unidad:** sale del mensaje ("5°B", "piso 5 depto B", "el de arriba", "el de abajo", "el de al lado" si en el piso hay una sola otra unidad). Si no la dice, el bot pregunta una vez; si tampoco se entiende la respuesta, va a la bandeja.
+- **Aviso:** un texto fijo, que no escribe la IA, a todos los vecinos registrados de esa unidad. Nunca dice quién se quejó.
+- **Tope:** hasta 3 avisos por unidad y por caso en 30 días. El tercero agrega que, si siguen las quejas, va a intervenir la administración. La cuarta queja ya no avisa: llega a la bandeja como **Queja de convivencia** (en "Piden una persona"), con la unidad y las fechas de los 3 avisos. Mientras esa derivación esté pendiente, las quejas nuevas no abren otra.
+- **Mismo episodio:** una queja dentro de la hora siguiente a un aviso a esa unidad por el mismo caso no manda otro aviso.
+- **Sin vecinos en la unidad** o **urgencia** (por ejemplo, humo): no se manda aviso; lo ve la administración.
+
 ## Solución de problemas frecuentes
 
 ### La app no arranca y pide `ELISEO_SESSION_SECRET`

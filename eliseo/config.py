@@ -62,9 +62,13 @@ def ttl_hilo_dias() -> int:
     return int(env("ELISEO_TTL_HILO_DIAS", default="7"))
 
 
+# Versión que se usa si no está PROMPT_<NOMBRE>_VERSION (p. ej. en el deploy, que no la define).
+VERSIONES_POR_DEFECTO = {"intake": "v2"}
+
+
 def version_prompt(nombre: str) -> str:
     """Versión configurada de un master prompt, p. ej. PROMPT_VECINO_VERSION=v1."""
-    return env(f"PROMPT_{nombre.upper()}_VERSION", default="v1")
+    return env(f"PROMPT_{nombre.upper()}_VERSION", default=VERSIONES_POR_DEFECTO.get(nombre, "v1"))
 
 
 # ------------------------------------------------------------------ Agrupador (spec agrupamiento)

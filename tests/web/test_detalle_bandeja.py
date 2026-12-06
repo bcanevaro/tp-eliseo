@@ -181,3 +181,27 @@ def test_vc136_responder_y_descartar_sin_dialogo(cliente_admin, bandeja_demo):
     """BR-040: responder o descartar una derivación no pasa por confirm_dialog."""
     d = cliente_admin.get(f"/?sel={bandeja_demo['URGENCIA']}").text
     assert "c-confirm-dialog" not in d and "hx-confirm" not in d
+
+
+def test_queja_de_convivencia_derivada_muestra_motivo_y_avisos(cliente_admin, bandeja_html):
+    from datetime import datetime, timedelta, timezone
+
+    from eliseo import convivencia
+    from eliseo.plataforma import lectura
+    from eliseo.plataforma.db import get_conn
+
+    conn = get_conn()
+    sofia = lectura.identidad_por_telefono(conn, "+5491100000402")
+    arriba = dict(conn.execute("SELECT unidad_id, unidad, piso, depto FROM unidades WHERE unidad_id = 'R4520-5B'")
+                  .fetchone())
+    t0 = datetime.now(timezone.utc) - timedelta(days=5)
+    for n in range(4):
+        r = convivencia.registrar_queja(conn, sofia, arriba, "ruido", "música fuerte", ahora=t0 + timedelta(days=n))
+    assert r.accion == "derivado"
+
+    _, _, detalle = bandeja_html
+    d = detalle(cliente_admin.get(f"/?sel=derivacion-{r.derivacion_id}").text)
+    assert ">Queja de convivencia<" in d
+    assert _dd(d, "Motivo") == "ruido"
+    assert _dd(d, "Unidad de la que se queja") == "5°B"
+    assert len(_dd(d, "Avisos automáticos enviados").split(" · ")) == 3

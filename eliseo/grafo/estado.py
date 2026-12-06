@@ -9,6 +9,7 @@ from eliseo.schemas import (
     Identidad,
     MensajeEntrante,
     MensajeSaliente,
+    QuejaConvivencia,
     ReclamoBorrador,
     RespuestaDocumental,
     RespuestaGastos,
@@ -40,6 +41,7 @@ class EstadoConversacion(TypedDict, total=False):
     # Persisten entre turnos (hasta el TTL)
     identidad: Identidad | None
     reclamo_en_curso: ReclamoBorrador | None
+    queja_en_curso: QuejaConvivencia | None  # queja de convivencia esperando que diga la unidad
     no_entendidos_seguidos: int
     ultimo_mensaje: datetime | None
 

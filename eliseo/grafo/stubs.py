@@ -14,7 +14,7 @@ un dict con las claves que actualizan. Los mensajes al vecino del turno van en "
 """
 import re
 
-from eliseo import textos, verificador
+from eliseo import convivencia, textos, verificador
 from eliseo.corpus import cargar_corpus
 from eliseo.formato import nombre_periodo, normalizar, pesos
 from eliseo.plataforma import escritura, lectura
@@ -25,6 +25,7 @@ from eliseo.schemas import (
     Intent,
     LineaGasto,
     MensajeSaliente,
+    QuejaConvivencia,
     ReclamoBorrador,
     RespuestaDocumental,
     RespuestaGastos,
@@ -64,11 +65,14 @@ def intake(state: dict) -> dict:
     texto = state["mensaje"].texto
     t = normalizar(texto)
     intents: list[Intent] = []
-    if t == normalizar(textos.BOTON_RECLAMO) or _tiene(t, _RECLAMO) or (state.get("reclamo_en_curso") and t):
+    tipo_convivencia = convivencia.detectar_tipo(texto) if t != normalizar(textos.BOTON_RECLAMO) else None
+    if tipo_convivencia:
+        intents.append(Intent.CONVIVENCIA)
+    elif t == normalizar(textos.BOTON_RECLAMO) or _tiene(t, _RECLAMO) or (state.get("reclamo_en_curso") and t):
         intents.append(Intent.RECLAMO)
     if t == normalizar(textos.BOTON_EXPENSAS) or _tiene(t, _GASTOS):
         intents.append(Intent.GASTOS)
-    if _tiene(t, _REGLAMENTO) and Intent.RECLAMO not in intents:
+    if _tiene(t, _REGLAMENTO) and Intent.RECLAMO not in intents and Intent.CONVIVENCIA not in intents:
         intents.append(Intent.REGLAMENTO)
     if not intents and state["mensaje"].adjuntos and state.get("reclamo_en_curso"):
         intents.append(Intent.RECLAMO)
@@ -82,6 +86,7 @@ def intake(state: dict) -> dict:
         urgencia=_tiene(t, _URGENCIA),
         pregunta_reescrita=reescrita,
         reclamo=_extraer_reclamo(texto) if Intent.RECLAMO in intents else None,
+        convivencia=QuejaConvivencia(tipo=tipo_convivencia, descripcion=texto) if tipo_convivencia else None,
     )
     if resultado.reclamo:
         resultado.campos_faltantes = resultado.reclamo.faltantes()

@@ -8,9 +8,16 @@
 {% from "components/hidden_field.html" import hidden_field %}
 {% set d = detalle.derivacion %}
 {% set v = d.vecino %}
+{% set queja = (d.detalle or {}).get("convivencia") %}
 {{ detail_header(v.unidad, detalle.estado, v.nombre, _("%(edificio)s · %(unidad)s", edificio=edificio_nombre, unidad=v.unidad),
-                 tipos_derivacion.get(d.tipo, d.tipo), texto=d.texto, cita=True) }}
+                 _("Queja de convivencia") if queja else tipos_derivacion.get(d.tipo, d.tipo), texto=d.texto, cita=True) }}
 {% set datos = [(_("Recibido"), d.creado | fecha_hora), (_("Teléfono"), v.telefono)] %}
+{% if queja %}
+{% set datos = datos + [(_("Motivo"), queja.nombre), (_("Unidad de la que se queja"), queja.unidad or _("Sin identificar"))] %}
+{% if queja.avisos %}
+{% set datos = datos + [(_("Avisos automáticos enviados"), queja.avisos | map("fecha_hora") | join(" · "))] %}
+{% endif %}
+{% endif %}
 {% if d.tipo == "sin_fuente" %}
 {% set datos = datos + [(_("Qué pasó"), _("El bot no encontró una fuente que responda esto y no contestó."))] %}
 {% endif %}

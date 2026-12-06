@@ -16,7 +16,8 @@ from eliseo.schemas.citas import (
     tipo_de_referencia,
 )
 from eliseo.schemas.dictamen import AccionAdmin, DecisionAdmin, Dictamen, Hipotesis, Recomendacion
-from eliseo.schemas.intake import CampoReclamo, Intent, ReclamoBorrador, ResultadoIntake
+from eliseo.schemas.intake import (CampoReclamo, Intent, QuejaConvivencia, ReclamoBorrador, ResultadoIntake,
+                                   TipoConvivencia)
 
 __all__ = [
     "Adjunto", "Identidad", "MensajeEntrante", "MensajeSaliente",
@@ -24,5 +25,5 @@ __all__ = [
     "Cita", "LineaGasto", "RespuestaDocumental", "RespuestaGastos", "RespuestaVecino",
     "TipoDocumento", "PATRONES_REF", "tipo_de_referencia",
     "AccionAdmin", "DecisionAdmin", "Dictamen", "Hipotesis", "Recomendacion",
-    "CampoReclamo", "Intent", "ReclamoBorrador", "ResultadoIntake",
+    "CampoReclamo", "Intent", "QuejaConvivencia", "ReclamoBorrador", "ResultadoIntake", "TipoConvivencia",
 ]
