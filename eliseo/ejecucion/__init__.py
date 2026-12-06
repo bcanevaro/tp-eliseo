@@ -199,8 +199,12 @@ def derivar_sin_fuente(state: dict) -> dict:
 
 
 def hablar_con_admin(state: dict) -> dict:
-    ident = state["identidad"]
-    escritura.crear_derivacion(get_conn(), "hablar_con_admin", state["mensaje"].texto, consorcio_id=ident.consorcio_id,
+    ident, conn = state["identidad"], get_conn()
+    # Tocar el botón otra vez no abre otro pedido mientras el anterior sigue sin respuesta.
+    if any(d["tipo"] == "hablar_con_admin" and "convivencia" not in (d["detalle_json"] or "")
+           for d in lectura.derivaciones_pendientes(conn, ident)):
+        return {"salidas": [MensajeSaliente(texto=textos.YA_DERIVADO_HABLAR)]}
+    escritura.crear_derivacion(conn, "hablar_con_admin", state["mensaje"].texto, consorcio_id=ident.consorcio_id,
                                unidad_id=ident.unidad_id, telefono=ident.telefono)
     return {"salidas": [MensajeSaliente(texto=textos.DERIVADO_HABLAR)]}
 

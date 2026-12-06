@@ -9,17 +9,24 @@
         GASTOS     → gastos → responder_gastos
         RECLAMO    → completar_datos → (completo) registrar_caso
         CONVIVENCIA → aviso_convivencia (aviso directo a la otra unidad, hasta 3; después, a la bandeja)
+        SEGUIMIENTO → seguimiento (en qué están sus reclamos y pedidos)
+        CHARLA     → charla (saludo, gracias, chau: se contesta corto y se retoma lo pendiente)
+        (inapropiado) → pedido_inapropiado (algo ilegal o para dañar a alguien: no se ayuda, nada más corre)
+    Antes del intake, "¿qué dice el REG-15?" → mostrar_referencia (el texto tal cual, sin LLM).
         UNKNOWN    → no_entendido (repregunta una vez; la segunda deriva)
 
 El siguiente paso lo decide este workflow según el ResultadoIntake, nunca un LLM.
 """
+import json
 import logging
 from datetime import datetime, timedelta, timezone
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
-from eliseo import agrupador, config, convivencia, ejecucion, textos
+from eliseo import agrupador, config, convivencia, ejecucion, referencias, textos
+from eliseo.corpus import cargar_corpus
+from eliseo.intake import es_inapropiado_por_palabras
 from eliseo.config import ttl_hilo_dias
 from eliseo.formato import normalizar
 from eliseo.grafo.estado import REINICIAR, EstadoConversacion
@@ -35,21 +42,43 @@ RAMA_POR_INTENT = {
     Intent.GASTOS: "gastos",
     Intent.RECLAMO: "completar_datos",
     Intent.CONVIVENCIA: "aviso_convivencia",
+    Intent.SEGUIMIENTO: "seguimiento",
+    Intent.CHARLA: "charla",
     Intent.UNKNOWN: "no_entendido",
 }
 
 
 # ------------------------------------------------------------------ nodos de código (bootstrap)
 
+HISTORIAL_MAX = 10  # mensajes (del vecino y de Eliseo) que ve el intake
+HISTORIAL_CARACTERES = 400
+HISTORIAL_VIGENCIA = timedelta(hours=12)  # una charla vieja no es contexto de la de hoy
+
+
+def _recortar(texto: str) -> str:
+    texto = " ".join((texto or "").split())
+    return texto if len(texto) <= HISTORIAL_CARACTERES else texto[:HISTORIAL_CARACTERES] + "…"
+
+
 def inicio(state: EstadoConversacion) -> dict:
-    """Limpia lo del turno anterior y aplica el TTL del hilo."""
+    """Limpia lo del turno anterior, aplica el TTL del hilo y suma el turno anterior al historial
+    (lo que escribió el vecino y lo que le contestó Eliseo), que el intake usa como contexto."""
     ahora = datetime.now(timezone.utc)
     update = {"salidas": REINICIAR, "intake": None, "documental": None, "verificacion_consulta": None,
               "gastos": None, "casos_lanzados": [], "ultimo_mensaje": ahora}
     ultimo = state.get("ultimo_mensaje")
+    historial = list(state.get("historial") or [])
     if ultimo and ahora - ultimo > timedelta(days=ttl_hilo_dias()):
         update |= {"reclamo_en_curso": None, "queja_en_curso": None, "no_entendidos_seguidos": 0}
-    return update
+    if ultimo and ahora - ultimo > HISTORIAL_VIGENCIA:
+        historial = []
+    else:
+        anterior = state.get("mensaje_anterior")
+        if anterior:
+            historial.append({"de": "vecino", "texto": _recortar(anterior)})
+        historial += [{"de": "eliseo", "texto": _recortar(s.texto)} for s in state.get("salidas") or []]
+    texto = state["mensaje"].texto or ("(foto)" if state["mensaje"].adjuntos else "")
+    return update | {"historial": historial[-HISTORIAL_MAX:], "mensaje_anterior": texto}
 
 
 def identificar(state: EstadoConversacion) -> dict:
@@ -77,7 +106,7 @@ def saludar(state: EstadoConversacion) -> dict:
 
 
 def pedir_consulta(state: EstadoConversacion) -> dict:
-    return {"salidas": [MensajeSaliente(texto="Dale, ¿qué querés consultar del reglamento o de las actas?")]}
+    return {"salidas": [MensajeSaliente(texto="Claro, ¿qué querés consultar del reglamento o de las actas?")]}
 
 
 def despachar(state: EstadoConversacion) -> dict:
@@ -87,32 +116,135 @@ def despachar(state: EstadoConversacion) -> dict:
     if intake.intent is Intent.UNKNOWN:
         return {}
     update = {"no_entendidos_seguidos": 0}
-    if state.get("queja_en_curso") and Intent.CONVIVENCIA not in intake.intents():
+    if state.get("queja_en_curso") and not {Intent.CONVIVENCIA, Intent.CHARLA} & set(intake.intents()):
         update["queja_en_curso"] = None
+    # Un "reclamo" a medio cargar que en realidad era esta queja de convivencia (p. ej. el vecino
+    # empezó con «Hacer un reclamo» y contó que hay ruido): se descarta, no se le sigue preguntando.
+    borrador = state.get("reclamo_en_curso")
+    if (Intent.CONVIVENCIA in intake.intents() and Intent.RECLAMO not in intake.intents() and borrador
+            and (not borrador.descripcion or convivencia.detectar_tipo(borrador.descripcion))):
+        update["reclamo_en_curso"] = None
     return update
 
 
 def aviso_convivencia(state: EstadoConversacion) -> dict:
     """Queja contra otra unidad por ruido, objetos en el pasillo, agua del balcón o la cochera
     (eliseo/convivencia.py): se le avisa directo a esa unidad o, pasado el tope, a la administración.
-    Si no se sabe de qué unidad viene, se pregunta una vez; si tampoco sale de la respuesta, deriva."""
+    Si no se sabe de qué unidad viene, se pregunta. La unidad puede llegar en partes ("cuarto piso" y
+    después "del b"): mientras cada respuesta aporte algo se sigue preguntando (hasta 3 veces); si una
+    respuesta no dice nada de la unidad, se deriva a la administración."""
     i, conn, msg = state["identidad"], get_conn(), state["mensaje"]
     intake = state.get("intake")
+    pendiente = state.get("queja_en_curso")
     if intake is not None and intake.convivencia is not None and Intent.CONVIVENCIA in intake.intents():
         queja = intake.convivencia.model_copy(update={"descripcion": msg.texto or intake.convivencia.descripcion})
-        unidad = convivencia.resolver_unidad(conn, i, queja.unidad, msg.texto)
-        if unidad is None:
-            return {"queja_en_curso": queja, "salidas": [MensajeSaliente(texto=convivencia.PEDIR_UNIDAD)]}
+        if pendiente is not None and pendiente.tipo == queja.tipo:  # sigue la misma queja
+            queja = pendiente.model_copy(update={"unidad": queja.unidad or pendiente.unidad})
+        textos_unidad, nueva = [queja.unidad, msg.texto], pendiente is None
+    elif pendiente is not None:
+        queja, textos_unidad, nueva = pendiente, [msg.texto], False
     else:
-        queja = state.get("queja_en_curso")
-        if queja is None:
-            return {}
-        unidad = convivencia.resolver_unidad(conn, i, msg.texto)
-        if unidad is None:
+        return {}
+    unidad = convivencia.resolver_unidad(conn, i, *textos_unidad, piso=queja.piso, depto=queja.depto)
+    if unidad is None:
+        partes = [convivencia.piso_y_depto(t) for t in textos_unidad]
+        piso = next((p for p, _ in partes if p is not None), queja.piso)
+        depto = next((d for _, d in partes if d is not None), queja.depto)
+        aporta = (piso, depto) != (queja.piso, queja.depto)
+        if not nueva and (not aporta or queja.preguntas >= 3):
             convivencia.derivar_sin_unidad(conn, i, queja.tipo, f"{queja.descripcion} / {msg.texto}")
             return {"queja_en_curso": None, "salidas": [MensajeSaliente(texto=convivencia.SIN_UNIDAD)]}
+        queja = queja.model_copy(update={"piso": piso, "depto": depto, "preguntas": queja.preguntas + 1})
+        unidad, pregunta = _preguntar_unidad(conn, i, queja)
+        if unidad is None:
+            return {"queja_en_curso": queja, "salidas": [pregunta]}
     r = convivencia.registrar_queja(conn, i, unidad, queja.tipo, queja.descripcion)
     return {"queja_en_curso": None, "salidas": [MensajeSaliente(texto=r.respuesta)]}
+
+
+def _preguntar_unidad(conn, i, queja) -> tuple[dict | None, MensajeSaliente | None]:
+    """Con lo que ya se sabe de la unidad, o la resuelve (el piso tiene una sola otra unidad) o arma
+    la pregunta que falta: las unidades del piso como botones, o el piso y la letra."""
+    if queja.piso is not None:
+        opciones = convivencia.unidades_del_piso(conn, i, queja.piso)
+        if len(opciones) == 1:
+            return opciones[0], None
+        if opciones:
+            etiquetas = [u["unidad"] for u in opciones]
+            lista = ", ".join(etiquetas[:-1]) + f" o {etiquetas[-1]}"
+            piso = "la planta baja" if queja.piso == 0 else f"{queja.piso}° piso"
+            texto = convivencia.PEDIR_DEPTO.format(piso=piso, opciones=f"¿{lista}?")
+            return None, MensajeSaliente(texto=texto, botones=etiquetas[:6])
+    if queja.preguntas <= 1:
+        return None, MensajeSaliente(texto=convivencia.PEDIR_UNIDAD)
+    return None, MensajeSaliente(texto=convivencia.REPREGUNTAR_UNIDAD)
+
+
+def charla(state: EstadoConversacion) -> dict:
+    """Saludo, gracias, chau u "ok": se contesta corto, como una persona. Si había algo a medio
+    hacer (un reclamo o una queja esperando un dato), se retoma la pregunta pendiente."""
+    from eliseo.grafo import stubs
+
+    i, intake = state["identidad"], state["intake"]
+    nombre = i.nombre.split()[0]
+    tipo = stubs.tipo_charla(state["mensaje"].texto)
+    borrador, queja = state.get("reclamo_en_curso"), state.get("queja_en_curso")
+    pendiente = queja is not None or (borrador is not None and bool(borrador.faltantes()))
+    if pendiente:
+        # Algo quedó a medio hacer: un acuse corto y se retoma la pregunta.
+        texto = {"saludo": f"¡Hola, {nombre}!", "gracias": "¡De nada!"}.get(tipo, "Perfecto.")
+    elif tipo:
+        texto = textos.CHARLA[tipo].format(nombre=nombre)   # con su nombre, siempre igual
+    else:
+        texto = intake.respuesta or textos.CHARLA["ok"]      # lo que las reglas no reconocen lo contesta el LLM
+    botones: list[str] = []
+    if queja is not None:
+        texto = f"{texto} {convivencia.PEDIR_UNIDAD}"
+    elif borrador is not None and borrador.faltantes():
+        campo = borrador.faltantes()[0]
+        texto = f"{texto} {textos.RETOMAR_RECLAMO} {textos.PREGUNTAS_RECLAMO[campo.value]}"
+        botones = [textos.BOTON_SIN_FOTO] if campo.value == "foto" else []
+    elif tipo == "saludo":
+        botones = textos.BOTONES_INICIO
+    return {"salidas": [MensajeSaliente(texto=texto, botones=botones)]}
+
+
+_ESTADO_CASO = {
+    "INCOMPLETO": "quedó sin terminar de cargar, pero la administración lo tiene",
+    "REGISTRADO": "lo recibió la administración",
+    "AGRUPADO": "la administración lo está revisando junto con los avisos de otros vecinos",
+    "EN_ANALISIS": "la administración lo está revisando",
+    "PENDIENTE_APROBACION": "está para que la administración decida qué hacer",
+}
+_DERIVACION = {
+    "hablar_con_admin": "Tu pedido de hablar con la administración",
+    "sin_fuente": "Tu consulta",
+    "urgencia": "El aviso de urgencia",
+    "no_entendido": "Tu mensaje",
+}
+
+
+def seguimiento(state: EstadoConversacion) -> dict:
+    """"¿Cuándo me responden?": en qué están sus reclamos y pedidos abiertos, en criollo."""
+    i, conn = state["identidad"], get_conn()
+    casos = lectura.casos_abiertos(conn, i)[:3]
+    derivaciones = lectura.derivaciones_pendientes(conn, i)[:3]
+    if not casos and not derivaciones:
+        return {"salidas": [MensajeSaliente(texto=textos.SEGUIMIENTO_SIN_NADA, botones=textos.BOTONES_INICIO)]}
+    lineas = []
+    for c in casos:
+        reclamo = json.loads(c["reclamo_json"])
+        sobre = _recortar(reclamo.get("descripcion") or reclamo.get("ambiente") or "")[:60]
+        lineas.append(f"• Reclamo #{c['caso_id']}{f' ({sobre})' if sobre else ''}: {_ESTADO_CASO[c['estado']]}.")
+    for d in derivaciones:
+        if "convivencia" in (d["detalle_json"] or ""):
+            lineas.append("• Tu queja de convivencia: la tiene la administración y todavía no respondió.")
+        else:
+            lineas.append(f"• {_DERIVACION.get(d['tipo'], 'Tu pedido')}: lo tiene la administración y todavía "
+                          "no respondió.")
+    intro = "Te cuento cómo viene lo tuyo:" if len(lineas) > 1 else "Te cuento:"
+    return {"salidas": [MensajeSaliente(texto="\n".join([intro, *lineas, "", textos.SEGUIMIENTO_CIERRE]),
+                                        botones=[textos.BOTON_HABLAR])]}
 
 
 def no_entendido(state: EstadoConversacion) -> dict:
@@ -166,6 +298,30 @@ def _resumen_reclamo(reclamo) -> str:
 
 # ------------------------------------------------------------------ ruteo
 
+def mostrar_referencia(state: EstadoConversacion) -> dict:
+    """El vecino pide ver una fuente: el texto del artículo o del acta, tal como está en el corpus."""
+    i = state["identidad"]
+    refs = _referencias_pedidas(state)
+    return {"no_entendidos_seguidos": 0,
+            "salidas": [MensajeSaliente(texto=referencias.mostrar(cargar_corpus(i.consorcio_id), refs))]}
+
+
+def pedido_inapropiado(state: EstadoConversacion) -> dict:
+    """Algo ilegal o para dañar a alguien: no se responde (ni con el reglamento) y se da el 911. Si
+    además parece una urgencia (habla de un cadáver o de lastimar a alguien), se avisa a la
+    administración como cualquier urgencia, pero al vecino solo le llega la negativa."""
+    if state["intake"].urgencia:
+        from eliseo.grafo.nodos import NODOS_CONVERSACION
+
+        NODOS_CONVERSACION["avisar_urgencia"](state)
+    return {"salidas": [MensajeSaliente(texto=textos.PEDIDO_INAPROPIADO)]}
+
+
+def _referencias_pedidas(state: EstadoConversacion) -> list[str]:
+    citadas = referencias.citadas_en([h["texto"] for h in state.get("historial") or [] if h["de"] == "eliseo"])
+    return referencias.pedidas(state["mensaje"].texto, citadas)
+
+
 def _despues_de_identificar(state: EstadoConversacion) -> str:
     if state.get("identidad") is None:
         return END
@@ -177,8 +333,13 @@ def _despues_de_identificar(state: EstadoConversacion) -> str:
         return "pedir_consulta"
     if not t and not msg.adjuntos:
         return "saludar"
-    if state.get("queja_en_curso") and convivencia.resolver_unidad(get_conn(), state["identidad"], msg.texto):
-        return "aviso_convivencia"  # la respuesta a "¿De qué unidad viene?"
+    queja = state.get("queja_en_curso")
+    if queja and (len(t.split()) <= 8 and convivencia.menciona_unidad(msg.texto)
+                  or convivencia.resolver_unidad(get_conn(), state["identidad"], msg.texto, piso=queja.piso,
+                                                 depto=queja.depto)):
+        return "aviso_convivencia"  # la respuesta a "¿De qué unidad viene?" (o una parte: "cuarto piso")
+    if _referencias_pedidas(state) and not es_inapropiado_por_palabras(msg.texto):
+        return "mostrar_referencia"
     return "intake"
 
 
@@ -195,6 +356,8 @@ def _fan_out(state: EstadoConversacion):
 
 def _despues_de_despachar(state: EstadoConversacion):
     intake = state["intake"]
+    if intake.inapropiado:
+        return "pedido_inapropiado"
     if intake.urgencia:
         return "avisar_urgencia"
     if state.get("queja_en_curso") and intake.intents() == [Intent.UNKNOWN]:
@@ -208,7 +371,8 @@ def _despues_de_verificar(state: EstadoConversacion) -> str:
 
 def _despues_de_completar(state: EstadoConversacion) -> str:
     borrador = state.get("reclamo_en_curso")
-    return "registrar_caso" if borrador and not borrador.faltantes() else END
+    listo = borrador and (borrador.descripcion or borrador.fotos) and not borrador.faltantes()
+    return "registrar_caso" if listo else END
 
 
 # ------------------------------------------------------------------ armado
@@ -219,7 +383,9 @@ def construir(checkpointer=None, nodos: dict | None = None):
     for nombre, fn in [("inicio", inicio), ("identificar", identificar), ("saludar", saludar),
                        ("pedir_consulta", pedir_consulta), ("despachar", despachar),
                        ("no_entendido", no_entendido), ("registrar_caso", registrar_caso),
-                       ("aviso_convivencia", aviso_convivencia)]:
+                       ("aviso_convivencia", aviso_convivencia), ("charla", charla),
+                       ("seguimiento", seguimiento), ("mostrar_referencia", mostrar_referencia),
+                       ("pedido_inapropiado", pedido_inapropiado)]:
         g.add_node(nombre, fn)
     for nombre, fn in n.items():
         g.add_node(nombre, fn)
@@ -228,15 +394,17 @@ def construir(checkpointer=None, nodos: dict | None = None):
     g.add_edge(START, "inicio")
     g.add_edge("inicio", "identificar")
     g.add_conditional_edges("identificar", _despues_de_identificar,
-                            ["hablar_con_admin", "pedir_consulta", "saludar", "aviso_convivencia", "intake", END])
+                            ["hablar_con_admin", "pedir_consulta", "saludar", "aviso_convivencia", "mostrar_referencia",
+                             "intake", END])
     g.add_edge("intake", "despachar")
-    g.add_conditional_edges("despachar", _despues_de_despachar, ["avisar_urgencia", *ramas])
+    g.add_conditional_edges("despachar", _despues_de_despachar, ["avisar_urgencia", "pedido_inapropiado", *ramas])
     g.add_conditional_edges("avisar_urgencia", _fan_out, [*ramas, END])
     g.add_edge("documental", "verificar_consulta")
     g.add_conditional_edges("verificar_consulta", _despues_de_verificar, ["responder_reglamento", "derivar_sin_fuente"])
     g.add_edge("gastos", "responder_gastos")
     g.add_conditional_edges("completar_datos", _despues_de_completar, ["registrar_caso", END])
     for fin in ["responder_reglamento", "derivar_sin_fuente", "responder_gastos", "registrar_caso",
-                "no_entendido", "saludar", "pedir_consulta", "hablar_con_admin", "aviso_convivencia"]:
+                "no_entendido", "saludar", "pedir_consulta", "hablar_con_admin", "aviso_convivencia",
+                "charla", "seguimiento", "mostrar_referencia", "pedido_inapropiado"]:
         g.add_edge(fin, END)
     return g.compile(checkpointer=checkpointer)

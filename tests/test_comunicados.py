@@ -36,8 +36,8 @@ def test_a_vecinos_elegidos_y_personalizado(db_path):
                               telefonos=[v1["telefono"], v2["telefono"]])
     assert [d.telefono for d in prev.destinatarios] == [v1["telefono"], v2["telefono"]]
     textos = {d: m.texto for _, d, m in escritura.outbox_pendientes(get_conn())}
-    assert textos[f"vecino:{v1['telefono']}"] == f"Hola {v1['nombre']}, la unidad {v1['unidad']} tiene una encomienda."
-    assert textos[f"vecino:{v2['telefono']}"].startswith(f"Hola {v2['nombre']},")
+    assert textos[f"vecino:{v1['telefono']}"] == f"Hola {comunicados.nombre_de_pila(v1['nombre'])}, la unidad {v1['unidad']} tiene una encomienda."
+    assert textos[f"vecino:{v2['telefono']}"].startswith(f"Hola {comunicados.nombre_de_pila(v2['nombre'])},")
     assert prev.ejemplo == textos[f"vecino:{v1['telefono']}"]
 
 
@@ -95,3 +95,9 @@ def test_mejorar_redaccion_si_falla_el_modelo(db_path):
 
     with pytest.raises(comunicados.ErrorIA):
         comunicados.mejorar_redaccion(sesion_demo(), "R4520", "aviso", modelo=Roto())
+
+
+def test_saluda_con_el_nombre_de_pila():
+    assert comunicados.nombre_de_pila("Juana mendonca") == "Juana"
+    assert comunicados.nombre_de_pila("sofía Pérez") == "Sofía"
+    assert comunicados.nombre_de_pila("") == ""

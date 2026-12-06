@@ -42,7 +42,7 @@ Lista el padrón de vecinos del edificio activo con unidad, nombre y celular nor
 
 ### Comunicados (`/comunicados`)
 
-Manda un mensaje por Telegram a los vecinos del edificio activo: a **todo el edificio** o solo a los vecinos que elijas de la lista (los que todavía no vincularon Telegram aparecen marcados y lo reciben cuando le escriban al bot). Para personalizarlo, escribí `{nombre}` o `{unidad}` en el texto y cada vecino lo recibe con sus datos. El botón **Mejorar con IA** reescribe el borrador en un tono claro y profesional (prompt `prompts/comunicado.v1.md`, consumo en el componente "Redacción de comunicados"); es solo una sugerencia que podés editar o deshacer con "Volver a mi versión". Antes de enviar, un diálogo muestra cómo le llega a un vecino y a cuántos; cada envío lleva una clave por lote, así un doble clic no lo duplica.
+Manda un mensaje por Telegram a los vecinos del edificio activo: a **todo el edificio** o solo a los vecinos que elijas de la lista (los que todavía no vincularon Telegram aparecen marcados y lo reciben cuando le escriban al bot). Para personalizarlo, escribí `{nombre}` o `{unidad}` en el texto y cada vecino lo recibe con sus datos (`{nombre}` es solo el nombre de pila: «Hola Juana», no el nombre completo). El botón **Mejorar con IA** reescribe el borrador en un tono claro y profesional (prompt `prompts/comunicado.v1.md`, consumo en el componente "Redacción de comunicados"); es solo una sugerencia que podés editar o deshacer con "Volver a mi versión". Antes de enviar, un diálogo muestra cómo le llega a un vecino y a cuántos; cada envío lleva una clave por lote, así un doble clic no lo duplica.
 
 ### Documentos (`/documentos`)
 

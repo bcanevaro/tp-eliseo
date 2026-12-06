@@ -98,3 +98,26 @@ def precedentes(conn: Conexion, consorcio_id: str, tipo: str | None = None) -> l
         sql += " AND tipo = ?"
         args.append(tipo)
     return [dict(f) for f in conn.execute(sql + " ORDER BY fecha", args).fetchall()]
+
+
+# Estados de un caso que todavía espera algo de la administración.
+ESTADOS_ABIERTOS = ("INCOMPLETO", "REGISTRADO", "AGRUPADO", "EN_ANALISIS", "PENDIENTE_APROBACION")
+
+
+def casos_abiertos(conn: Conexion, identidad: Identidad) -> list[dict]:
+    """Los reclamos de la unidad del vecino que siguen abiertos, del más reciente al más viejo."""
+    marcas = ", ".join("?" for _ in ESTADOS_ABIERTOS)
+    filas = conn.execute(
+        f"SELECT caso_id, reclamo_json, estado, creado FROM casos WHERE consorcio_id = ? AND unidad_id = ?"
+        f" AND estado IN ({marcas}) ORDER BY caso_id DESC",
+        (identidad.consorcio_id, identidad.unidad_id, *ESTADOS_ABIERTOS)).fetchall()
+    return [dict(f) for f in filas]
+
+
+def derivaciones_pendientes(conn: Conexion, identidad: Identidad) -> list[dict]:
+    """Lo que el vecino le pasó a la administración (pedidos de hablar, consultas sin fuente,
+    urgencias, quejas) y todavía no le respondieron."""
+    filas = conn.execute(
+        "SELECT id, tipo, texto, detalle_json, creado FROM derivaciones WHERE consorcio_id = ? AND telefono = ?"
+        " AND estado = 'pendiente' ORDER BY id DESC", (identidad.consorcio_id, identidad.telefono)).fetchall()
+    return [dict(f) for f in filas]

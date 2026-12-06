@@ -20,6 +20,8 @@ from eliseo.formato import nombre_periodo, normalizar, pesos
 from eliseo.plataforma import escritura, lectura
 from eliseo.plataforma.db import get_conn
 from eliseo.schemas import (
+    CampoReclamo,
+    Caso,
     Cita,
     EstadoCaso,
     Intent,
@@ -36,7 +38,9 @@ from eliseo.schemas import (
 # ---------------------------------------------------------------- intake (canal-telegram-intake)
 
 _URGENCIA = ["gas", "encerrad", "atrapad", "incendio", "fuego", "humo", "chispa", "electrocut", "inund"]
-_RECLAMO = ["humedad", "filtra", "gotea", "goteo", "llueve", "perdida", "mancha", "rot", "no anda", "no funciona"]
+_RECLAMO = ["humedad", "filtra", "gotea", "goteo", "llueve", "perdida", "mancha", "rot", "romp", "no anda",
+            "no funciona", "no prende", "no hay luz", "no hay agua", "se cayo", "grieta", "fisura", "tapad", "atasc",
+            "quemad", "descompuest", "se corto", "corte de", "sin luz", "sin agua"]
 _GASTOS = ["expensa", "pague", "pagar", "pago", "debo", "debe", "deuda", "gasto", "factura", "cuenta", "saldo",
            "cuanto se", "liquidacion", "subio"]
 _REGLAMENTO = ["puedo", "se puede", "reglamento", "permit", "prohib", "toldo", "perro", "gato", "mascota",
@@ -45,47 +49,127 @@ _REGLAMENTO = ["puedo", "se puede", "reglamento", "permit", "prohib", "toldo", "
 _SINONIMOS = {"perro": "animales domesticos", "gato": "animales domesticos", "mascota": "animales domesticos",
               "toldo": "toldos fachada", "obra": "obras horario", "ruido": "ruidos molestos convivencia",
               "bicicleta": "bicicletas partes comunes"}
-_AMBIENTES = ["baño", "cocina", "living", "comedor", "dormitorio", "habitacion", "balcon", "lavadero", "pasillo"]
+_AMBIENTES = ["baño", "cocina", "living", "comedor", "dormitorio", "habitacion", "balcon", "lavadero",
+              "pasillo", "palier", "hall", "ascensor", "escalera", "terraza", "cochera", "entrada", "porton", "patio",
+              "techo", "pared"]
+# Charla sin pedido: el mensaje entero es un saludo, un agradecimiento, una despedida o un "ok".
+_CHARLA = {
+    "saludo": r"(hola|holis|buen dia|buenos dias|buenas|buenas tardes|buenas noches|que tal|como estas)",
+    "gracias": r"((muchas|mil)?\s*gracias|genial,? gracias|gracias!*)",
+    "despedida": r"(chau|adios|hasta luego|nos vemos|saludos)",
+    "ok": r"(ok|okey|dale|perfecto|listo|bueno|joya|genial|de acuerdo|entendido|barbaro)",
+}
+_SEGUIMIENTO = ["cuando me", "me van a responder", "me van a contestar", "me responden", "me contestan",
+                "novedades", "que paso con mi", "estado de mi", "como va mi", "como sigue mi", "alguna respuesta",
+                "sigo esperando", "pregunta al admin", "preguntale al admin", "preguntale a la admin",
+                "pregunta a la admin", "nadie me respond", "nadie me contest", "respuesta del reclamo"]
+_SIN_FOTO = ["no tengo foto", "no tengo", "no puedo", "sin foto", "no tengo camara", normalizar(textos.BOTON_SIN_FOTO)]
 
 
 def _tiene(texto: str, claves: list[str]) -> bool:
     return any(c in texto for c in claves)
 
 
-def _extraer_reclamo(texto_original: str) -> ReclamoBorrador:
+def tipo_charla(texto: str) -> str | None:
+    """'saludo', 'gracias', 'despedida' u 'ok' si el mensaje es solo eso; si no, None."""
+    t = re.sub(r"[^\w\s,]", "", normalizar(texto)).strip(" ,")
+    if not t or len(t.split()) > 5:
+        return None
+    for tipo, patron in _CHARLA.items():
+        if re.fullmatch(rf"{patron}(\s*,?\s*(eliseo|che|todo bien|como va|como andas))?", t):
+            return tipo
+    return None
+
+
+def _extraer_reclamo(texto_original: str, en_curso: ReclamoBorrador | None = None) -> ReclamoBorrador:
+    """Lo que dice el mensaje del reclamo. Con un reclamo en curso, una respuesta corta se lee como
+    respuesta a lo último que se preguntó ("mancha", "1 mes", "living", "no tengo")."""
     t = normalizar(texto_original)
-    ambiente = next((a for a in _AMBIENTES if normalizar(a) in t), None)
-    gotea = True if re.search(r"\b(gotea|goteo|llueve|si)\b", t) else False if re.search(r"\b(mancha|no gotea|no)\b", t) else None
-    desde = re.search(r"\b(desde|hace|ayer|anoche|semana|mes|dias)\b.*", t)
-    return ReclamoBorrador(ambiente=ambiente, descripcion=texto_original.strip(),
-                           desde_cuando=desde.group(0) if desde else None, gotea=gotea)
+    if t == normalizar(textos.BOTON_RECLAMO):
+        return ReclamoBorrador()
+    palabras = t.split()
+    if en_curso is not None and not (en_curso.descripcion or en_curso.fotos):
+        en_curso = None  # todavía no contó el problema: esto es la descripción, no una respuesta
+    pendiente = en_curso.faltantes()[0] if en_curso and en_curso.faltantes() else None
+    ambiente = next((a for a in _AMBIENTES if re.search(rf"\b{normalizar(a)}\b", t)), None)
+    gotea = (True if re.search(r"\b(gotea|goteo|llueve|cae agua|chorrea)\b", t)
+             else False if re.search(r"\b(mancha|no gotea|solo mancha)\b", t) else None)
+    desde = re.search(r"\b(desde|hace|ayer|anoche|anteayer|semana|semanas|mes|meses|dias|ano|hoy|esta manana|"
+                      r"lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b.*", t)
+    desde_cuando = desde.group(0) if desde else None
+    sin_foto = _tiene(t, _SIN_FOTO)
+    corta = 0 < len(palabras) <= 5
+    if pendiente is CampoReclamo.GOTEA and gotea is None and corta:
+        gotea = True if re.match(r"(si|sip|gotea)\b", t) else False if re.match(r"(no|nop)\b", t) else None
+    if pendiente is CampoReclamo.FOTO and corta and re.fullmatch(r"(no|nop|no,? no tengo|no puedo)", t):
+        sin_foto = True
+    if pendiente is CampoReclamo.DESDE_CUANDO and corta and (desde_cuando or re.search(r"\d|un |una ", t)):
+        desde_cuando = texto_original.strip()
+    if pendiente is CampoReclamo.AMBIENTE and not ambiente and corta:
+        ambiente = texto_original.strip()
+    # Una respuesta corta no es parte de la descripción del problema.
+    descripcion = "" if en_curso and corta else texto_original.strip()
+    return ReclamoBorrador(ambiente=ambiente, descripcion=descripcion, desde_cuando=desde_cuando, gotea=gotea,
+                           sin_foto=sin_foto)
+
+
+def _familia(texto: str) -> set[str]:
+    """De qué se trata un problema, a grandes rasgos: los de agua (humedad, goteo, mancha…) son uno solo."""
+    t = normalizar(texto)
+    if ReclamoBorrador(descripcion=t).es_de_agua():
+        return {"agua"}
+    return {k for k in _RECLAMO if k in t}
+
+
+def es_reclamo_distinto(texto: str, en_curso: ReclamoBorrador | None) -> bool:
+    """El mensaje describe otro problema distinto del reclamo que se está cargando (p. ej. venía
+    contando que no anda el portero y ahora cuenta una humedad en el palier)."""
+    if not en_curso or not en_curso.descripcion or len(normalizar(texto).split()) < 4:
+        return False
+    nueva, vieja = _familia(texto), _familia(en_curso.descripcion)
+    if not nueva or not vieja:
+        return False
+    if nueva != vieja:
+        return True
+    # Mismo tipo de problema pero en otro lugar ("y también hay humedad en el palier").
+    ambiente = _extraer_reclamo(texto).ambiente
+    return bool(ambiente and en_curso.ambiente and normalizar(ambiente) != normalizar(en_curso.ambiente)
+                and len(normalizar(texto).split()) >= 5)
 
 
 def intake(state: dict) -> dict:
     texto = state["mensaje"].texto
     t = normalizar(texto)
+    en_curso: ReclamoBorrador | None = state.get("reclamo_en_curso")
     intents: list[Intent] = []
     tipo_convivencia = convivencia.detectar_tipo(texto) if t != normalizar(textos.BOTON_RECLAMO) else None
-    if tipo_convivencia:
+    charla = tipo_charla(texto)
+    if _tiene(t, _SEGUIMIENTO):
+        intents.append(Intent.SEGUIMIENTO)
+    elif tipo_convivencia:
         intents.append(Intent.CONVIVENCIA)
-    elif t == normalizar(textos.BOTON_RECLAMO) or _tiene(t, _RECLAMO) or (state.get("reclamo_en_curso") and t):
+    elif t == normalizar(textos.BOTON_RECLAMO) or _tiene(t, _RECLAMO) or (en_curso and t and not charla):
         intents.append(Intent.RECLAMO)
     if t == normalizar(textos.BOTON_EXPENSAS) or _tiene(t, _GASTOS):
         intents.append(Intent.GASTOS)
-    if _tiene(t, _REGLAMENTO) and Intent.RECLAMO not in intents and Intent.CONVIVENCIA not in intents:
+    if (_tiene(t, _REGLAMENTO) and not {Intent.RECLAMO, Intent.CONVIVENCIA, Intent.SEGUIMIENTO} & set(intents)):
         intents.append(Intent.REGLAMENTO)
-    if not intents and state["mensaje"].adjuntos and state.get("reclamo_en_curso"):
+    if not intents and state["mensaje"].adjuntos and en_curso:
         intents.append(Intent.RECLAMO)
+    if not intents and charla:
+        intents.append(Intent.CHARLA)
     if not intents:
         intents.append(Intent.UNKNOWN)
 
+    distinto = Intent.RECLAMO in intents and es_reclamo_distinto(texto, en_curso)
     reescrita = " ".join(_SINONIMOS.get(p, p) for p in t.replace("?", " ").replace("¿", " ").split())
     resultado = ResultadoIntake(
         intent=intents[0],
         multi=intents[1:],
         urgencia=_tiene(t, _URGENCIA),
         pregunta_reescrita=reescrita,
-        reclamo=_extraer_reclamo(texto) if Intent.RECLAMO in intents else None,
+        reclamo=_extraer_reclamo(texto, None if distinto else en_curso) if Intent.RECLAMO in intents else None,
+        reclamo_distinto=distinto,
         convivencia=QuejaConvivencia(tipo=tipo_convivencia, descripcion=texto) if tipo_convivencia else None,
     )
     if resultado.reclamo:
@@ -94,18 +178,60 @@ def intake(state: dict) -> dict:
 
 
 def completar_datos(state: dict) -> dict:
-    """Junta lo extraído con lo que ya había y pide el primer dato que falta."""
-    borrador = (state.get("reclamo_en_curso") or ReclamoBorrador()).completar(state["intake"].reclamo)
+    """Junta lo extraído con lo que ya había y pide, de a uno y con naturalidad, lo que falta.
+
+    Si una pregunta ya se hizo y la respuesta no la completó, no se repite igual: lo que no es
+    indispensable se saltea (foto, desde cuándo, si gotea) y el ambiente se toma tal como lo dijo."""
+    intake = state["intake"]
+    previo = state.get("reclamo_en_curso")
+    if previo is not None and intake.reclamo_distinto:
+        _guardar_incompleto(state, previo)
+        previo = None
+    nuevo = previo is None
+    extraido = intake.reclamo or ReclamoBorrador()
+    if normalizar(extraido.descripcion) == normalizar(textos.BOTON_RECLAMO):
+        extraido = extraido.model_copy(update={"descripcion": ""})
+    borrador = (previo or ReclamoBorrador()).completar(extraido)
     fotos = [a for a in state["mensaje"].adjuntos if a.tipo == "foto"]
     if fotos:
         borrador = borrador.completar(ReclamoBorrador(fotos=fotos))
+    if not (borrador.descripcion or borrador.fotos):  # tocó «Hacer un reclamo»: primero, qué pasa
+        return {"reclamo_en_curso": borrador, "salidas": [MensajeSaliente(texto=textos.PEDIR_PROBLEMA)]}
     faltan = borrador.faltantes()
+    # Si contestó la pregunta con otra cosa que no aporta ningún dato, no se le repite igual.
+    if faltan and previo is not None and previo.ultima_pregunta is faltan[0] and faltan == previo.faltantes():
+        borrador = _saltear(borrador, faltan[0], state["mensaje"].texto)
+        faltan = borrador.faltantes()
     if not faltan:
         return {"reclamo_en_curso": borrador}
-    pregunta = textos.PREGUNTAS_RECLAMO[faltan[0].value]
-    aviso = "me falta 1 dato" if len(faltan) == 1 else f"me faltan {len(faltan)} datos"
-    return {"reclamo_en_curso": borrador,
-            "salidas": [MensajeSaliente(texto=f"Para registrar el reclamo {aviso}. {pregunta}")]}
+    campo = faltan[0]
+    borrador = borrador.model_copy(update={"ultima_pregunta": campo})
+    pregunta = textos.PREGUNTAS_RECLAMO[campo.value]
+    texto = f"{textos.ACUSE_RECLAMO} {pregunta}" if nuevo or not (previo.descripcion or previo.fotos) else pregunta
+    botones = [textos.BOTON_SIN_FOTO] if campo is CampoReclamo.FOTO else []
+    return {"reclamo_en_curso": borrador, "salidas": [MensajeSaliente(texto=texto, botones=botones)]}
+
+
+def _guardar_incompleto(state: dict, borrador: ReclamoBorrador) -> None:
+    """El vecino pasó a contar otro problema: lo que ya había contado del anterior no se pierde,
+    queda registrado como INCOMPLETO para que lo vea la administración."""
+    if not (borrador.descripcion or borrador.ambiente or borrador.fotos):
+        return
+    ident = state["identidad"]
+    escritura.registrar_caso(get_conn(), Caso(consorcio_id=ident.consorcio_id, unidad_id=ident.unidad_id,
+                                              reclamo=borrador, estado=EstadoCaso.INCOMPLETO))
+
+
+def _saltear(borrador: ReclamoBorrador, campo: CampoReclamo, respuesta: str) -> ReclamoBorrador:
+    if campo is CampoReclamo.AMBIENTE and respuesta.strip():
+        return borrador.model_copy(update={"ambiente": respuesta.strip()[:80]})
+    if campo is CampoReclamo.FOTO:
+        return borrador.model_copy(update={"sin_foto": True})
+    if campo is CampoReclamo.DESDE_CUANDO:
+        return borrador.model_copy(update={"desde_cuando": respuesta.strip()[:80] or "sin dato"})
+    if campo is CampoReclamo.GOTEA:
+        return borrador.model_copy(update={"omitidos": [*borrador.omitidos, CampoReclamo.GOTEA]})
+    return borrador
 
 
 # ---------------------------------------------------------------- documental (agente-documental)
@@ -260,8 +386,12 @@ def derivar_sin_fuente(state: dict) -> dict:
 
 
 def hablar_con_admin(state: dict) -> dict:
-    ident = state["identidad"]
-    escritura.crear_derivacion(get_conn(), "hablar_con_admin", state["mensaje"].texto, consorcio_id=ident.consorcio_id,
+    ident, conn = state["identidad"], get_conn()
+    # Tocar el botón otra vez no abre otro pedido mientras el anterior sigue sin respuesta.
+    if any(d["tipo"] == "hablar_con_admin" and "convivencia" not in (d["detalle_json"] or "")
+           for d in lectura.derivaciones_pendientes(conn, ident)):
+        return {"salidas": [MensajeSaliente(texto=textos.YA_DERIVADO_HABLAR)]}
+    escritura.crear_derivacion(conn, "hablar_con_admin", state["mensaje"].texto, consorcio_id=ident.consorcio_id,
                                unidad_id=ident.unidad_id, telefono=ident.telefono)
     return {"salidas": [MensajeSaliente(texto=textos.DERIVADO_HABLAR)]}
 

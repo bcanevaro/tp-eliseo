@@ -91,7 +91,7 @@ def test_multi_intent_responde_por_separado(bot):
 def test_no_se_entiende_dos_veces(bot):
     (primera,) = bot("asdf qwer")
     (segunda,) = bot("zxcv")
-    assert "entendido" in primera and "administración" in segunda
+    assert "no te entendí" in primera and "administración" in segunda
     assert len(_derivaciones("no_entendido")) == 1
 
 
@@ -106,7 +106,7 @@ def test_urgencia_avisa_y_da_emergencias(bot):
 # Requirement: Grafo de conversación por vecino — Scenario: Reclamo en varios mensajes (y reinicio)
 def test_reclamo_en_varios_mensajes_sobrevive_reinicio(bot):
     (r,) = bot("Hay humedad")
-    assert "ambiente" in r
+    assert "¿En qué parte es?" in r
     runtime._grafos.cache_clear()
     runtime._checkpointer.cache_clear()  # simula reiniciar el proceso
     (r,) = bot("en el baño, gotea desde hace una semana")

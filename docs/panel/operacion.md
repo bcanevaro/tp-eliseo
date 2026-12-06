@@ -37,11 +37,16 @@ Cuando un vecino se queja de otra unidad por **uno de estos 4 casos**, el bot le
 
 Cualquier otra queja (filtraciones o humedad, olor a humo, insultos, peleas, daños, obras fuera de horario) sigue el camino de siempre hacia la administración.
 
-- **Unidad:** sale del mensaje ("5°B", "piso 5 depto B", "el de arriba", "el de abajo", "el de al lado" si en el piso hay una sola otra unidad). Si no la dice, el bot pregunta una vez; si tampoco se entiende la respuesta, va a la bandeja.
+- **Unidad:** sale del mensaje ("5°B", "piso 5 depto B", "quinto B", "el de arriba", "el de abajo", "el de al lado" si en el piso hay una sola otra unidad). Puede llegar en partes: si el vecino dice solo el piso ("los del quinto piso"), el bot ofrece las unidades de ese piso como botones ("¿5°A o 5°B?"), y si en ese piso hay una sola otra unidad, la toma directamente. Mientras cada respuesta aporte algo, sigue preguntando, hasta 3 veces. Si una respuesta no dice nada de la unidad, la queja va a la bandeja.
 - **Aviso:** un texto fijo, que no escribe la IA, a todos los vecinos registrados de esa unidad. Nunca dice quién se quejó.
 - **Tope:** hasta 3 avisos por unidad y por caso en 30 días. El tercero agrega que, si siguen las quejas, va a intervenir la administración. La cuarta queja ya no avisa: llega a la bandeja como **Queja de convivencia** (en "Piden una persona"), con la unidad y las fechas de los 3 avisos. Mientras esa derivación esté pendiente, las quejas nuevas no abren otra.
 - **Mismo episodio:** una queja dentro de la hora siguiente a un aviso a esa unidad por el mismo caso no manda otro aviso.
 - **Sin vecinos en la unidad** o **urgencia** (por ejemplo, humo): no se manda aviso; lo ve la administración.
+
+## Fuentes citadas y pedidos inapropiados (bot)
+
+- **"¿Qué dice el REG-15?":** también "mostrame el artículo 13", "ACTA-2024-11-10#3" o "¿qué dice esa fuente?", que se refiere a lo último que citó el bot. El bot muestra el texto tal cual está en el reglamento o el acta (`eliseo/referencias.py`), sin LLM y sin derivar. Si el artículo fue reemplazado o complementado por un acta, lo aclara. Si la referencia no existe, lo dice.
+- **Pedidos ilegales o para dañar a alguien:** por ejemplo, deshacerse de un cadáver, envenenar a un animal, conseguir drogas o lastimar a un vecino. No se contesta ninguna parte del mensaje, ni siquiera la inocente, como el horario de la basura. El vecino recibe una negativa con el 911. Se marca así si lo detecta el LLM (`inapropiado` en el prompt `intake.v3`) o si aparecen ciertas frases (`eliseo/intake/__init__.py`). Si habla de un cadáver o de alguien en peligro, además le llega a la administración como urgencia.
 
 ## Solución de problemas frecuentes
 

@@ -16,7 +16,6 @@ from eliseo.canal.telegram import (
     CONTACTO_AJENO,
     botones,
     contacto_propio,
-    estado_visible,
     normalizar_telefono,
     texto_saliente,
 )
@@ -72,19 +71,12 @@ def test_respuestas_de_la_administracion_identificadas():
     assert texto_saliente(MensajeSaliente(texto="Hola", de_la_administracion=True)).startswith("👤 Administración")
 
 
-# Requirement: Estado visible — Scenario: Consulta de reglamento
-def test_estado_visible_segun_el_intent():
-    r = ResultadoIntake(intent=Intent.REGLAMENTO)
-    assert estado_visible("intake", {"intake": r}) == "🔎 Buscando en el reglamento…"
-    assert estado_visible("documental", {"intake": r}) is None
-    assert estado_visible("intake", {"intake": r.model_copy(update={"urgencia": True})}) is None
-
-
+# Sin mensajes de estado: mientras corre el grafo solo se ve "escribiendo…".
 def test_runtime_informa_cada_paso_y_deja_el_caso_para_despues(vecino):
     pasos = []
     salidas = runtime.procesar_mensaje(MensajeEntrante(chat_id="c", usuario_canal_id="u-4b", texto="¿Puedo tener un perro?"),
-                                       al_avanzar=lambda n, a: pasos.append(estado_visible(n, a)))
-    assert "🔎 Buscando en el reglamento…" in pasos and "REG-18" in salidas[0].texto
+                                       al_avanzar=lambda n, a: pasos.append(n))
+    assert "intake" in pasos and "REG-18" in salidas[0].texto
 
     lanzados = []
     for t in ["Hay humedad en el techo del baño", "gotea desde hace una semana"]:
@@ -124,7 +116,7 @@ def test_bot_rechaza_un_contacto_reenviado(db_path):
     assert lectura.telefono_vinculado(get_conn(), "telegram", "1") is None
 
 
-def test_bot_vincula_saluda_y_responde_con_estado(db_path):
+def test_bot_vincula_saluda_y_responde_sin_mensajes_de_estado(db_path):
     runtime._grafos.cache_clear()
     runtime._checkpointer.cache_clear()
     ctx = _context()
@@ -134,7 +126,8 @@ def test_bot_vincula_saluda_y_responde_con_estado(db_path):
     ctx = _context()
     asyncio.run(bot.on_texto(_update("¿Puedo tener un perro?", user_id=7), ctx))
     textos_enviados = [c.args[1] for c in ctx.bot.send_message.call_args_list]
-    assert textos_enviados[0] == "🔎 Buscando en el reglamento…" and "REG-18" in textos_enviados[-1]
+    assert len(textos_enviados) == 1 and "REG-18" in textos_enviados[0]   # sin mensajes de estado
+    assert ctx.bot.send_chat_action.call_count >= 1
 
 
 # VC-090 y VC-091 (spec panel-web §4.9, FR-090 y FR-091)
@@ -171,7 +164,7 @@ def test_recordatorio_unico_y_despues_incompleto(vecino):
     assert seguimiento.revisar(ahora + timedelta(hours=25))["recordatorios"] == 1
     assert seguimiento.revisar(ahora + timedelta(hours=30))["recordatorios"] == 0  # un único recordatorio
     al_vecino = [m.texto for _, d, m in escritura.outbox_pendientes(get_conn()) if d == f"vecino:{TEL_4B}"]
-    assert len(al_vecino) == 1 and "ambiente" in al_vecino[0]
+    assert len(al_vecino) == 1 and "¿En qué parte es?" in al_vecino[0]
 
     assert seguimiento.revisar(ahora + timedelta(hours=49))["incompletos"] == 1
     (item,) = servicio.bandeja(sesion_demo(), "R4520")["incompletos"]

@@ -71,8 +71,14 @@ def destinatarios(sesion: Sesion, consorcio_id: str, conn=None) -> list[Destinat
     return [Destinatario(f["telefono"], f["nombre"], f["unidad"], int(f["chats"] or 0) > 0) for f in filas]
 
 
+def nombre_de_pila(nombre: str) -> str:
+    """"Juana mendonca" → "Juana": en un comunicado se saluda por el nombre, no con el nombre completo."""
+    primero = (nombre or "").split()[0] if (nombre or "").split() else ""
+    return primero[:1].upper() + primero[1:]
+
+
 def personalizar(texto: str, d: Destinatario) -> str:
-    return texto.replace("{nombre}", d.nombre).replace("{unidad}", d.unidad)
+    return texto.replace("{nombre}", nombre_de_pila(d.nombre)).replace("{unidad}", d.unidad)
 
 
 def _texto(texto: str) -> str:

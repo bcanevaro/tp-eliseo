@@ -81,7 +81,11 @@ RESPUESTA_YA_DERIVADO = ("La administración ya está al tanto de esto con la un
                          "avisamos por acá.")
 RESPUESTA_SIN_VECINOS = ("No tengo a nadie registrado en la unidad {unidad} para avisarle, así que se lo pasé a la "
                          "administración. Te responden por acá.")
-PEDIR_UNIDAD = "¿De qué unidad viene? Decime el piso y el departamento, por ejemplo 4°B."
+PEDIR_UNIDAD = "Entiendo. ¿De qué departamento viene? Decime el piso y la letra, por ejemplo 4°B."
+# Ya dijo el piso pero no el departamento: se ofrecen las unidades de ese piso.
+PEDIR_DEPTO = "¿De cuál del {piso}? {opciones}"
+REPREGUNTAR_UNIDAD = ("No me queda claro cuál es. ¿Me decís el piso y la letra del departamento? Por ejemplo, "
+                      "4°B o «cuarto piso, B».")
 SIN_UNIDAD = ("No logro identificar la unidad, así que se lo pasé a la administración para que lo vea. Te "
               "responden por acá.")
 
@@ -110,13 +114,17 @@ _PALABRAS = {
                       ["cochera", "garage", "garaje"])]),
 }
 # Lo que no es convivencia aunque nombre esas palabras (va por reclamo o reglamento).
-_NO_CONVIVENCIA = ["humedad", "filtra", "mancha", "obra", "puedo", "se puede", "reglamento", "horario permitido"]
+_NO_CONVIVENCIA = ["humedad", "filtra", "mancha", "obra", "reglamento", "horario permitido"]
+# Una pregunta sobre si algo se puede hacer es del reglamento ("¿se puede hacer ruido a la noche?"), pero
+# "no se puede dormir" es una queja.
+_PREGUNTA_PERMISO = re.compile(r"^\W*(se puede|puedo|podemos|esta permitido|hasta que hora|a partir de que hora)\b|"
+                               r"(se puede|puedo|esta permitido)[^?]*\?")
 
 
 def detectar_tipo(texto: str) -> str | None:
     """El tipo de convivencia que describe el texto, o None. Solo para quejas contra otra unidad."""
     t = normalizar(texto)
-    if any(p in t for p in _NO_CONVIVENCIA):
+    if any(p in t for p in _NO_CONVIVENCIA) or _PREGUNTA_PERMISO.search(t):
         return None
     for tipo, (solas, juntas) in _PALABRAS.items():
         if any(p in t for p in solas) or any(any(a in t for a in qs) and any(b in t for b in ds) for qs, ds in juntas):
@@ -146,9 +154,64 @@ def _unidades(conn, consorcio_id: str) -> list[dict]:
         (consorcio_id,)).fetchall()]
 
 
-def resolver_unidad(conn, reportante: Identidad, *textos: str | None) -> dict | None:
+_ORDINALES = {"primer": 1, "primero": 1, "segundo": 2, "tercer": 3, "tercero": 3, "cuarto": 4, "quinto": 5,
+              "sexto": 6, "septimo": 7, "setimo": 7, "octavo": 8, "noveno": 9, "decimo": 10}
+_ORDINAL = "|".join(_ORDINALES)
+_PATRONES_PISO = [
+    rf"\bpiso\s*(pb|\d{{1,2}})\b",                                                 # piso 4
+    rf"\b(\d{{1,2}})\s*(?:[°º]|er|do|ro|to|vo|mo|no)?\s*piso\b",                  # 4 piso, 4to piso
+    rf"\b({_ORDINAL})\s*piso\b",                                                  # cuarto piso
+    rf"\bpiso\s*({_ORDINAL})\b",                                                  # piso cuarto
+    r"\b(planta baja|pb)\b",
+]
+_DEPTO_SOLO = re.compile(r"(?:(?:es|son)\s+)?(?:(?:el|la|los|las|del|de la|de los|depto|dpto|dto|departamento|"
+                         r"letra|unidad)\s+)?([a-h])")
+_DEPTO_EN_TEXTO = re.compile(r"\b(?:depto|dpto|dto|departamento|letra)\.?\s*([a-h])\b")
+
+
+def _numero_piso(valor: str) -> int:
+    if valor in ("pb", "planta baja"):
+        return 0
+    return _ORDINALES[valor] if valor in _ORDINALES else int(valor)
+
+
+def piso_y_depto(texto: str | None) -> tuple[int | None, str | None]:
+    """Lo que dice el texto de la unidad aunque esté incompleto: "cuarto piso" → (4, None),
+    "del b" → (None, "B"), "cuarto B" → (4, "B")."""
+    if not texto:
+        return None, None
+    t = " ".join(re.sub(r"[^\w\s°º]", " ", normalizar(texto)).split())
+    piso = depto = None
+    for patron in _PATRONES_PISO:
+        if m := re.search(patron, t):
+            piso = _numero_piso(m.group(1))
+            break
+    if m := re.search(rf"\b({_ORDINAL})\s+([a-h])\b", t):
+        piso, depto = _numero_piso(m.group(1)), m.group(2).upper()
+    if depto is None and (m := _DEPTO_EN_TEXTO.search(t)):
+        depto = m.group(1).upper()
+    if depto is None and (m := _DEPTO_SOLO.fullmatch(t)):
+        depto = m.group(1).upper()
+    if piso is None and (m := re.fullmatch(r"(?:(?:el|la|del|de la|en el)\s+)?(\d{1,2})", t)):
+        piso = int(m.group(1))
+    return piso, depto
+
+
+def menciona_unidad(texto: str | None) -> bool:
+    return any(piso_y_depto(texto))
+
+
+def unidades_del_piso(conn, reportante: Identidad, piso: int) -> list[dict]:
+    """Las unidades de ese piso, sin la del que se queja."""
+    return [u for u in _unidades(conn, reportante.consorcio_id)
+            if int(u["piso"]) == piso and u["unidad_id"] != reportante.unidad_id]
+
+
+def resolver_unidad(conn, reportante: Identidad, *textos: str | None, piso: int | None = None,
+                    depto: str | None = None) -> dict | None:
     """La unidad de la que se quejan ({unidad_id, unidad, piso, depto}) o None si no se puede saber
-    con certeza. Prueba los textos en orden (primero lo que extrajo el intake, después el mensaje)."""
+    con certeza. Prueba los textos en orden (primero lo que extrajo el intake, después el mensaje).
+    `piso` y `depto` son lo que el vecino ya dijo en un mensaje anterior ("cuarto piso" → ahora "del b")."""
     unidades = _unidades(conn, reportante.consorcio_id)
     por_piso_depto = {(int(u["piso"]), u["depto"].upper()): u for u in unidades}
     propia = next((u for u in unidades if u["unidad_id"] == reportante.unidad_id), None)
@@ -156,21 +219,25 @@ def resolver_unidad(conn, reportante: Identidad, *textos: str | None) -> dict | 
         if not texto:
             continue
         t = normalizar(texto)
+        p, d = piso_y_depto(texto)
+        p, d = (p if p is not None else piso), (d or depto)
+        if p is not None and d and (u := por_piso_depto.get((p, d))) and u["unidad_id"] != reportante.unidad_id:
+            return u
         for patron in _PATRONES_UNIDAD:
             for m in re.finditer(patron, t):
-                piso = 0 if m.group(1) == "pb" else int(m.group(1))
-                u = por_piso_depto.get((piso, m.group(2).upper()))
+                n = 0 if m.group(1) == "pb" else int(m.group(1))
+                u = por_piso_depto.get((n, m.group(2).upper()))
                 if u and u["unidad_id"] != reportante.unidad_id:
                     return u
         if propia is None:
             continue
-        piso, depto = int(propia["piso"]), propia["depto"].upper()
-        if _ARRIBA.search(t) and (u := por_piso_depto.get((piso + 1, depto))):
+        mi_piso, mi_depto = int(propia["piso"]), propia["depto"].upper()
+        if _ARRIBA.search(t) and (u := por_piso_depto.get((mi_piso + 1, mi_depto))):
             return u
-        if _ABAJO.search(t) and (u := por_piso_depto.get((piso - 1, depto))):
+        if _ABAJO.search(t) and (u := por_piso_depto.get((mi_piso - 1, mi_depto))):
             return u
         if _AL_LADO.search(t):
-            mismo_piso = [u for u in unidades if int(u["piso"]) == piso and u["unidad_id"] != propia["unidad_id"]]
+            mismo_piso = [u for u in unidades if int(u["piso"]) == mi_piso and u["unidad_id"] != propia["unidad_id"]]
             if len(mismo_piso) == 1:
                 return mismo_piso[0]
     return None

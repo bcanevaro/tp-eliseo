@@ -27,7 +27,7 @@ def test_vista_previa_abre_el_dialogo_y_no_encola(cliente_admin, post_csrf):
     assert 'id="dialogo-comunicado"' in r.text
     assert "¿Enviar el comunicado a 12 vecinos?" in r.text
     primero = servicio.vecinos(sesion_demo(), "R4520")[0]
-    assert f"Hola {primero['nombre']}, mañana fumigan." in r.text
+    assert f"Hola {primero['nombre'].split()[0]}, mañana fumigan." in r.text
     assert _encolados() == 0
 
 

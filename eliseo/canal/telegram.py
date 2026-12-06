@@ -2,18 +2,13 @@
 
 El bot (`bot.py`) solo mueve mensajes; acá está lo que se testea: cómo se arma el
 `MensajeEntrante`, cuándo se acepta un contacto, qué teclado ve el vecino y qué estado se
-muestra mientras corre el grafo.
+muestra mientras corre el grafo (solo "escribiendo…", como una persona: nada de mensajes de estado).
 """
 import re
 
 from eliseo import textos
-from eliseo.schemas import Intent, MensajeSaliente
+from eliseo.schemas import MensajeSaliente
 
-TEXTOS_ESTADO = {
-    Intent.REGLAMENTO: "🔎 Buscando en el reglamento…",
-    Intent.GASTOS: "📒 Revisando tu cuenta…",
-    Intent.RECLAMO: "📝 Registrando tu reclamo…",
-}
 CONTACTO_AJENO = ("Ese contacto no es el tuyo. Para identificar tu unidad necesito tu propio número: "
                   "tocá el botón para compartirlo.")
 AUDIO_NO_SOPORTADO = "Por ahora no puedo escuchar audios. ¿Me lo escribís?"
@@ -34,16 +29,6 @@ def normalizar_telefono(numero: str) -> str:
 def contacto_propio(contact_user_id: int | None, from_user_id: int) -> bool:
     """Solo vale el contacto que comparte el propio usuario con el botón (no uno reenviado)."""
     return contact_user_id is not None and contact_user_id == from_user_id
-
-
-def estado_visible(nodo: str, actualizacion: dict | None) -> str | None:
-    """Texto de estado después del intake, según el intent principal (o None si no corresponde)."""
-    if nodo != "intake" or not actualizacion or not actualizacion.get("intake"):
-        return None
-    r = actualizacion["intake"]
-    if r.urgencia:
-        return None  # la respuesta de urgencia sale enseguida
-    return TEXTOS_ESTADO.get(r.intent)
 
 
 def botones(m: MensajeSaliente) -> list[list[str]]:

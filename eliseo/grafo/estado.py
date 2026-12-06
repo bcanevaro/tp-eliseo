@@ -42,6 +42,8 @@ class EstadoConversacion(TypedDict, total=False):
     identidad: Identidad | None
     reclamo_en_curso: ReclamoBorrador | None
     queja_en_curso: QuejaConvivencia | None  # queja de convivencia esperando que diga la unidad
+    mensaje_anterior: str | None  # el texto de este turno, que el próximo suma al historial
+    historial: list[dict]  # últimos mensajes de la charla [{"de": "vecino"|"eliseo", "texto"}], para el intake
     no_entendidos_seguidos: int
     ultimo_mensaje: datetime | None
 

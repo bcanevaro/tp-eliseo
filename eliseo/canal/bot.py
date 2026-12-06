@@ -29,7 +29,6 @@ from eliseo.canal.telegram import (
     CONTACTO_AJENO,
     botones,
     contacto_propio,
-    estado_visible,
     normalizar_telefono,
     texto_saliente,
 )
@@ -59,8 +58,10 @@ async def responder(update: Update, context: ContextTypes.DEFAULT_TYPE, msg: Men
     await context.bot.send_chat_action(chat_id, ChatAction.TYPING)
 
     def al_avanzar(nodo, actualizacion):
-        if texto := estado_visible(nodo, actualizacion):
-            asyncio.run_coroutine_threadsafe(context.bot.send_message(chat_id, texto), loop)
+        # Mientras el grafo trabaja se ve "escribiendo…" (Telegram lo apaga a los 5 s), como en una
+        # charla con una persona: no se mandan mensajes de estado.
+        if nodo in ("intake", "documental", "gastos", "completar_datos"):
+            asyncio.run_coroutine_threadsafe(context.bot.send_chat_action(chat_id, ChatAction.TYPING), loop)
 
     casos = []
     salidas = await en_hilo(lambda: runtime.procesar_mensaje(msg, al_avanzar, lambda c, t: casos.append((c, t))))
