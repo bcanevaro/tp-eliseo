@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
+from eliseo.panel.consumo import ZONA
 from eliseo.plataforma import escritura
 from eliseo.plataforma.db import get_conn
 from eliseo.web import i18n
@@ -14,7 +15,9 @@ NBSP = " "
 def _registrar(dias_atras: int = 0, consorcio_id: str = "R4520", **kw):
     datos = {"componente": "documental", "modelo": "gpt-4.1", "tokens_entrada": 4000, "tokens_salida": 300,
              "costo_usd": 0.0104, "turno": "t1"} | kw
-    ahora = datetime.now(timezone.utc).replace(hour=18) - timedelta(days=dias_atras)
+    # Mediodía del día de hoy en Argentina: el panel arma los períodos con la fecha de Buenos Aires, así
+    # que con "hoy" en UTC el registro caía mañana entre las 21 y las 24 h de Argentina (y fallaba en CI).
+    ahora = datetime.now(ZONA).replace(hour=12, minute=0, second=0, microsecond=0) - timedelta(days=dias_atras)
     escritura.registrar_consumo(get_conn(), consorcio_id=consorcio_id, ahora=ahora, **datos)
 
 
@@ -60,7 +63,7 @@ def test_modelo_sin_precio_avisa(cliente_admin):
 def test_periodos(cliente_admin):
     _registrar(40, turno="viejo")
     r = cliente_admin.get("/consumo?periodo=anterior")
-    hoy = datetime.now(timezone.utc).date()
+    hoy = datetime.now(ZONA).date()
     assert 'href="/consumo?periodo=anterior" aria-current="page"' in r.text
     fin = hoy.replace(day=1) - timedelta(days=1)
     assert f"al {fin:%d/%m/%Y}" in r.text
