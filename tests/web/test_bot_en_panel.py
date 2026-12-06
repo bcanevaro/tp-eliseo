@@ -8,9 +8,10 @@ from eliseo.web.app import crear_app
 
 
 @pytest.fixture(autouse=True)
-def secreto_de_sesion(monkeypatch):
-    """`crear_app()` exige el secreto de la cookie; estos tests no usan `app_web`, que lo define."""
-    monkeypatch.setenv("ELISEO_SESSION_SECRET", "s" * 64)
+def _entorno(db_path, monkeypatch):
+    """Base temporal y secreto de sesión propios: en CI no hay .env."""
+    monkeypatch.setenv("ELISEO_SESSION_SECRET", "secreto-de-prueba-del-bot-en-el-panel-0123456789")
+    monkeypatch.setenv("ELISEO_DEMO", "0")
 
 
 class BotFalso:
