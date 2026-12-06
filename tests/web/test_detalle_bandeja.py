@@ -205,3 +205,33 @@ def test_queja_de_convivencia_derivada_muestra_motivo_y_avisos(cliente_admin, ba
     assert _dd(d, "Motivo") == "ruido"
     assert _dd(d, "Unidad de la que se queja") == "5°B"
     assert len(_dd(d, "Avisos automáticos enviados").split(" · ")) == 3
+
+
+def test_pedido_de_hablar_muestra_la_conversacion_con_el_bot(cliente_admin, bandeja_html):
+    """Cuando el vecino pide hablar con la administración, el detalle muestra lo que venía hablando
+    con el bot, para que la administración le escriba con contexto."""
+    from eliseo import textos
+    from eliseo.grafo import runtime
+    from eliseo.plataforma.db import get_conn
+    from eliseo.schemas import MensajeEntrante
+
+    runtime._grafos.cache_clear()
+    runtime._checkpointer.cache_clear()
+
+    def vecino(texto="", **kw):
+        return runtime.procesar_mensaje(MensajeEntrante(chat_id="c-hablar", usuario_canal_id="u-hablar", texto=texto,
+                                                        **kw))
+
+    vecino(telefono_compartido="+5491100000402")
+    vecino("se me llueve el baño")
+    vecino(textos.BOTON_HABLAR)
+    (derivacion_id,) = get_conn().execute(
+        "SELECT MAX(id) FROM derivaciones WHERE tipo = 'hablar_con_admin'").fetchone()
+
+    _, _, detalle = bandeja_html
+    d = detalle(cliente_admin.get(f"/?sel=derivacion-{derivacion_id}").text)
+    assert "Conversación con el bot" in d
+    burbujas = re.findall(r'c-chat-bubble--(vecino|bot)">\s*<span class="c-chat-bubble__texto">([^<]*)</span>', d)
+    assert ("vecino", "se me llueve el baño") in burbujas
+    assert any(de == "bot" and "Lamento el inconveniente" in texto for de, texto in burbujas)
+    assert burbujas[-1] == ("vecino", textos.BOTON_HABLAR)

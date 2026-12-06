@@ -391,8 +391,11 @@ def hablar_con_admin(state: dict) -> dict:
     if any(d["tipo"] == "hablar_con_admin" and "convivencia" not in (d["detalle_json"] or "")
            for d in lectura.derivaciones_pendientes(conn, ident)):
         return {"salidas": [MensajeSaliente(texto=textos.YA_DERIVADO_HABLAR)]}
+    # La charla reciente va con el pedido: la administración ve de qué venía hablando antes de escribirle.
+    conversacion = [*(state.get("historial") or []), {"de": "vecino", "texto": state["mensaje"].texto}]
     escritura.crear_derivacion(conn, "hablar_con_admin", state["mensaje"].texto, consorcio_id=ident.consorcio_id,
-                               unidad_id=ident.unidad_id, telefono=ident.telefono)
+                               unidad_id=ident.unidad_id, telefono=ident.telefono,
+                               detalle={"conversacion": conversacion})
     return {"salidas": [MensajeSaliente(texto=textos.DERIVADO_HABLAR)]}
 
 

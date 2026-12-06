@@ -45,6 +45,8 @@ Cualquier otra queja (filtraciones o humedad, olor a humo, insultos, peleas, da�
 
 ## Fuentes citadas y pedidos inapropiados (bot)
 
+- **Pedido de hablar con la administración:** el detalle en la bandeja muestra la sección **Conversación con el bot**, con los últimos 10 mensajes de las últimas 12 horas entre el vecino y Eliseo antes de pedir hablar. Así la administración le escribe sabiendo de qué venía hablando. La charla se guarda con el pedido, en `detalle_json.conversacion`, y cada mensaje se recorta a 400 caracteres. Los pedidos anteriores a esta versión no la tienen.
+
 - **"¿Qué dice el REG-15?":** también "mostrame el artículo 13", "ACTA-2024-11-10#3" o "¿qué dice esa fuente?", que se refiere a lo último que citó el bot. El bot muestra el texto tal cual está en el reglamento o el acta (`eliseo/referencias.py`), sin LLM y sin derivar. Si el artículo fue reemplazado o complementado por un acta, lo aclara. Si la referencia no existe, lo dice.
 - **Pedidos ilegales o para dañar a alguien:** por ejemplo, deshacerse de un cadáver, envenenar a un animal, conseguir drogas o lastimar a un vecino. No se contesta ninguna parte del mensaje, ni siquiera la inocente, como el horario de la basura. El vecino recibe una negativa con el 911. Se marca así si lo detecta el LLM (`inapropiado` en el prompt `intake.v3`) o si aparecen ciertas frases (`eliseo/intake/__init__.py`). Si habla de un cadáver o de alguien en peligro, además le llega a la administración como urgencia.
 

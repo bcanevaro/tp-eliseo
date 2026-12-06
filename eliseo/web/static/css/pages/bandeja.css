@@ -16,3 +16,5 @@
 .p-bandeja__grupo, .p-bandeja__grupo-agrupar { display: flex; flex-direction: column; gap: var(--space-3); }
 .p-bandeja__grupo-lista { margin: 0; padding: 0; }
 .p-bandeja__grupo-agrupar { align-items: flex-start; }
+.p-bandeja__conversacion { display: flex; flex-direction: column; gap: var(--space-3); }
+.p-bandeja__mensajes { display: flex; flex-direction: column; gap: var(--space-2); max-height: 420px; overflow-y: auto; }
