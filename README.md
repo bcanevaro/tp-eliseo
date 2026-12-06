@@ -38,10 +38,14 @@ Comandos útiles: `openspec list`, `openspec view`, `openspec show <nombre>`, `o
 | `agente-gastos` (implementado) | agente-gastos, motor-reglas | Bautista | Lu (evaluación y arreglos) | bootstrap |
 | `flujo-reclamo-mediador` (implementado) | agente-mediador, precedentes | Federico | Lu (evaluación y arreglos) | bootstrap, documental (se arranca con stubs) |
 | `panel-admin-ejecucion` (implementado) | panel-admin, ejecucion, evaluacion-e2e | Bautista | Lu (evaluación) | bootstrap, canal (se arranca con fixtures) |
-| `cuentas-administracion` (implementado) | cuentas-admin, padron-consorcios, documentos-consorcio, canal-administracion, datos-ficticios (base en Postgres/Supabase o SQLite) | Juani | — | bootstrap, documental, canal, panel |
+| `cuentas-administracion` (implementado) | cuentas-admin, padron-consorcios, documentos-consorcio, canal-administracion, datos-ficticios (base en Postgres/Supabase o SQLite) | Juana | — | bootstrap, documental, canal, panel |
 | `agrupar-problematicas` (implementado) | agrupamiento (+ deltas en contratos-compartidos, grafo-orquestacion, panel-admin y ejecucion) | Juana | — | canal, panel, mediador, cuentas |
+| `comunicados-convivencia` (implementado) | comunicados a los vecinos desde el panel (con "Mejorar con IA") y aviso directo a la unidad por quejas de convivencia (ruido, objetos en el pasillo, agua del balcón, cochera), con tope de avisos | Juana | — | canal, panel, cuentas |
+| `bot-conversacional` (implementado) | charla natural (saludos, gracias, seguimiento de reclamos y pedidos), tono cordial y profesional, mostrar el texto de una fuente citada, negativa a pedidos ilegales o para dañar a alguien (prompt `intake.v3`) | Juana | — | canal, documental |
+| `atencion-humana` (implementado) | pedidos de hablar con la administración: historial de la charla con el bot, la administración toma el chat hasta terminarlo, aviso de mensajes nuevos del vecino y un solo pedido abierto por vecino; ficha del edificio fija en la bandeja | Juana | — | canal, panel |
+| `mejorar-mensajes-ia` (implementado) | "Mejorar con IA" en todos los mensajes de la administración a un vecino (respuesta a una derivación, chat, modificar o rechazar un dictamen; prompt `mensaje_vecino`) | Juana | — | panel, comunicados |
 
-El bootstrap deja el grafo entero corriendo con stubs, así cada uno reemplaza su nodo sin esperar a los demás. "Implementado" quiere decir que las tasks están hechas y falta archivar; ✓, que ya está archivado. Las tasks pendientes de `canal-telegram-intake` y `panel-admin-ejecucion` están en su `tasks.md`.
+El bootstrap deja el grafo entero corriendo con stubs, así cada uno reemplaza su nodo sin esperar a los demás. "Implementado" quiere decir que las tasks están hechas y falta archivar; ✓, que ya está archivado. Las tasks pendientes de `canal-telegram-intake` y `panel-admin-ejecucion` están en su `tasks.md`. Las últimas cuatro mejoras no tienen carpeta en `openspec/`: se hicieron directo sobre `main` y su funcionamiento está en `docs/panel/operacion.md`.
 
 ## Stack del MVP
 

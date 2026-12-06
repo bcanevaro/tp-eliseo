@@ -26,7 +26,7 @@ Hoy hay un único consorcio cargado desde archivos y un panel sin login: quien l
 
 ## Impact
 
-- **Dueño:** Juani (base en Postgres/Supabase o SQLite, cuentas, padrón de edificios y vecinos, documentos y chat de avisos).
+- **Dueño:** Juana (base en Postgres/Supabase o SQLite, cuentas, padrón de edificios y vecinos, documentos y chat de avisos).
 - **Depende de:** `bootstrap-proyecto` (contratos, base y grafo), `agente-documental` (corpus, ingesta y verificador), `canal-telegram-intake` (vinculación por teléfono y outbox) y `panel-admin-ejecucion` (panel y ejecución). Conviene archivar estos dos últimos antes de implementar, porque este change toca su código.
 - **Origen:** DISCOVERY §1.2 (modelo B2B por administración), §2 (persona: administrador con 15 a 40 consorcios; "cada vecino se identifica por el teléfono registrado") y §7 riesgo 2 (fallback de carga manual del reglamento); caja "Panel del administrador" del artefacto.
 - **Código afectado:** `eliseo/plataforma/` (de `sqlite3` a una capa que hable Postgres y SQLite), `eliseo/corpus.py` (el corpus sale de la base, no de archivos), `eliseo/panel/` (login y tres vistas nuevas), `eliseo/ejecucion/` (destino `admin:` por administración), `eliseo/canal/bot.py` (comando de vinculación del chat de la administración), `eliseo/grafo/runtime.py` (checkpointer Postgres), `scripts/seed_db.py` y `scripts/ingest.py`.
