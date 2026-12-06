@@ -109,3 +109,36 @@ def test_la_queja_de_convivencia_derivada_no_es_una_conversacion(bot):
 
     convivencia.derivar_sin_unidad(get_conn(), sofia, "ruido", "música fuerte")
     assert atencion.pedido_abierto(get_conn(), sofia) is None
+
+
+def _salidas(texto: str) -> list:
+    return runtime.procesar_mensaje(MensajeEntrante(chat_id="chat-4b", usuario_canal_id="u-4b", texto=texto))
+
+
+def test_con_un_pedido_abierto_no_se_ofrece_otro(bot):
+    from eliseo.canal.telegram import botones
+
+    (r,) = _salidas("hola")
+    assert r.boton_hablar   # sin pedido, el teclado ofrece hablar con la administración
+    (r,) = _salidas(textos.BOTON_HABLAR)
+    assert r.texto == textos.DERIVADO_HABLAR and not r.boton_hablar
+    (r,) = _salidas("¿falta mucho?")
+    assert not r.boton_hablar and [textos.BOTON_HABLAR] not in botones(r)
+    (r,) = _salidas(textos.BOTON_HABLAR)
+    assert r.texto == textos.YA_DERIVADO_HABLAR   # no abre otro: se suma al chat del mismo pedido
+    d = _pedido()
+    assert get_conn().execute("SELECT COUNT(*) FROM derivaciones").fetchone()[0] == 1
+    assert ("vecino", textos.BOTON_HABLAR) in _chat(d["id"])[2:]
+
+    # Los mensajes de la administración sacan el teclado; al terminar, el botón vuelve.
+    atencion.escribir(get_conn(), d, "Hola Sofía, ¿en qué te ayudo?", "laura@x")
+    escrito = [m for m in _salidas_outbox() if m.get("de_la_administracion")][-1]
+    assert escrito["boton_hablar"] is False
+    atencion.terminar(get_conn(), d, "laura@x")
+    assert _salidas_outbox()[-1]["boton_hablar"] is True
+    (r,) = _salidas("gracias")
+    assert r.boton_hablar
+
+
+def _salidas_outbox() -> list[dict]:
+    return _salientes(f"vecino:{TEL_4B}")

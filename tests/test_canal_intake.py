@@ -67,6 +67,18 @@ def test_teclado_siempre_ofrece_hablar_con_la_administracion():
     assert botones(MensajeSaliente(texto="x", pedir_contacto=True)) == [[BOTON_CONTACTO]]
 
 
+def test_con_un_pedido_de_hablar_abierto_el_teclado_no_lo_ofrece():
+    """Mientras el vecino espera o habla con la administración, no se ofrece abrir otro pedido; sin
+    otros botones, el bot saca el teclado."""
+    from telegram import ReplyKeyboardRemove
+
+    from eliseo.canal.bot import teclado
+
+    assert botones(MensajeSaliente(texto="x", boton_hablar=False)) == []
+    assert isinstance(teclado(MensajeSaliente(texto="x", boton_hablar=False)), ReplyKeyboardRemove)
+    assert botones(MensajeSaliente(texto="x", botones=["No tengo foto"], boton_hablar=False)) == [["No tengo foto"]]
+
+
 def test_respuestas_de_la_administracion_identificadas():
     assert texto_saliente(MensajeSaliente(texto="Hola", de_la_administracion=True)).startswith("👤 Administración")
 

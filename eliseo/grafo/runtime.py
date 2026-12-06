@@ -107,6 +107,10 @@ def procesar_mensaje(msg: MensajeEntrante, al_avanzar=None, lanzar_caso=None) ->
         # Si hay un pedido de hablar esperando a la administración, el turno queda en su chat.
         texto = msg.texto or ("(mandó una foto)" if msg.adjuntos else "")
         atencion.anotar_turno(get_conn(), identidad, texto, salidas)
+        # Con un pedido de hablar abierto no se ofrece otro: lo que escriba se suma a ese chat.
+        if atencion.pedido_abierto(get_conn(), identidad):
+            for s in salidas:
+                s.boton_hablar = False
     for caso_id in resultado.get("casos_lanzados") or []:
         (lanzar_caso or iniciar_caso)(caso_id, identidad.telefono)
     return salidas

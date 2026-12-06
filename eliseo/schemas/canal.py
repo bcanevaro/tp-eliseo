@@ -34,6 +34,9 @@ class MensajeSaliente(BaseModel):
     de_la_administracion: bool = Field(
         default=False, description="True si lo escribió una persona de la administración, no la IA"
     )
+    boton_hablar: bool = Field(
+        default=True, description="Ofrecer «Hablar con la administración» en el teclado (no si ya hay un pedido abierto)"
+    )
 
 
 class Identidad(BaseModel):

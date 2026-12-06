@@ -124,12 +124,13 @@ def escribir(conn, derivacion: dict, texto: str, autor: str) -> bool:
     mensaje_id = anotar(conn, derivacion["id"], "administracion", texto, autor=autor)
     marcar_leidos(conn, derivacion["id"])
     return escritura.encolar_mensaje(conn, f"vecino:{derivacion['telefono']}",
-                                     MensajeSaliente(texto=texto, de_la_administracion=True),
+                                     MensajeSaliente(texto=texto, de_la_administracion=True, boton_hablar=False),
                                      clave=f"derivacion:{derivacion['id']}:mensaje:{mensaje_id}")
 
 
 def terminar(conn, derivacion: dict, autor: str) -> None:
-    """La administración da por terminada la conversación: se le avisa al vecino y vuelve el bot."""
+    """La administración da por terminada la conversación: se le avisa al vecino y vuelve el bot (y el
+    botón de hablar con la administración en el teclado)."""
     texto = textos.CONVERSACION_TERMINADA
     anotar(conn, derivacion["id"], "eliseo", texto)
     marcar_leidos(conn, derivacion["id"])

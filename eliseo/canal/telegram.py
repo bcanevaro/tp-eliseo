@@ -32,11 +32,12 @@ def contacto_propio(contact_user_id: int | None, from_user_id: int) -> bool:
 
 
 def botones(m: MensajeSaliente) -> list[list[str]]:
-    """Filas del teclado: los botones del mensaje y, siempre, "Hablar con la administración"."""
+    """Filas del teclado: los botones del mensaje y "Hablar con la administración", salvo que el vecino
+    ya tenga un pedido de hablar abierto (`boton_hablar=False`). Sin filas, el bot saca el teclado."""
     if m.pedir_contacto:
         return [[BOTON_CONTACTO]]
     filas = [[b] for b in m.botones if b != textos.BOTON_HABLAR]
-    return [*filas, [textos.BOTON_HABLAR]]
+    return [*filas, [textos.BOTON_HABLAR]] if m.boton_hablar else filas
 
 
 def texto_saliente(m: MensajeSaliente) -> str:

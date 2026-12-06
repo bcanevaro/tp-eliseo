@@ -17,7 +17,7 @@ import asyncio
 import logging
 from concurrent.futures import ThreadPoolExecutor
 
-from telegram import KeyboardButton, ReplyKeyboardMarkup, Update
+from telegram import KeyboardButton, ReplyKeyboardMarkup, ReplyKeyboardRemove, Update
 from telegram.constants import ChatAction
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
@@ -43,8 +43,10 @@ CADA_OUTBOX_S = 3
 CADA_SEGUIMIENTO_S = 600
 
 
-def teclado(m: MensajeSaliente) -> ReplyKeyboardMarkup:
+def teclado(m: MensajeSaliente) -> ReplyKeyboardMarkup | ReplyKeyboardRemove:
     filas = [[KeyboardButton(b, request_contact=(b == BOTON_CONTACTO)) for b in fila] for fila in botones(m)]
+    if not filas:  # p. ej. mientras lo atiende una persona: sin el botón de hablar con la administración
+        return ReplyKeyboardRemove()
     return ReplyKeyboardMarkup(filas, resize_keyboard=True, one_time_keyboard=m.pedir_contacto)
 
 
