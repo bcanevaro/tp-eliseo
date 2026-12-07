@@ -11,6 +11,7 @@
         CONVIVENCIA → aviso_convivencia (aviso directo a la otra unidad, hasta 3; después, a la bandeja)
         SEGUIMIENTO → seguimiento (en qué están sus reclamos y pedidos)
         CHARLA     → charla (saludo, gracias, chau: se contesta corto y se retoma lo pendiente)
+        QUEJA_ADMINISTRACION → queja_administracion (sin discutir: abre un pedido de hablar con la administración)
         (inapropiado) → pedido_inapropiado (algo ilegal o para dañar a alguien: no se ayuda, nada más corre)
     Antes del intake, "¿qué dice el REG-15?" → mostrar_referencia (el texto tal cual, sin LLM).
     Antes de todo, si la administración tomó la conversación (eliseo/atencion.py) → atencion_humana: el
@@ -46,6 +47,7 @@ RAMA_POR_INTENT = {
     Intent.CONVIVENCIA: "aviso_convivencia",
     Intent.SEGUIMIENTO: "seguimiento",
     Intent.CHARLA: "charla",
+    Intent.QUEJA_ADMINISTRACION: "queja_administracion",
     Intent.UNKNOWN: "no_entendido",
 }
 
@@ -249,6 +251,14 @@ def seguimiento(state: EstadoConversacion) -> dict:
                                         botones=[textos.BOTON_HABLAR])]}
 
 
+def queja_administracion(state: EstadoConversacion) -> dict:
+    """Queja contra la administración (spec quejas-administracion): no se discute ni se la defiende; se
+    abre un pedido de hablar con una persona, o, si ya hay uno abierto, la queja queda en su chat (lo
+    anota runtime con atencion.anotar_turno)."""
+    abierto = ejecucion.abrir_pedido_hablar(state, motivo="queja")
+    return {"salidas": [MensajeSaliente(texto=textos.QUEJA_DERIVADA if abierto else textos.QUEJA_YA_DERIVADA)]}
+
+
 def no_entendido(state: EstadoConversacion) -> dict:
     seguidos = state.get("no_entendidos_seguidos", 0) + 1
     if seguidos < 2:
@@ -400,7 +410,8 @@ def construir(checkpointer=None, nodos: dict | None = None):
                        ("pedir_consulta", pedir_consulta), ("despachar", despachar),
                        ("no_entendido", no_entendido), ("registrar_caso", registrar_caso),
                        ("aviso_convivencia", aviso_convivencia), ("charla", charla),
-                       ("seguimiento", seguimiento), ("mostrar_referencia", mostrar_referencia),
+                       ("seguimiento", seguimiento), ("queja_administracion", queja_administracion),
+                       ("mostrar_referencia", mostrar_referencia),
                        ("atencion_humana", atencion_humana),
                        ("pedido_inapropiado", pedido_inapropiado)]:
         g.add_node(nombre, fn)
@@ -422,6 +433,6 @@ def construir(checkpointer=None, nodos: dict | None = None):
     g.add_conditional_edges("completar_datos", _despues_de_completar, ["registrar_caso", END])
     for fin in ["responder_reglamento", "derivar_sin_fuente", "responder_gastos", "registrar_caso",
                 "no_entendido", "saludar", "pedir_consulta", "hablar_con_admin", "aviso_convivencia",
-                "charla", "seguimiento", "mostrar_referencia", "pedido_inapropiado", "atencion_humana"]:
+                "charla", "seguimiento", "queja_administracion", "mostrar_referencia", "pedido_inapropiado", "atencion_humana"]:
         g.add_edge(fin, END)
     return g.compile(checkpointer=checkpointer)

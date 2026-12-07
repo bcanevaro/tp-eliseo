@@ -56,6 +56,7 @@ Cuando un vecino toca «Hablar con la administración», el pedido aparece en la
 - **Si la administración deja de escribir:** si pasan más de 24 horas desde su último mensaje, el bot vuelve a contestar aunque el pedido siga abierto. Lo que escriba el vecino se sigue anotando en el chat.
 - **Fotos:** si el vecino manda una foto mientras lo atiende una persona, en el chat aparece "(mandó una foto)"; la foto no se muestra.
 - **Quejas de convivencia derivadas:** también son pedidos de tipo `hablar_con_admin`, pero no tienen chat. Se responden con el formulario de siempre.
+- **Quejas contra la administración** (change `quejas-administracion`): si el vecino se queja de la administración ("la administradora es una inútil, nadie me contesta"), el Intake lo clasifica como `QUEJA_ADMINISTRACION`. El bot no discute ni la defiende: reconoce el malestar y abre un pedido de hablar con la queja como mensaje, igual que el botón. El pedido lleva `detalle_json.motivo = "queja"`. Si ya había un pedido abierto, no se abre otro: la queja se suma a ese chat. Si el mensaje además trae un reclamo o una consulta, eso sigue su camino de siempre y la queja abre el pedido aparte. Sin nombrar a la administración, "nadie me contesta" es un seguimiento, no una queja.
 
 La tabla `mensajes_derivacion` se crea con el esquema (`crear_esquema`). En una base existente, como la de Supabase, hay que correr `python scripts/seed_db.py` o crear la tabla a mano antes de desplegar.
 

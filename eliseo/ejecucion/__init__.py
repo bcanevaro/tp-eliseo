@@ -198,19 +198,26 @@ def derivar_sin_fuente(state: dict) -> dict:
     return {"salidas": [MensajeSaliente(texto=textos.DERIVADO_SIN_FUENTE)]}
 
 
-def hablar_con_admin(state: dict) -> dict:
+def abrir_pedido_hablar(state: dict, **detalle) -> bool:
+    """Abre un pedido de hablar con la administración con el mensaje del vecino, o no hace nada si ya
+    tiene uno abierto (un solo pedido por vecino). Devuelve True si lo abrió.
+
+    La charla reciente va con el pedido: la administración ve de qué venía hablando antes de escribirle.
+    El pedido mismo y lo que sigue se anotan en el chat del pedido (eliseo/atencion.py)."""
     ident, conn = state["identidad"], get_conn()
-    # Tocar el botón otra vez no abre otro pedido mientras el anterior sigue sin respuesta.
     if any(d["tipo"] == "hablar_con_admin" and "convivencia" not in (d["detalle_json"] or "")
            for d in lectura.derivaciones_pendientes(conn, ident)):
-        return {"salidas": [MensajeSaliente(texto=textos.YA_DERIVADO_HABLAR)]}
-    # La charla reciente va con el pedido: la administración ve de qué venía hablando antes de escribirle.
-    # El pedido mismo y lo que sigue se anotan en el chat del pedido (eliseo/atencion.py).
-    conversacion = list(state.get("historial") or [])
+        return False
     escritura.crear_derivacion(conn, "hablar_con_admin", state["mensaje"].texto, consorcio_id=ident.consorcio_id,
                                unidad_id=ident.unidad_id, telefono=ident.telefono,
-                               detalle={"conversacion": conversacion})
-    return {"salidas": [MensajeSaliente(texto=textos.DERIVADO_HABLAR)]}
+                               detalle={"conversacion": list(state.get("historial") or []), **detalle})
+    return True
+
+
+def hablar_con_admin(state: dict) -> dict:
+    # Tocar el botón otra vez no abre otro pedido mientras el anterior sigue sin respuesta.
+    texto = textos.DERIVADO_HABLAR if abrir_pedido_hablar(state) else textos.YA_DERIVADO_HABLAR
+    return {"salidas": [MensajeSaliente(texto=texto)]}
 
 
 # ---------------------------------------------------------------- envío de la outbox (lo llama el bot)

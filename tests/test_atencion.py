@@ -142,3 +142,41 @@ def test_con_un_pedido_abierto_no_se_ofrece_otro(bot):
 
 def _salidas_outbox() -> list[dict]:
     return _salientes(f"vecino:{TEL_4B}")
+
+
+# ---------------------------------------------------------------- queja contra la administración
+# (spec quejas-administracion; el intake corre en modo reglas, ver conftest)
+
+QUEJA = "La administradora es una inútil, hace un mes que nadie me contesta"
+
+
+def test_queja_abre_un_pedido_de_hablar_sin_repreguntar(bot):
+    (r,) = bot(QUEJA)
+    assert r == textos.QUEJA_DERIVADA
+    assert textos.REPREGUNTA not in r
+    d = _pedido()
+    assert d["texto"] == QUEJA
+    assert json.loads(d["detalle_json"])["motivo"] == "queja"
+    # La queja y la respuesta quedan en el chat del pedido, a la vista de la administración.
+    assert _chat(d["id"]) == [("vecino", QUEJA), ("eliseo", textos.QUEJA_DERIVADA)]
+
+
+def test_queja_con_un_pedido_abierto_no_abre_otro_y_queda_en_ese_chat(bot):
+    bot(textos.BOTON_HABLAR)
+    (r,) = bot("¿Nadie piensa contestarme? La administración es un desastre")
+    assert r == textos.QUEJA_YA_DERIVADA
+    assert get_conn().execute("SELECT COUNT(*) FROM derivaciones").fetchone()[0] == 1
+    assert ("vecino", "¿Nadie piensa contestarme? La administración es un desastre") in _chat(_pedido()["id"])
+
+
+def test_queja_y_reclamo_en_el_mismo_mensaje_van_por_las_dos_ramas(bot):
+    salidas = bot("La administración no hace nada y se me llueve el baño")
+    assert textos.QUEJA_DERIVADA in salidas
+    assert any(textos.PREGUNTAS_RECLAMO["foto"] in s for s in salidas)   # el reclamo pide el dato que falta
+    assert _pedido()["texto"] == "La administración no hace nada y se me llueve el baño"
+
+
+def test_seguimiento_sin_reproche_no_abre_pedido(bot):
+    (r,) = bot("¿Hay novedades de mi reclamo?")
+    assert r != textos.QUEJA_DERIVADA
+    assert get_conn().execute("SELECT COUNT(*) FROM derivaciones").fetchone()[0] == 0

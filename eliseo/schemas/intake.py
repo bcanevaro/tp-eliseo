@@ -14,7 +14,14 @@ class Intent(str, Enum):
     CONVIVENCIA = "CONVIVENCIA"  # queja contra otra unidad que se le avisa directo (eliseo/convivencia.py)
     SEGUIMIENTO = "SEGUIMIENTO"  # pregunta por sus reclamos o pedidos ("¿cuándo me responden?")
     CHARLA = "CHARLA"  # saludo, gracias, despedida, "ok": se contesta corto, sin pedido
+    # Reproche o insulto a la administración ("nadie me contesta, son unos inútiles"): se le pasa a una
+    # persona con un pedido de hablar (spec quejas-administracion).
+    QUEJA_ADMINISTRACION = "QUEJA_ADMINISTRACION"
     UNKNOWN = "UNKNOWN"
+
+
+# Pedidos concretos que van antes que una queja contra la administración en el mismo mensaje.
+_PEDIDOS_CONCRETOS = (Intent.RECLAMO, Intent.CONVIVENCIA, Intent.REGLAMENTO, Intent.GASTOS)
 
 
 class CampoReclamo(str, Enum):
@@ -117,6 +124,16 @@ class ResultadoIntake(BaseModel):
         # el baño" es un reclamo: el saludo no se contesta aparte).
         if self.intent is Intent.CHARLA and [i for i in self.multi if i not in (Intent.UNKNOWN, Intent.CHARLA)]:
             self.intent, self.multi = self.multi[0], self.multi[1:]
+        # Una queja contra la administración con un pedido concreto: el pedido es lo principal, y la queja
+        # ya pone a una persona a contestarle, así que no se responde además el seguimiento (design D3).
+        if Intent.QUEJA_ADMINISTRACION in (self.intent, *self.multi):
+            todos = [self.intent, *self.multi]
+            pedido = next((i for i in todos if i in _PEDIDOS_CONCRETOS), None)
+            if self.intent is Intent.QUEJA_ADMINISTRACION and pedido is not None:
+                todos.remove(pedido)
+                todos.insert(0, pedido)
+            todos = [i for i in todos if i is not Intent.SEGUIMIENTO]
+            self.intent, self.multi = todos[0], todos[1:]
         vistos = {self.intent}
         multi = []
         for i in self.multi:

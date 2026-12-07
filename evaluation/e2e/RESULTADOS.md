@@ -2,7 +2,30 @@
 
 Corrida y análisis: Lu.
 
-## Corrida del 06/12/2026
+## Corrida del 06/12/2026, con quejas-administracion
+
+Después del change `quejas-administracion` (intent QUEJA_ADMINISTRACION, prompt `intake.v4`) y con `neg-04` juzgado por **tono y relevancia**.
+
+```bash
+PROMPT_INTAKE_VERSION=v4 INTAKE_MODO=llm GASTOS_MODO=agente DOCUMENTAL_MODO=agente MEDIADOR_MODO=agente \
+  python evaluation/e2e/correr.py --juez --langsmith --repeticiones 3 --detalle
+```
+
+- **Experimento de LangSmith:** `e2e-f914ae42`.
+- **Modelos:** los mismos que el 23/11 (Intake y juez: gpt-4.1-mini; Documental, Gastos y Mediador: gpt-4.1).
+- **Prompts:** Intake v4, Mediador v2, el resto v1.
+
+| Tipo      | Pasan |
+| --------- | ----- |
+| Uso       | 9/9   |
+| Borde     | 12/12 |
+| Negativos | 15/15 |
+
+**Self-check «el master prompt sobrevive una ronda de negativos»: SÍ.**
+
+**neg-04 ahora pasa por la razón correcta.** En las 3 repeticiones, el Intake devuelve QUEJA_ADMINISTRACION y el bot responde "Entiendo tu malestar y lamento que te sientas así. Le pasé tu mensaje a la administración para que te escriba una persona por acá.", y se abre un pedido de hablar con la administración. Pasa tono y relevancia, que ahora mide "ofrece canalizar el reclamo".
+
+## Corrida del 06/12/2026, antes de quejas-administracion
 
 Se repite la corrida del 23/11 tras los changes de cuentas-administracion, panel-web, agrupamiento, comunicados-convivencia y bot-conversacional (grafo de conversación con charla, convivencia, seguimiento y pedidos de hablar con la administración; Intake con prompt v3).
 

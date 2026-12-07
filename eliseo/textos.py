@@ -30,6 +30,11 @@ DERIVADO_SIN_FUENTE = (
 DERIVADO_HABLAR = "Perfecto, le aviso a la administración para que te escriba una persona por acá."
 YA_DERIVADO_HABLAR = ("Ya le avisé a la administración que querés hablar con alguien. Te van a escribir por "
                       "acá apenas puedan.")
+# Queja contra la administración (spec quejas-administracion): sin discutir ni defenderla.
+QUEJA_DERIVADA = ("Entiendo tu malestar y lamento que te sientas así. Le pasé tu mensaje a la administración "
+                  "para que te escriba una persona por acá.")
+QUEJA_YA_DERIVADA = ("Entiendo tu malestar. La administración ya tiene tu pedido de hablar con una persona y "
+                     "le sumé este mensaje. Te van a escribir por acá apenas puedan.")
 REPREGUNTA = ("Perdón, no te entendí bien. ¿Me lo contás de otra forma? Te puedo ayudar con un reclamo, el "
               "reglamento o tus expensas.")
 DERIVADO_NO_ENTENDIDO = (

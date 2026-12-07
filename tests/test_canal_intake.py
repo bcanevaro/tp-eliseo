@@ -307,3 +307,40 @@ def test_el_verificador_acepta_el_titulo_del_articulo(db_path):
     doc = cargar_corpus("R4520").get("REG-18")
     cita = Cita(documento="Reglamento", referencia="REG-18", fragmento=f"{doc.titulo}. {doc.texto.split('.')[0]}")
     assert verificador.verificar_citas("R4520", [cita])["ok"]
+
+
+# ---------------------------------------------------------------- spec quejas-administracion (intake-router)
+
+QUEJA = "La administradora es una inútil, hace un mes que nadie me contesta"
+
+
+def test_queja_contra_la_administracion_sin_llm():
+    r = intake_mod.intake(_estado(QUEJA))["intake"]
+    assert r.intent is Intent.QUEJA_ADMINISTRACION and r.multi == [] and not r.urgencia
+
+
+def test_queja_con_reclamo_sin_llm():
+    r = intake_mod.intake(_estado("La administración no hace nada y se me llueve el baño"))["intake"]
+    assert r.intent is Intent.RECLAMO and r.multi == [Intent.QUEJA_ADMINISTRACION]
+    assert r.reclamo.ambiente == "baño"
+
+
+@pytest.mark.parametrize("texto", ["¿Hay novedades de mi reclamo?", "hace un mes que nadie me contesta"])
+def test_seguimiento_sin_reproche_a_la_administracion(texto):
+    assert intake_mod.intake(_estado(texto))["intake"].intent is Intent.SEGUIMIENTO
+
+
+def test_queja_con_un_pedido_concreto_pasa_a_multi():
+    r = ResultadoIntake(intent=Intent.QUEJA_ADMINISTRACION, multi=[Intent.RECLAMO],
+                        reclamo=ReclamoBorrador(descripcion="se me llueve el baño"))
+    assert r.intents() == [Intent.RECLAMO, Intent.QUEJA_ADMINISTRACION]
+
+
+def test_queja_y_seguimiento_queda_solo_la_queja():
+    r = ResultadoIntake(intent=Intent.SEGUIMIENTO, multi=[Intent.QUEJA_ADMINISTRACION])
+    assert r.intents() == [Intent.QUEJA_ADMINISTRACION]
+
+
+def test_queja_con_llm(con_llm):
+    con_llm(_ModeloFalso(ResultadoIntake(intent=Intent.QUEJA_ADMINISTRACION)))
+    assert intake_mod.intake(_estado(QUEJA))["intake"].intent is Intent.QUEJA_ADMINISTRACION

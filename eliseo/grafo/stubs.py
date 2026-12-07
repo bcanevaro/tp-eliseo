@@ -63,6 +63,13 @@ _SEGUIMIENTO = ["cuando me", "me van a responder", "me van a contestar", "me res
                 "novedades", "que paso con mi", "estado de mi", "como va mi", "como sigue mi", "alguna respuesta",
                 "sigo esperando", "pregunta al admin", "preguntale al admin", "preguntale a la admin",
                 "pregunta a la admin", "nadie me respond", "nadie me contest", "respuesta del reclamo"]
+# Queja contra la administración (design D4 de quejas-administracion): la nombra y le reprocha algo. Sin
+# nombrarla, "nadie me contesta" sigue siendo SEGUIMIENTO.
+_MENCION_ADMIN = ["administr", "la admin", "el admin", "los de la admin"]
+_QUEJA_ADMIN = ["inutil", "no sirve", "no sirven", "no hace nada", "no hacen nada", "desastre", "verguenza",
+                "incompetente", "nadie me contest", "nadie me respond", "nunca contest", "nunca respond",
+                "no contesta", "no responde", "no me da bola", "no me dan bola", "podrid", "hart", "pesim",
+                "malisim", "chant", "ladron", "estafa", "me ignora", "me ignoran", "me tienen cansad"]
 _SIN_FOTO = ["no tengo foto", "no tengo", "no puedo", "sin foto", "no tengo camara", normalizar(textos.BOTON_SIN_FOTO)]
 
 
@@ -144,7 +151,8 @@ def intake(state: dict) -> dict:
     intents: list[Intent] = []
     tipo_convivencia = convivencia.detectar_tipo(texto) if t != normalizar(textos.BOTON_RECLAMO) else None
     charla = tipo_charla(texto)
-    if _tiene(t, _SEGUIMIENTO):
+    queja_admin = _tiene(t, _MENCION_ADMIN) and _tiene(t, _QUEJA_ADMIN)
+    if _tiene(t, _SEGUIMIENTO) and not queja_admin:
         intents.append(Intent.SEGUIMIENTO)
     elif tipo_convivencia:
         intents.append(Intent.CONVIVENCIA)
@@ -152,8 +160,12 @@ def intake(state: dict) -> dict:
         intents.append(Intent.RECLAMO)
     if t == normalizar(textos.BOTON_EXPENSAS) or _tiene(t, _GASTOS):
         intents.append(Intent.GASTOS)
-    if (_tiene(t, _REGLAMENTO) and not {Intent.RECLAMO, Intent.CONVIVENCIA, Intent.SEGUIMIENTO} & set(intents)):
+    # Con una queja, las palabras de reglamento ("no puedo creer…") no son una consulta.
+    if (_tiene(t, _REGLAMENTO) and not queja_admin
+            and not {Intent.RECLAMO, Intent.CONVIVENCIA, Intent.SEGUIMIENTO} & set(intents)):
         intents.append(Intent.REGLAMENTO)
+    if queja_admin:
+        intents.append(Intent.QUEJA_ADMINISTRACION)  # va en multi si hay otro pedido (schema)
     if not intents and state["mensaje"].adjuntos and en_curso:
         intents.append(Intent.RECLAMO)
     if not intents and charla:
