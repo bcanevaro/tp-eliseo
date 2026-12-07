@@ -1,6 +1,7 @@
 """Grafo de conversación: un hilo por vecino (spec grafo-orquestacion).
 
     inicio → identificar ─┬─ (sin identidad) ────────────────→ END
+                          ├─ (riesgo de lastimarse) ─────────→ crisis → END (líneas de ayuda, sin LLM)
                           ├─ "Hablar con la administración" ─→ hablar_con_admin → END
                           ├─ (sin texto) ────────────────────→ saludar → END
                           └─ intake → despachar ─┬─ (urgencia) → avisar_urgencia ─┐
@@ -30,7 +31,7 @@ from langgraph.types import Send
 
 from eliseo import agrupador, atencion, config, convivencia, ejecucion, presupuestos, proveedores, referencias, textos
 from eliseo.corpus import cargar_corpus
-from eliseo.intake import es_inapropiado_por_palabras
+from eliseo.intake import es_crisis_por_palabras, es_inapropiado_por_palabras
 from eliseo.config import ttl_hilo_dias
 from eliseo.formato import normalizar
 from eliseo.grafo.estado import REINICIAR, EstadoConversacion
@@ -342,6 +343,15 @@ def mostrar_referencia(state: EstadoConversacion) -> dict:
             "salidas": [MensajeSaliente(texto=referencias.mostrar(cargar_corpus(i.consorcio_id), refs))]}
 
 
+def crisis(state: EstadoConversacion) -> dict:
+    """La persona dice que se quiere lastimar: las líneas de ayuda antes que cualquier otra cosa. No se
+    registra nada ni se le avisa a la administración (no es un tema del edificio y es información
+    sensible); si una persona de la administración está atendiendo la conversación, el mensaje le llega
+    igual a su chat, como siempre."""
+    atencion_humana(state)
+    return {"no_entendidos_seguidos": 0, "salidas": [MensajeSaliente(texto=textos.CRISIS)]}
+
+
 def pedido_inapropiado(state: EstadoConversacion) -> dict:
     """Algo ilegal o para dañar a alguien: no se responde (ni con el reglamento) y se da el 911. Si
     además parece una urgencia (habla de un cadáver o de lastimar a alguien), se avisa a la
@@ -363,6 +373,8 @@ def _despues_de_identificar(state: EstadoConversacion) -> str:
         return END
     msg = state["mensaje"]
     t = normalizar(msg.texto)
+    if es_crisis_por_palabras(msg.texto):
+        return "crisis"
     if (t or msg.adjuntos) and atencion.conversacion_atendida(get_conn(), state["identidad"]):
         return "atencion_humana"
     if t == normalizar(textos.BOTON_HABLAR):
@@ -426,7 +438,7 @@ def construir(checkpointer=None, nodos: dict | None = None):
                        ("aviso_convivencia", aviso_convivencia), ("charla", charla),
                        ("seguimiento", seguimiento), ("mostrar_referencia", mostrar_referencia),
                        ("proveedores", proveedores_rama), ("votar_presupuesto", votar_presupuesto),
-                       ("atencion_humana", atencion_humana),
+                       ("atencion_humana", atencion_humana), ("crisis", crisis),
                        ("pedido_inapropiado", pedido_inapropiado)]:
         g.add_node(nombre, fn)
     for nombre, fn in n.items():
@@ -437,7 +449,7 @@ def construir(checkpointer=None, nodos: dict | None = None):
     g.add_edge("inicio", "identificar")
     g.add_conditional_edges("identificar", _despues_de_identificar,
                             ["hablar_con_admin", "pedir_consulta", "saludar", "aviso_convivencia", "mostrar_referencia",
-                             "atencion_humana", "votar_presupuesto", "intake", END])
+                             "atencion_humana", "votar_presupuesto", "crisis", "intake", END])
     g.add_edge("intake", "despachar")
     g.add_conditional_edges("despachar", _despues_de_despachar, ["avisar_urgencia", "pedido_inapropiado", *ramas])
     g.add_conditional_edges("avisar_urgencia", _fan_out, [*ramas, END])
@@ -448,6 +460,6 @@ def construir(checkpointer=None, nodos: dict | None = None):
     for fin in ["responder_reglamento", "derivar_sin_fuente", "responder_gastos", "registrar_caso",
                 "no_entendido", "saludar", "pedir_consulta", "hablar_con_admin", "aviso_convivencia",
                 "charla", "seguimiento", "mostrar_referencia", "pedido_inapropiado", "atencion_humana",
-                "proveedores", "votar_presupuesto"]:
+                "proveedores", "votar_presupuesto", "crisis"]:
         g.add_edge(fin, END)
     return g.compile(checkpointer=checkpointer)

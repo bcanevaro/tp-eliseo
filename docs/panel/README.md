@@ -44,6 +44,13 @@ El botón **Historial** de la bandeja lleva a todo lo que ya salió de ella en e
 
 Lista el padrón de vecinos del edificio activo con unidad, nombre y celular normalizado. Desde el panel lateral podés agregar un vecino nuevo o seleccionar una fila para editar sus datos o darlo de baja (con confirmación). La pantalla recuerda cómo impactan las mudanzas, los cambios de celular y las bajas sobre reclamos abiertos y sobre el vínculo con Telegram.
 
+### Expensas (`/expensas` y `/expensas/unidades/{id}`)
+
+- Ver cada liquidación emitida del edificio: total, variación con el mes anterior, vencimiento, deuda del edificio, los gastos con su factura, el peso de cada rubro y la cuenta de cada unidad.
+- Preparar la liquidación del mes: arranca con los gastos fijos sin factura de la anterior; se agregan gastos (con proveedor y fecha de la factura, o sin factura) o se quitan, y se ve cuánto le tocaría a cada unidad.
+- Emitirla con fecha de emisión y vencimiento: queda fija, el bot se la explica a los vecinos y a cada unidad se le carga su parte (motor de reglas). Hasta entonces, ni los vecinos ni el bot la ven. También se puede descartar.
+- Abrir la cuenta corriente de una unidad y registrar los pagos del vecino.
+
 ### Comunicados (`/comunicados`)
 
 Manda un mensaje por Telegram a los vecinos del edificio activo: a **todo el edificio** o solo a los vecinos que elijas de la lista (los que todavía no vincularon Telegram aparecen marcados y lo reciben cuando le escriban al bot). Para personalizarlo, escribí `{nombre}` o `{unidad}` en el texto y cada vecino lo recibe con sus datos (`{nombre}` es solo el nombre de pila: «Hola Juana», no el nombre completo). El botón **Mejorar con IA** reescribe el borrador en un tono claro y profesional (prompt `prompts/comunicado.v1.md`, consumo en el componente "Redacción de comunicados"); es solo una sugerencia que podés editar o deshacer con "Volver a mi versión". Antes de enviar, un diálogo muestra cómo le llega a un vecino y a cuántos; cada envío lleva una clave por lote, así un doble clic no lo duplica.
@@ -56,6 +63,7 @@ Administra el reglamento de copropiedad y las actas del edificio activo:
 - Avisa si el edificio no tiene reglamento vigente o si hay documentos pendientes de indexar, ofreciendo "Reintentar indexación".
 - Permite descargar el archivo original de cualquier documento y dar de baja actas activas con confirmación (el reglamento vigente solo se reemplaza subiendo uno nuevo).
 - El bloque **Subir un documento** ofrece plantillas descargables para Reglamento y Acta, valida el archivo `.md` y muestra línea por línea cualquier error de formato, o bien una vista previa de todos los artículos/puntos antes de confirmar.
+- También acepta el **PDF** del reglamento o del acta (con texto seleccionable): toma el texto y lo parte por artículos («Artículo 1°», «Art. 2», «ARTÍCULO PRIMERO») o por puntos del orden del día, sin pasar por un LLM, y muestra la misma vista previa. Si el PDF no dice su fecha, se escribe en «Fecha del documento». Se guarda el PDF como original para descargarlo.
 
 ### Consumo de IA (`/consumo`)
 

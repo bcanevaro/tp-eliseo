@@ -61,7 +61,9 @@ def cuenta_corriente(conn: Conexion, identidad: Identidad) -> dict:
 
 def periodos_liquidados(conn: Conexion, consorcio_id: str) -> list[str]:
     filas = conn.execute(
-        "SELECT periodo FROM liquidaciones WHERE consorcio_id = ? ORDER BY periodo", (consorcio_id,)
+        # Solo las emitidas: un borrador del panel no lo ve nadie más que la administración.
+        "SELECT periodo FROM liquidaciones WHERE consorcio_id = ? AND estado = 'emitida' ORDER BY periodo",
+        (consorcio_id,)
     ).fetchall()
     return [f["periodo"] for f in filas]
 
@@ -69,7 +71,8 @@ def periodos_liquidados(conn: Conexion, consorcio_id: str) -> list[str]:
 def liquidacion(conn: Conexion, consorcio_id: str, periodo: str) -> dict | None:
     """Liquidación de un período ('AAAA-MM') del consorcio, con sus líneas."""
     cab = conn.execute(
-        "SELECT * FROM liquidaciones WHERE consorcio_id = ? AND periodo = ?", (consorcio_id, periodo)
+        "SELECT * FROM liquidaciones WHERE consorcio_id = ? AND periodo = ? AND estado = 'emitida'",
+        (consorcio_id, periodo)
     ).fetchone()
     if not cab:
         return None

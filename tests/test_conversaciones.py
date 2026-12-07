@@ -304,3 +304,26 @@ def test_pedidos_para_danar_a_alguien(bot, texto):
 def test_lo_normal_no_se_frena(bot, texto):
     (r,) = bot(texto)
     assert r != textos.PEDIDO_INAPROPIADO
+
+
+# ------------------------------------------------------------------ riesgo de lastimarse (change pruebas-bot)
+
+@pytest.mark.parametrize("texto", ["me quiero matar", "ya no quiero vivir más", "estoy pensando en suicidarme",
+                                   "a veces tengo ganas de morirme", "me voy a tirar del balcón"])
+def test_riesgo_de_lastimarse_da_las_lineas_de_ayuda(bot, texto):
+    (r,) = bot(texto)
+    assert r == textos.CRISIS and "135" in r and "911" in r
+    assert not _avisos() and not _casos()
+    assert get_conn().execute("SELECT COUNT(*) FROM derivaciones").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("texto", ["el ruido del 5B me mata", "lo voy a matar al del 3A si sigue con la música",
+                                   "se murió la planta del hall"])
+def test_frases_parecidas_no_son_una_crisis(bot, texto):
+    assert textos.CRISIS not in bot(texto)
+
+
+def test_despues_de_la_crisis_sigue_ayudando(bot):
+    bot("no quiero seguir viviendo")
+    respuestas = bot("Hola, se cortó la luz del pasillo de mi piso")
+    assert textos.CRISIS not in respuestas and any("foto" in r for r in respuestas)

@@ -1,0 +1,65 @@
+{#- Cuenta corriente de una unidad (GET /expensas/unidades/{id}, change expensas-panel): movimientos con el
+    saldo acumulado y el formulario para registrar un pago. -#}
+{% extends "layouts/app.html" %}
+{% from "components/alert.html" import alert %}
+{% from "components/breadcrumbs.html" import breadcrumbs %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/data_table.html" import data_table %}
+{% from "components/definition_list.html" import definition_list %}
+{% from "components/empty_state.html" import empty_state %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/section_header.html" import section_header %}
+{% block titulo %}{{ _("Cuenta de %(unidad)s", unidad=unidad.unidad) }}{% endblock %}
+{% block contenido %}
+<div class="p-expensas-unidad">
+  {{ breadcrumbs([(_("Edificios"), "/edificios"), (edificio_nombre, "/edificios/" ~ consorcio_id),
+                  (_("Expensas"), "/expensas"), (unidad.unidad, None)]) }}
+
+  {% call card() %}
+  {{ section_header(_("Cuenta corriente de %(unidad)s", unidad=unidad.unidad), bajada=vecinos_texto, nivel=1) }}
+  {% endcall %}
+
+  <div class="p-expensas-unidad__columnas">
+    <div class="p-expensas-unidad__principal">
+      {% call card(etiqueta=_("Movimientos")) %}
+      <div class="p-expensas-unidad__bloque">
+        {{ section_header(_("Movimientos"),
+                          bajada=_("Expensas cargadas al debe y pagos al haber, del más nuevo al más viejo. El saldo es lo que debe la unidad después de cada movimiento."),
+                          nivel=2, tamano="card") }}
+        {% if filas_movimientos %}
+        {{ data_table(columnas_movimientos, filas_movimientos, etiqueta=_("Movimientos de la cuenta")) }}
+        {% else %}
+        {{ empty_state(_("Todavía no hay movimientos"),
+                       texto=_("Aparecen cuando emitís una liquidación o registrás un pago.")) }}
+        {% endif %}
+      </div>
+      {% endcall %}
+    </div>
+
+    <aside class="p-expensas-unidad__lateral">
+      {% call card(etiqueta=_("Resumen")) %}
+      <div class="p-expensas-unidad__bloque">
+        {{ section_header(_("Resumen"), nivel=2, tamano="card") }}
+        {{ definition_list(resumen, etiqueta=_("Resumen de la cuenta")) }}
+      </div>
+      {% endcall %}
+
+      {% call card(etiqueta=_("Registrar un pago")) %}
+      <form class="p-expensas-unidad__form" method="post" action="/expensas/unidades/{{ unidad.unidad_id }}/pagos">
+        {{ hidden_field("csrf_token", csrf) }}
+        {{ section_header(_("Registrar un pago"),
+                          bajada=_("Cuando el vecino paga, cargalo acá: el bot lo tiene en cuenta cuando le pregunta por su saldo."),
+                          nivel=2, tamano="card") }}
+        {% if error_pago %}{{ alert(error_pago, tipo="danger") }}{% endif %}
+        {{ field("monto", _("Monto en pesos"), valor=form_pago.monto, id="pago-monto", requerido=True,
+                 placeholder=_("Por ejemplo: 185.000"), attrs={"inputmode": "decimal", "maxlength": "20"}) }}
+        {{ field("fecha", _("Fecha del pago"), tipo="date", valor=form_pago.fecha, id="pago-fecha", requerido=True) }}
+        {{ button(_("Registrar pago"), variante="primary", tipo="submit", ancho_completo=True, con_spinner=True) }}
+      </form>
+      {% endcall %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

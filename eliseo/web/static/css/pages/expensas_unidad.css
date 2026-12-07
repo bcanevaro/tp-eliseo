@@ -1,0 +1,5 @@
+.p-expensas-unidad { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 1440px; margin: 0 auto; }
+.p-expensas-unidad__columnas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); width: 100%; min-width: 0; }
+.p-expensas-unidad__principal { flex: 2 1 560px; min-width: 0; max-width: 100%; }
+.p-expensas-unidad__lateral { display: flex; flex: 1 1 320px; flex-direction: column; gap: var(--space-4); min-width: 0; max-width: 100%; }
+.p-expensas-unidad__bloque, .p-expensas-unidad__form { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }

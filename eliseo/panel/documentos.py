@@ -6,21 +6,32 @@ la administración de la sesión. La validación, el guardado y la indexación e
 """
 from eliseo import archivos
 from eliseo import documentos as docs
+from eliseo import pdf_documentos as pdf
 from eliseo.cuentas import Sesion
 from eliseo.panel.servicio import NoEncontrado, _consorcio_de, _conn
 
-FORMATO = ("El documento tiene que ser un archivo de texto en Markdown (.md) con el formato del corpus: "
-           "la fecha en `<!-- fecha: AAAA-MM-DD -->` y una sección `## <ID> · <título>` por artículo "
-           "(`REG-<número>`) o por punto del acta (`ACTA-<fecha>#<punto>`). Descargá la plantilla para ver un ejemplo.")
+FORMATO = ("El documento tiene que ser un PDF con texto seleccionable o un archivo de texto en Markdown (.md) "
+           "con el formato del corpus: la fecha en `<!-- fecha: AAAA-MM-DD -->` y una sección `## <ID> · <título>` "
+           "por artículo (`REG-<número>`) o por punto del acta (`ACTA-<fecha>#<punto>`). Descargá la plantilla "
+           "para ver un ejemplo.")
 
 
-def _texto(contenido: bytes) -> str:
-    if contenido[:5] == b"%PDF-":
-        raise docs.DocumentoInvalido(docs.Revision("?", None, None, errores=[docs.Error(None, FORMATO)]))
+def _invalido(mensaje: str) -> docs.DocumentoInvalido:
+    return docs.DocumentoInvalido(docs.Revision("?", None, None, errores=[docs.Error(None, mensaje)]))
+
+
+def _texto(contenido: bytes, tipo: str = "Reglamento", fecha: str | None = None) -> str:
+    """El documento en el formato del corpus. Un PDF se convierte (`eliseo.pdf_documentos`, sin LLM);
+    `fecha` (AAAA-MM-DD, opcional) es la que escribió la administración, por si el PDF no la dice."""
+    if pdf.es_pdf(contenido):
+        try:
+            return pdf.a_markdown(tipo, pdf.texto(contenido), fecha_doc=fecha or None)
+        except pdf.ErrorPdf as e:
+            raise _invalido(str(e)) from None
     try:
         return contenido.decode("utf-8-sig")
     except UnicodeDecodeError:
-        raise docs.DocumentoInvalido(docs.Revision("?", None, None, errores=[docs.Error(None, FORMATO)])) from None
+        raise _invalido(FORMATO) from None
 
 
 def listar(sesion: Sesion, consorcio_id: str, conn=None) -> list[dict]:
@@ -33,22 +44,25 @@ def listar(sesion: Sesion, consorcio_id: str, conn=None) -> list[dict]:
            ORDER BY CASE estado WHEN 'activo' THEN 0 ELSE 1 END, tipo DESC, fecha""", (consorcio_id,)).fetchall()]
 
 
-def revisar(sesion: Sesion, consorcio_id: str, tipo: str, contenido: bytes, conn=None) -> docs.Revision:
+def revisar(sesion: Sesion, consorcio_id: str, tipo: str, contenido: bytes, conn=None,
+            fecha: str | None = None) -> docs.Revision:
     """La vista previa: el documento partido como lo va a usar el sistema, o los errores. No guarda nada."""
     conn = _conn(conn)
     _consorcio_de(conn, sesion, consorcio_id)
     try:
-        texto = _texto(contenido)
+        texto = _texto(contenido, tipo, fecha)
     except docs.DocumentoInvalido as e:
         return e.revision
     return docs.revisar(conn, consorcio_id, tipo, texto)
 
 
 def confirmar(sesion: Sesion, consorcio_id: str, tipo: str, contenido: bytes, nombre_archivo: str,
-              conn=None, index=None) -> int:
+              conn=None, index=None, fecha: str | None = None) -> int:
+    """Guarda el documento. De un PDF se guarda el texto convertido (lo que usan los agentes) y el PDF
+    como original, para descargarlo."""
     conn = _conn(conn)
     _consorcio_de(conn, sesion, consorcio_id)
-    return docs.confirmar(conn, consorcio_id, tipo, _texto(contenido), nombre_archivo=nombre_archivo,
+    return docs.confirmar(conn, consorcio_id, tipo, _texto(contenido, tipo, fecha), nombre_archivo=nombre_archivo,
                           original=contenido, subido_por=sesion.email, index=index)
 
 

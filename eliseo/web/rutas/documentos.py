@@ -59,6 +59,7 @@ class RevisionesPendientes:
         contenido: bytes,
         nombre_archivo: str,
         ref: str,
+        fecha: str | None = None,
     ) -> str:
         self._limpiar()
         del_sid = sorted(
@@ -75,6 +76,7 @@ class RevisionesPendientes:
             "contenido": contenido,
             "nombre_archivo": nombre_archivo,
             "ref": ref,
+            "fecha": fecha,
             "creado": time.time(),
         }
         return rid
@@ -417,7 +419,7 @@ def descargar_original(doc_id: int, sesion: Sesion = Depends(sesion_actual)):
     nombre, contenido = panel_docs.original(sesion, doc_id)
     return Response(
         content=contenido,
-        media_type="text/markdown; charset=utf-8",
+        media_type="application/pdf" if contenido[:5] == b"%PDF-" else "text/markdown; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{_nombre_seguro(nombre)}"'},
     )
 
@@ -435,7 +437,7 @@ async def revisar(
     if archivo is None or not hasattr(archivo, "read"):
         return _respuesta_error_subida(
             request, sesion, consorcio_id, tipo=tipo,
-            errores=[_("Elegí un archivo Markdown (.md) para revisar.")],
+            errores=[_("Elegí un archivo PDF o Markdown (.md) para revisar.")],
         )
     contenido = await archivo.read()
     nombre_archivo = (getattr(archivo, "filename", None) or "").strip() or f"{tipo.lower()}.md"
@@ -445,7 +447,9 @@ async def revisar(
             errores=[_("El archivo está vacío.")],
         )
 
-    rev = panel_docs.revisar(sesion, consorcio_id, tipo, contenido)
+    # La fecha del formulario solo se usa con un PDF que no la dice (eliseo.pdf_documentos).
+    fecha = str(form.get("fecha") or "").strip() or None
+    rev = panel_docs.revisar(sesion, consorcio_id, tipo, contenido, fecha=fecha)
     if not rev.ok:
         return _respuesta_error_subida(
             request, sesion, consorcio_id, tipo=tipo,
@@ -453,7 +457,8 @@ async def revisar(
         )
 
     sid = request.session.get("sid", "")
-    rid = _revisiones(request).guardar(sid, consorcio_id, tipo, contenido, nombre_archivo, rev.ref or tipo.upper())
+    rid = _revisiones(request).guardar(sid, consorcio_id, tipo, contenido, nombre_archivo, rev.ref or tipo.upper(),
+                                       fecha=fecha)
     lista = panel_docs.listar(sesion, consorcio_id)
     tiene_reglamento = any(d["estado"] == "activo" and d["tipo"] == "Reglamento" for d in lista)
     vista = _armar_revision(
@@ -492,6 +497,7 @@ async def confirmar(
             pendiente["tipo"],
             pendiente["contenido"],
             pendiente["nombre_archivo"],
+            fecha=pendiente.get("fecha"),
         )
     except docs.DocumentoInvalido as exc:
         _revisiones(request).borrar(sid, revision_id)

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Versión | 0.9 |
-| Última actualización | 2026-12-05 |
+| Versión | 0.10 |
+| Última actualización | 2026-12-07 |
 | Estado | Borrador para revisión |
 | Dueño | Federico Viera |
 | Referencia visual | Canvas "Eliseo Panel": https://claude.ai/artifact/GbJ7qRPxrvfuYgpvJXw4jv |
@@ -165,7 +165,7 @@ Prioridad MoSCoW: **M** = Must, **S** = Should, **C** = Could.
 - **FR-098 (M)** Given un documento, When el administrador elige "Original", Then se descarga el archivo de `documentos.original` con su nombre de archivo.
 - **FR-099 (M)** Given un acta activa, When el administrador elige "Dar de baja" y confirma en el diálogo, Then se llama a `documentos.dar_de_baja` y la fila pasa a "De baja"; un reglamento no ofrece esa acción.
 - **FR-100 (M)** Given el bloque "Subir un documento", When el administrador elige el tipo (Reglamento o Acta), Then puede descargar la plantilla de ese tipo.
-- **FR-101 (M)** Given un archivo `.md` subido, When el administrador lo envía, Then se llama a `documentos.revisar`; si hay errores, se listan con su línea y no se ofrece guardar.
+- **FR-101 (M)** Given un archivo `.md` o un PDF con texto subido (el PDF se convierte al formato del corpus con `eliseo.pdf_documentos`, change `documentos-pdf`; un campo opcional da la fecha si el PDF no la dice), When el administrador lo envía, Then se llama a `documentos.revisar`; si hay errores, se listan con su línea y no se ofrece guardar.
 - **FR-102 (M)** Given una revisión sin errores, When se muestra, Then incluye referencia, fecha, cantidad de artículos o puntos y una tabla con id, título, qué modifica y el comienzo del texto; si es un reglamento y hay uno vigente, aparece "Este reglamento va a reemplazar al vigente."
 - **FR-103 (M)** Given la revisión, When el administrador elige "Confirmar", Then se llama a `documentos.confirmar`, el botón muestra progreso hasta la respuesta y aparece "<ref> guardado: el bot ya lo usa."; "Cancelar" vuelve al formulario vacío sin guardar nada.
 
@@ -204,6 +204,16 @@ Agregada después de la migración desde Streamlit (no existía en el panel ante
 - **FR-124 (M)** Given llamadas de modelos sin precio, When se muestra la página, Then aparece un `alert` de tipo `warning` con cuántas no suman al costo.
 - **FR-125 (M)** Given un período sin consumo, When se muestra la página, Then aparece el estado vacío "Todavía no hay consumo en este período" y no se dibujan métricas ni gráficos.
 - **FR-126 (M)** Given la página, When se muestra, Then termina con el `alert` "Cómo se calcula": precio de lista por millón de tokens, sin Pinecone ni el servidor, y la unidad funcional llevada a 30 días.
+
+### 4.15 Expensas (`/expensas`, change `expensas-panel`)
+
+Spec de comportamiento: `openspec/changes/expensas-panel/specs/expensas-panel/spec.md`. Es una sección del edificio activo: va en las píldoras del edificio (`subnav_edificio`) entre Vecinos y Comunicados.
+
+- **FR-127 (M)** Given una sesión válida con edificio activo, When el administrador abre `/expensas`, Then ve una tarjeta con las liquidaciones del edificio en `nav_pills` (las 6 más nuevas; el borrador dice "· borrador") y, si no hay borrador, el botón "Preparar la liquidación de <mes>". `?periodo=AAAA-MM` elige una; sin período o con uno que no existe, se muestra el borrador o, si no hay, la última emitida. `GET /edificios/{id}/expensas` activa ese edificio y redirige.
+- **FR-128 (M)** Given una liquidación emitida, When se muestra, Then incluye cuatro `metric_tile` (total con la fecha de emisión; variación con la anterior; vencimiento; deuda del edificio con el `badge` "N unidades deben" `danger` o "Todas al día" `ok`), los gastos en `data_table` (rubro, concepto, factura o "Sin factura", monto y el total al pie), el peso de cada rubro en `share_list` y las cuentas por unidad en `data_table` (unidad enlazada a su cuenta, vecinos, coeficiente, expensa del período y saldo como `badge`).
+- **FR-129 (M)** Given un borrador, When se muestra, Then incluye un `alert` `info` que dice que los vecinos y el bot todavía no lo ven, los gastos con un `icon_button` para quitar cada uno, el formulario "Agregar un gasto" (rubro, concepto, monto, proveedor y fecha de la factura opcionales), un resumen con el botón "Emitir liquidación", el reparto previo por unidad y un `danger_disclosure` para descartarlo. Agregar y quitar responden el bloque `#expensas-contenido` por HTMX con un `toast`; un error vuelve con el mensaje y lo escrito (422).
+- **FR-130 (M)** Given el botón "Emitir liquidación", When se usa, Then abre un `confirm_dialog` con la fecha de emisión (hoy) y el vencimiento (10 días después). Confirmar emite (303 al período, `toast`); un error vuelve a abrir el diálogo con el mensaje (422). "Descartar" pasa por un `confirm_dialog` destructivo.
+- **FR-131 (M)** Given `/expensas/unidades/{unidad_id}` de una unidad del edificio activo, When se abre, Then muestra los movimientos de la más nueva a la más vieja (fecha, concepto, debe, haber, saldo), un resumen (saldo, coeficiente, vecinos) y el formulario "Registrar un pago" (monto, con la deuda sugerida, y fecha); una unidad de otro edificio o de otra administración da 404. Cambiar de edificio desde esta página vuelve a `/expensas`.
 
 ## 5. Business Rules
 
@@ -373,6 +383,8 @@ Pares de contraste que verifica NFR-003: `--color-text`, `--color-text-2` y `--c
 | `GET /documentos`, `GET /documentos/plantilla/{tipo}`, `GET /documentos/{doc_id}/original`, `POST /documentos/revisar`, `POST /documentos/confirmar`, `POST /documentos/{doc_id}/baja`, `POST /documentos/reintentar` | Documentos | 095–103 |
 | `GET /configuracion`, `POST /configuracion/codigo-avisos` | Chat de avisos y cuenta | 105, 106 |
 | `GET /consumo` (query `periodo`) | Consumo de IA de la administración | 120–126 |
+| `GET /expensas` (query `periodo`), `GET /edificios/{id}/expensas`, `POST /expensas/preparar`, `POST /expensas/gastos`, `POST /expensas/gastos/{id}/quitar`, `POST /expensas/emitir`, `POST /expensas/descartar` | Liquidaciones del edificio: ver, preparar, emitir y descartar | 127–130 |
+| `GET /expensas/unidades/{id}`, `POST /expensas/unidades/{id}/pagos` | Cuenta corriente de una unidad y registro de pagos | 131 |
 | `GET /simulador`, `POST /simulador/mensaje` | Simulador (solo con `ELISEO_DEMO=1`) | 110–113 |
 
 `POST /vecinos/seleccion` recibe el teléfono en un campo oculto y no modifica nada; es POST solo para que el teléfono no viaje en la URL (BR-005), y como no modifica datos no exige el token de BR-004.
@@ -554,6 +566,7 @@ Ninguna.
 
 ## Changelog
 
+- 0.10 (2026-12-07): §4.15 Expensas (FR-127 a FR-131) y sus rutas en §7.5 (change `expensas-panel`).
 - 0.8 (2026-12-02): §7.3 suma los valores del canvas que usa el diálogo de confirmación: `--color-backdrop` y `--shadow-dialog`.
 - 0.7 (2026-12-02): §7.3 suma los valores del canvas que usa el corte del edificio: `--color-cell-border`, `--color-elevation-roof`, `--color-elevation-pb`, `--radius-swatch`, `--radius-roof`, `--radius-cell` y `--shadow-cell-selected`.
 - 0.6 (2026-12-02): §7.3 suma los valores del canvas que usa la bandeja: `--color-on-brand-muted`, `--color-on-brand-ghost`, `--color-brand-soft-border`, `--color-surface-hover` y `--space-0-25`; BR-022 y NFR-003 los incluyen.

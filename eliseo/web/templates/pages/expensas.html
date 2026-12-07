@@ -1,0 +1,28 @@
+{#- Expensas del edificio activo (GET /expensas, change expensas-panel): liquidaciones emitidas y la que
+    está en preparación. -#}
+{% extends "layouts/app.html" %}
+{% from "components/breadcrumbs.html" import breadcrumbs %}
+{% from "components/card.html" import card %}
+{% from "components/nav_pills.html" import nav_pills %}
+{% from "components/section_header.html" import section_header %}
+{% block titulo %}{{ _("Expensas") }}{% endblock %}
+{% block contenido %}
+<div class="p-expensas">
+  {{ breadcrumbs([(_("Edificios"), "/edificios"), (edificio_nombre, "/edificios/" ~ consorcio_id), (_("Expensas"), None)]) }}
+
+  {% call card() %}
+  <div class="p-expensas__encabezado">
+    {{ section_header(
+      _("Expensas de %(edificio)s", edificio=edificio_nombre),
+      bajada=_("Prepará la liquidación de cada mes con sus gastos y emitila: el bot se la explica a los vecinos y a cada unidad se le carga su parte."),
+      nivel=1,
+    ) }}
+    {{ nav_pills(subnav, activo="expensas", etiqueta=_("Secciones del edificio")) }}
+  </div>
+  {% endcall %}
+
+  <div class="p-expensas__contenido" id="expensas-contenido">
+    {% include "partials/expensas_contenido.html" %}
+  </div>
+</div>
+{% endblock %}

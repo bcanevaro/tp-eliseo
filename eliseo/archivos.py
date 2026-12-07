@@ -41,7 +41,8 @@ def guardar(consorcio_id: str, doc_id: int, nombre: str, contenido: bytes) -> st
     """Guarda el original y devuelve la ruta para la base."""
     relativa = f"{consorcio_id}/{doc_id}-{_seguro(nombre)}"
     if _con_storage():
-        _storage().upload(relativa, contenido, {"content-type": "text/markdown", "upsert": "true"})
+        mime = "application/pdf" if contenido[:5] == b"%PDF-" else "text/markdown"
+        _storage().upload(relativa, contenido, {"content-type": mime, "upsert": "true"})
         return f"storage:{relativa}"
     destino = dir_local() / relativa
     destino.parent.mkdir(parents=True, exist_ok=True)

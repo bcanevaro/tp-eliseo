@@ -79,12 +79,20 @@
 
       {{ field(
         "archivo",
-        _("Archivo Markdown (.md)"),
+        _("Archivo (PDF o Markdown)"),
         tipo="file",
         id="doc-archivo",
         requerido=True,
-        ayuda=_("Un reglamento nuevo reemplaza al vigente. Descargá la plantilla para ver el formato."),
-        attrs={"accept": ".md,text/markdown,text/plain"},
+        ayuda=_("Del PDF se toma el texto y se parte por artículos («Artículo 1°», «Art. 2») o por puntos del orden del día; revisá la vista previa antes de confirmar. Un reglamento nuevo reemplaza al vigente."),
+        attrs={"accept": ".pdf,.md,application/pdf,text/markdown,text/plain"},
+      ) }}
+
+      {{ field(
+        "fecha",
+        _("Fecha del documento (opcional)"),
+        tipo="date",
+        id="doc-fecha",
+        ayuda=_("Solo para un PDF que no dice su fecha. En un Markdown se usa la del archivo."),
       ) }}
 
       {% if errores_revision %}
