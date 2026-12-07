@@ -88,8 +88,9 @@ def test_acta_que_modifica_un_articulo_inexistente(edificio):
 
 # Scenario: Archivo que no es del formato
 def test_pdf_y_markdown_sin_secciones(edificio):
+    # Un PDF con texto se convierte (tests/test_pdf_documentos.py); uno dañado da un error claro.
     pdf = panel_docs.revisar(sesion_demo(), edificio, "Reglamento", b"%PDF-1.7 binario")
-    assert not pdf.ok and "Markdown" in str(pdf.errores[0])
+    assert not pdf.ok and "dañado" in str(pdf.errores[0])
     (error,) = _errores(edificio, "Reglamento", "# Reglamento\n\n<!-- fecha: 2001-03-01 -->\n\nTexto suelto.\n")
     assert "plantilla" in error
 

@@ -128,6 +128,9 @@ def respuesta_codigo(ident: Identidad, texto: str) -> RespuestaGastos:
 
     if any(p in t for p in ["debo", "deuda", "saldo", "mi cuenta", "cuenta corriente", "adeudo", "estoy al dia"]):
         cc = lectura.cuenta_corriente(conn, ident)
+        if not cc["movimientos"]:  # edificio nuevo: todavía no se emitió ninguna liquidación
+            return RespuestaGastos(respuesta=f"La cuenta de tu unidad ({ident.unidad}) todavía no tiene movimientos: "
+                                             "no hay expensas emitidas ni pagos registrados.")
         ultimo = cc["movimientos"][-1]
         estado = "estás al día" if cc["saldo_deudor"] <= 0 else f"tenés un saldo deudor de {pesos(cc['saldo_deudor'])}"
         return RespuestaGastos(
@@ -136,6 +139,9 @@ def respuesta_codigo(ident: Identidad, texto: str) -> RespuestaGastos:
                                monto=ultimo["debe"] or ultimo["haber"], comprobante=None)])
 
     periodos = lectura.periodos_liquidados(conn, ident.consorcio_id)
+    if not periodos:  # edificio nuevo: la administración todavía no emitió ninguna liquidación en el panel
+        return RespuestaGastos(respuesta="Todavía no hay expensas liquidadas para tu edificio. Cuando la "
+                                         "administración emita la primera liquidación, te la puedo explicar.")
     periodo = periodo_mencionado(ident, texto)
     if periodo and periodo.startswith("sin-liquidar"):
         return RespuestaGastos(respuesta=f"Ese mes todavía no está liquidado. El último liquidado es "

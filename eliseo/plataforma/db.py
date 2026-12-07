@@ -96,7 +96,10 @@ CREATE TABLE IF NOT EXISTS liquidaciones (
     periodo TEXT NOT NULL,
     fecha_emision TEXT NOT NULL,
     vencimiento TEXT NOT NULL,
-    total TEXT NOT NULL
+    total TEXT NOT NULL,
+    -- 'borrador' mientras la administración la prepara en el panel (no la ve el bot); 'emitida' después
+    -- (change expensas-panel).
+    estado TEXT NOT NULL DEFAULT 'emitida'
 );
 CREATE TABLE IF NOT EXISTS lineas_liquidacion (
     id {id},
@@ -383,6 +386,7 @@ _COLUMNAS_NUEVAS = {
                    ("activo", "INTEGER NOT NULL DEFAULT 1")],
     "casos": [("grupo_id", "INTEGER")],
     "derivaciones": [("grupo_id", "INTEGER")],
+    "liquidaciones": [("estado", "TEXT NOT NULL DEFAULT 'emitida'")],
 }
 
 

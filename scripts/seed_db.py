@@ -50,7 +50,8 @@ def cargar_consorcio(conn, datos: dict) -> None:
 
     for liq in datos["liquidaciones"]:
         total = sum(Decimal(l["monto"]) for l in liq["lineas"])
-        conn.execute("INSERT INTO liquidaciones VALUES (?, ?, ?, ?, ?, ?)",
+        conn.execute("INSERT INTO liquidaciones (liq_id, consorcio_id, periodo, fecha_emision, vencimiento, total)"
+                     " VALUES (?, ?, ?, ?, ?, ?)",
                      (liq["liq_id"], cid, liq["periodo"], liq["fecha_emision"], liq["vencimiento"], f"{total:.2f}"))
         for orden, l in enumerate(liq["lineas"], 1):
             conn.execute("INSERT INTO lineas_liquidacion (liq_id, orden, rubro, concepto, monto, comprobante) VALUES (?, ?, ?, ?, ?, ?)",

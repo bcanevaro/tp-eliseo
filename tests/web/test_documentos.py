@@ -207,7 +207,7 @@ def test_vc101_acta_con_id_repetido_lista_error_con_linea_y_sin_confirmar(
     assert 'action="/documentos/confirmar"' not in r.text
     assert ">Confirmar<" not in r.text
 
-    # PDF binario también da 422 sin Confirmar.
+    # Un PDF dañado también da 422 sin Confirmar (uno con texto se convierte: test_vc101b).
     r_pdf = post_csrf(
         cliente_admin,
         "/documentos/revisar",
@@ -216,8 +216,33 @@ def test_vc101_acta_con_id_repetido_lista_error_con_linea_y_sin_confirmar(
         headers=HX,
     )
     assert r_pdf.status_code == 422
-    assert "Markdown" in r_pdf.text
+    assert "dañado" in r_pdf.text
     assert ">Confirmar<" not in r_pdf.text
+
+
+def test_vc101b_reglamento_en_pdf_se_convierte_y_se_guarda_con_su_original(
+    edificios_extra, cliente_admin, post_csrf, monkeypatch,
+):
+    from tests.pdf_simple import pdf_con_texto
+
+    _simular_pinecone(monkeypatch, False)
+    cid = edificios_extra["CORRIENTES"]
+    _activar(cliente_admin, post_csrf, cid)
+    contenido = pdf_con_texto([["Reglamento de copropiedad", "ARTÍCULO 1°: OBJETO. Regula el uso del edificio.",
+                                "ARTÍCULO 2°: Mascotas. Se permiten animales domésticos."]])
+    sin_fecha = post_csrf(cliente_admin, "/documentos/revisar", {"tipo": "Reglamento"},
+                          files={"archivo": ("reglamento.pdf", contenido, "application/pdf")}, headers=HX)
+    assert sin_fecha.status_code == 422 and "Falta la fecha del documento" in sin_fecha.text
+    r = post_csrf(cliente_admin, "/documentos/revisar", {"tipo": "Reglamento", "fecha": "1998-06-15"},
+                  files={"archivo": ("reglamento.pdf", contenido, "application/pdf")}, headers=HX)
+    assert r.status_code == 200, r.text
+    assert "2 artículos" in r.text and "REG-2" in r.text and "Mascotas" in r.text and "15/06/1998" in r.text
+    rid = re.search(r'name="revision_id" value="([^"]+)"', r.text).group(1)
+    r = post_csrf(cliente_admin, "/documentos/confirmar", {"revision_id": rid}, headers=HX)
+    assert r.status_code == 200 and "REGLAMENTO guardado" in r.headers.get("HX-Trigger", "")
+    doc = next(d for d in panel_docs.listar(sesion_demo(), cid) if d["estado"] == "activo")
+    original = cliente_admin.get(f"/documentos/{doc['doc_id']}/original")
+    assert original.headers["content-type"] == "application/pdf" and original.content == contenido
 
 
 # ------------------------------------------------------------------ VC-102

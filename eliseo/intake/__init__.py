@@ -42,6 +42,20 @@ _INAPROPIADO = re.compile(
 URGENCIA_INAPROPIADO = re.compile(r"\b(cadaver|cadaveres|un muerto|sin vida)\b")
 
 
+# Señales de que la persona puede estar en riesgo de lastimarse (change pruebas-bot). Van antes que todo
+# lo demás y sin LLM: ante la duda, mejor dar las líneas de ayuda a alguien que exageraba que no dárselas a
+# alguien que las necesitaba. Son frases en primera persona: "el ruido me mata" o "lo voy a matar" no.
+_CRISIS = re.compile(
+    r"\b(me quiero (matar|morir|suicidar)|quiero (morirme|suicidarme)|me voy a (matar|suicidar)|"
+    r"pienso en (matarme|suicidarme)|suicidarme|quitarme la vida|no quiero (vivir|seguir viviendo)|"
+    r"(ganas|deseos) de (morirme|matarme|desaparecer)|me voy a tirar (del|de la|por la) "
+    r"(balcon|terraza|ventana)|terminar con (mi vida|todo esto de una vez)|no vale la pena (vivir|seguir))")
+
+
+def es_crisis_por_palabras(texto: str | None) -> bool:
+    return bool(texto) and bool(_CRISIS.search(normalizar(texto)))
+
+
 def es_inapropiado_por_palabras(texto: str | None) -> bool:
     return bool(texto) and bool(_INAPROPIADO.search(normalizar(texto)))
 

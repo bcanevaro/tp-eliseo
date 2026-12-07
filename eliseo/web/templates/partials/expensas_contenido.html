@@ -1,0 +1,191 @@
+{#- Cuerpo de /expensas (adentro de #expensas-contenido; change expensas-panel): los períodos y la
+    liquidación elegida. Emitida: métricas, gastos, rubros y cuentas por unidad. Borrador: gastos
+    editables, el formulario para agregar uno, el reparto previo y los diálogos para emitir o descartar.
+    Agregar y quitar un gasto reemplazan este bloque por HTMX. Contexto: el de
+    `eliseo.web.expensas.contexto` y `csrf`. -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/confirm_dialog.html" import confirm_dialog %}
+{% from "components/danger_disclosure.html" import danger_disclosure %}
+{% from "components/data_table.html" import data_table %}
+{% from "components/definition_list.html" import definition_list %}
+{% from "components/empty_state.html" import empty_state %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/metric_tile.html" import metric_tile %}
+{% from "components/nav_pills.html" import nav_pills %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/share_list.html" import share_list %}
+{% call card() %}
+<div class="p-expensas__periodos">
+  {% if periodos_nav %}
+  {{ nav_pills(periodos_nav, activo=periodo, etiqueta=_("Liquidaciones")) }}
+  {% else %}
+  {{ section_header(_("Todavía no hay liquidaciones"),
+                    bajada=_("Prepará la primera con los gastos del mes: sueldo del encargado, abonos, servicios y reparaciones."),
+                    nivel=2, tamano="card") }}
+  {% endif %}
+  {% if puede_preparar %}
+  <form method="post" action="/expensas/preparar">
+    {{ hidden_field("csrf_token", csrf) }}
+    {{ button(texto_preparar, variante="secondary" if periodos_nav else "primary", tipo="submit", icono="mas",
+              con_spinner=True) }}
+  </form>
+  {% endif %}
+</div>
+{% endcall %}
+
+{% if liq and not es_borrador %}
+<div class="p-expensas__metricas">
+  {% for m in metricas %}
+  {{ metric_tile(m.etiqueta, m.valor, nota=m.nota, estado=m.estado) }}
+  {% endfor %}
+</div>
+
+<div class="p-expensas__columnas">
+  <div class="p-expensas__principal">
+    {% call card(etiqueta=_("Gastos del período")) %}
+    <div class="p-expensas__bloque">
+      {{ section_header(_("Gastos de %(periodo)s", periodo=titulo_periodo),
+                        bajada=_("Lo que el bot les muestra a los vecinos cuando preguntan por las expensas."),
+                        nivel=2, tamano="card") }}
+      {{ data_table(columnas_gastos, filas_gastos(csrf), etiqueta=_("Gastos del período"), pie=pie_gastos) }}
+    </div>
+    {% endcall %}
+  </div>
+  <aside class="p-expensas__lateral">
+    {% call card(etiqueta=_("Por rubro")) %}
+    <div class="p-expensas__bloque">
+      {{ section_header(_("Por rubro"), bajada=_("Cuánto pesa cada rubro en el total."), nivel=2, tamano="card") }}
+      {{ share_list(por_rubro, etiqueta=_("Gastos por rubro")) }}
+    </div>
+    {% endcall %}
+  </aside>
+</div>
+
+{% call card(etiqueta=_("Cuentas por unidad")) %}
+<div class="p-expensas__bloque">
+  {{ section_header(_("Cuentas por unidad"),
+                    bajada=_("Lo que se le cargó a cada unidad en este período y su saldo de hoy. Entrá a una para ver sus movimientos o registrar un pago."),
+                    nivel=2, tamano="card") }}
+  {{ data_table(columnas_cuentas, filas_cuentas, etiqueta=_("Cuentas por unidad")) }}
+</div>
+{% endcall %}
+
+{% elif liq %}
+{{ alert(
+  _("Los vecinos y el bot todavía no la ven. Cuando la emitas, queda fija y a cada unidad se le carga su parte según su coeficiente."),
+  tipo="info",
+  titulo=_("Liquidación de %(periodo)s en preparación", periodo=titulo_periodo),
+) }}
+
+<div class="p-expensas__columnas">
+  <div class="p-expensas__principal">
+    {% call card(etiqueta=_("Gastos del período")) %}
+    <div class="p-expensas__bloque">
+      {{ section_header(_("Gastos de %(periodo)s", periodo=titulo_periodo),
+                        bajada=_("Los gastos fijos sin factura se copian de la liquidación anterior: revisá que los montos sigan siendo los mismos."),
+                        nivel=2, tamano="card") }}
+      {% if liq.lineas %}
+      {{ data_table(columnas_gastos, filas_gastos(csrf), etiqueta=_("Gastos del período"), pie=pie_gastos) }}
+      {% else %}
+      {{ empty_state(_("Todavía no hay gastos"), texto=_("Agregá el primero con el formulario de abajo.")) }}
+      {% endif %}
+
+      <form class="p-expensas__form" method="post" action="/expensas/gastos"
+            hx-post="/expensas/gastos" hx-target="#expensas-contenido" hx-swap="innerHTML">
+        {{ hidden_field("csrf_token", csrf) }}
+        {{ section_header(_("Agregar un gasto"),
+                          bajada=_("Si tiene factura, escribí el proveedor: queda como comprobante y el bot puede citarla."),
+                          nivel=3, tamano="card") }}
+        {% if error_gasto %}{{ alert(error_gasto, tipo="danger") }}{% endif %}
+        <div class="p-expensas__campos">
+          {{ field("rubro", _("Rubro"), tipo="select", valor=form_gasto.rubro, opciones=rubros_opciones,
+                   id="gasto-rubro", requerido=True) }}
+          {{ field("concepto", _("Concepto"), valor=form_gasto.concepto, id="gasto-concepto", requerido=True,
+                   placeholder=_("Por ejemplo: Abono de mantenimiento del ascensor"), attrs={"maxlength": "120"}) }}
+          {{ field("monto", _("Monto en pesos"), valor=form_gasto.monto, id="gasto-monto", requerido=True,
+                   placeholder=_("Por ejemplo: 185.000"), attrs={"inputmode": "decimal", "maxlength": "20"}) }}
+          {{ field("proveedor", _("Proveedor (si tiene factura)"), valor=form_gasto.proveedor, id="gasto-proveedor",
+                   placeholder=_("Por ejemplo: Ascensores Del Plata SRL"), attrs={"maxlength": "80"}) }}
+          {{ field("fecha_factura", _("Fecha de la factura"), tipo="date", valor=form_gasto.fecha_factura,
+                   id="gasto-fecha") }}
+        </div>
+        <div class="p-expensas__acciones">
+          {{ button(_("Agregar gasto"), variante="secondary", tipo="submit", icono="mas", con_spinner=True) }}
+        </div>
+      </form>
+    </div>
+    {% endcall %}
+  </div>
+
+  <aside class="p-expensas__lateral">
+    {% call card(etiqueta=_("Emitir la liquidación")) %}
+    <div class="p-expensas__bloque">
+      {{ section_header(_("Emitir la liquidación"), nivel=2, tamano="card") }}
+      {{ definition_list(resumen_borrador, etiqueta=_("Resumen de la liquidación")) }}
+      {% if error_reparto %}
+      {{ alert(error_reparto, tipo="danger") }}
+      {% elif not liq.lineas %}
+      {{ alert(_("Agregá al menos un gasto para poder emitirla."), tipo="warning") }}
+      {% endif %}
+      {% if puede_emitir %}
+      {{ button(_("Emitir liquidación"), variante="primary", tipo="button", icono="enviar", ancho_completo=True,
+                attrs={"data-abre-dialogo": "dialogo-emitir"}) }}
+      {% endif %}
+    </div>
+    {% endcall %}
+
+    {% if filas_reparto %}
+    {% call card(etiqueta=_("Cómo se reparte")) %}
+    <div class="p-expensas__bloque">
+      {{ section_header(_("Cómo se reparte"), bajada=_("Lo que le va a tocar a cada unidad si la emitís así."),
+                        nivel=2, tamano="card") }}
+      {{ data_table(columnas_reparto, filas_reparto, etiqueta=_("Reparto por unidad")) }}
+    </div>
+    {% endcall %}
+    {% endif %}
+
+    {% call danger_disclosure(
+      _("Descartar esta liquidación"),
+      texto=_("Se borran todos sus gastos y las facturas cargadas para ella. Las liquidaciones emitidas no se tocan."),
+    ) %}
+    {{ button(_("Descartar"), variante="destructive", tipo="button", attrs={"data-abre-dialogo": "dialogo-descartar"}) }}
+    {% endcall %}
+  </aside>
+</div>
+
+{% if puede_emitir %}
+{% call confirm_dialog(
+  "dialogo-emitir",
+  _("¿Emitir la liquidación de %(periodo)s?", periodo=titulo_periodo),
+  "/expensas/emitir",
+  csrf,
+  cuerpo=_("Después no se puede modificar: el bot se la muestra a los vecinos y a cada unidad se le carga su parte en la cuenta corriente."),
+  texto_confirmar=_("Sí, emitir"),
+  con_spinner=True,
+  attrs={"data-confirm-dialog": "auto" if abrir_emision else "manual"},
+  campos_en_form=True,
+) %}
+  {% if error_emision %}{{ alert(error_emision, tipo="danger") }}{% endif %}
+  <div class="p-expensas__fechas">
+    {{ field("fecha_emision", _("Fecha de emisión"), tipo="date", valor=form_emision.fecha_emision,
+             id="emision-fecha", requerido=True) }}
+    {{ field("vencimiento", _("Vencimiento"), tipo="date", valor=form_emision.vencimiento, id="emision-vencimiento",
+             requerido=True) }}
+  </div>
+{% endcall %}
+{% endif %}
+
+{{ confirm_dialog(
+  "dialogo-descartar",
+  _("¿Descartar la liquidación de %(periodo)s?", periodo=titulo_periodo),
+  "/expensas/descartar",
+  csrf,
+  cuerpo=_("Se borran todos sus gastos y las facturas cargadas para ella. No se puede deshacer."),
+  texto_confirmar=_("Sí, descartar"),
+  destructivo=True,
+  attrs={"data-confirm-dialog": "manual"},
+) }}
+{% endif %}

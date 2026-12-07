@@ -62,6 +62,13 @@ PREGUNTAS_RECLAMO = {
     "gotea": "¿Llega a gotear o por ahora es una mancha?",
 }
 
+# La persona puede estar en riesgo (change pruebas-bot): lo primero son las líneas de ayuda. Números del
+# Centro de Asistencia al Suicida (asistenciaalsuicida.org.ar), verificados el 07/12/2026.
+CRISIS = ("Lamento mucho que te sientas así, y gracias por decirlo. No tenés que pasar por esto en soledad: podés hablar ahora, "
+          "gratis y en forma anónima, con la Línea de Prevención del Suicidio al 135 (desde CABA y GBA) o al "
+          "(011) 5275-1135 / 0800 345 1435 desde todo el país. Si estás en peligro en este momento, llamá al 911.\n\n"
+          "Si me escribiste también por algo del edificio, contámelo cuando quieras y te ayudo.")
+
 # Pide ayuda para algo ilegal o para dañar a alguien: no se contesta.
 PEDIDO_INAPROPIADO = ("Con eso no te puedo ayudar. Si pasó algo grave o hay alguien en peligro, llamá ya al 911. "
                       "Para cualquier otra cosa del edificio, escribime.")

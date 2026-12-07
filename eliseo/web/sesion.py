@@ -186,6 +186,7 @@ def respuesta_sin_sesion(request: Request) -> Response:
 CLAVE_EDIFICIO = "edificio"
 _RUTA_CASO = re.compile(r"^/casos/\d+/?$")
 _RUTA_EDIFICIO = re.compile(r"^/edificios/(?!nuevo/?$)[^/]+/?$")
+_RUTA_CUENTA = re.compile(r"^/expensas/unidades/[^/]+/?$")
 
 
 def edificios(request: Request, sesion: cuentas.Sesion) -> list[dict]:
@@ -246,7 +247,8 @@ def activar_edificio_de(request: Request, sesion: cuentas.Sesion, recurso) -> st
 
 def destino_tras_cambio(origen: str | None, consorcio_id: str) -> str:
     """FR-007: a dónde va el navegador después de elegir otro edificio desde la página `origen`
-    (su ruta, sin query). `/casos/{id}` → `/`; `/edificios/{id}` → la ficha del elegido; cualquier
+    (su ruta, sin query). `/casos/{id}` → `/`; `/edificios/{id}` → la ficha del elegido;
+    `/expensas/unidades/{id}` → `/expensas`; cualquier
     otra ruta del panel, ella misma. Una ruta que no es del panel (otro dominio) va a `/`."""
     ruta = (origen or "/").split("?", 1)[0].split("#", 1)[0]
     if not ruta.startswith("/") or ruta.startswith("//") or "\\" in ruta:
@@ -255,6 +257,8 @@ def destino_tras_cambio(origen: str | None, consorcio_id: str) -> str:
         return "/"
     if _RUTA_EDIFICIO.match(ruta):
         return f"/edificios/{consorcio_id}"
+    if _RUTA_CUENTA.match(ruta):  # la cuenta de una unidad del otro edificio no existe en este
+        return "/expensas"
     return ruta
 
 

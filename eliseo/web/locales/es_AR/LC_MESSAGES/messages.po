@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 09:59-0300\n"
+"POT-Creation-Date: 2026-12-07 11:40-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -50,6 +50,18 @@ msgstr "%(hechos)s de %(total)s pasos hechos"
 #, python-format
 msgid "%(llamadas)s · %(tokens)s tokens"
 msgstr "%(llamadas)s · %(tokens)s tokens"
+
+#, python-format
+msgid "%(mes)s de %(anio)s"
+msgstr "%(mes)s de %(anio)s"
+
+#, python-format
+msgid "%(monto)s menos que el mes anterior"
+msgstr "%(monto)s menos que el mes anterior"
+
+#, python-format
+msgid "%(monto)s más que el mes anterior"
+msgstr "%(monto)s más que el mes anterior"
 
 #, python-format
 msgid "%(nombre)s (%(unidad)s)"
@@ -98,6 +110,13 @@ msgstr[1] "%(num)d de ellos todavía no vincularon Telegram: lo reciben cuando l
 msgstr[2] ""
 
 #, python-format
+msgid "%(num)d gasto"
+msgid_plural "%(num)d gastos"
+msgstr[0] "%(num)d gasto"
+msgstr[1] "%(num)d gastos"
+msgstr[2] ""
+
+#, python-format
 msgid "%(num)d punto"
 msgid_plural "%(num)d puntos"
 msgstr[0] "%(num)d punto"
@@ -109,6 +128,13 @@ msgid "%(num)d unidad"
 msgid_plural "%(num)d unidades"
 msgstr[0] "%(num)d unidad"
 msgstr[1] "%(num)d unidades"
+msgstr[2] ""
+
+#, python-format
+msgid "%(num)d unidad debe"
+msgid_plural "%(num)d unidades deben"
+msgstr[0] "%(num)d unidad debe"
+msgstr[1] "%(num)d unidades deben"
 msgstr[2] ""
 
 #, python-format
@@ -201,8 +227,16 @@ msgid "%(pct)s (%(n)s de %(t)s)"
 msgstr "%(pct)s (%(n)s de %(t)s)"
 
 #, python-format
+msgid "%(periodo)s · borrador"
+msgstr "%(periodo)s · borrador"
+
+#, python-format
 msgid "%(primeros)s y %(ultimo)s"
 msgstr "%(primeros)s y %(ultimo)s"
+
+#, python-format
+msgid "%(proveedor)s (%(comprobante)s)"
+msgstr "%(proveedor)s (%(comprobante)s)"
 
 #, python-format
 msgid "%(ref)s dado de baja."
@@ -286,6 +320,10 @@ msgstr "911 · guardia de la administración"
 msgid "A favor"
 msgstr "A favor"
 
+#, python-format
+msgid "A favor %(monto)s"
+msgstr "A favor %(monto)s"
+
 msgid "A quiénes se envía"
 msgstr "A quiénes se envía"
 
@@ -295,6 +333,10 @@ msgstr "Abrir"
 #, python-format
 msgid "Abrir el caso #%(n)s"
 msgstr "Abrir el caso #%(n)s"
+
+#, python-format
+msgid "Abriste la liquidación de %(periodo)s."
+msgstr "Abriste la liquidación de %(periodo)s."
 
 msgid "Acciones"
 msgstr "Acciones"
@@ -327,11 +369,17 @@ msgstr "Agregado por %(autor)s"
 msgid "Agregar"
 msgstr "Agregar"
 
+msgid "Agregar gasto"
+msgstr "Agregar gasto"
+
 msgid "Agregar paso"
 msgstr "Agregar paso"
 
 msgid "Agregar proveedor"
 msgstr "Agregar proveedor"
+
+msgid "Agregar un gasto"
+msgstr "Agregar un gasto"
 
 msgid "Agregar un paso"
 msgstr "Agregar un paso"
@@ -348,6 +396,16 @@ msgstr "Agregar vecino"
 #, python-format
 msgid "Agregaste a %(nombre)s."
 msgstr "Agregaste a %(nombre)s."
+
+#, python-format
+msgid "Agregaste «%(concepto)s»."
+msgstr "Agregaste «%(concepto)s»."
+
+msgid "Agregá al menos un gasto para poder emitirla."
+msgstr "Agregá al menos un gasto para poder emitirla."
+
+msgid "Agregá el primero con el formulario de abajo."
+msgstr "Agregá el primero con el formulario de abajo."
 
 msgid "Agregá el primero desde el formulario para que pueda usar el bot."
 msgstr "Agregá el primero desde el formulario para que pueda usar el bot."
@@ -388,6 +446,9 @@ msgstr "Agrupar con otro reporte del mismo problema"
 msgid "Aire acondicionado"
 msgstr "Aire acondicionado"
 
+msgid "Al día"
+msgstr "Al día"
+
 msgid "Albañilería y pintura"
 msgstr "Albañilería y pintura"
 
@@ -399,6 +460,9 @@ msgstr "Algunas unidades"
 
 msgid "Ambiente"
 msgstr "Ambiente"
+
+msgid "Aparecen cuando emitís una liquidación o registrás un pago."
+msgstr "Aparecen cuando emitís una liquidación o registrás un pago."
 
 #, python-format
 msgid "Aprobación del presupuesto %(n)s"
@@ -416,8 +480,8 @@ msgstr "Aprobar"
 msgid "Aprueba"
 msgstr "Aprueba"
 
-msgid "Archivo Markdown (.md)"
-msgstr "Archivo Markdown (.md)"
+msgid "Archivo (PDF o Markdown)"
+msgstr "Archivo (PDF o Markdown)"
 
 msgid "Archivo del presupuesto"
 msgstr "Archivo del presupuesto"
@@ -621,6 +685,9 @@ msgstr "Comunicados a %(edificio)s"
 msgid "Con fallas: %(fallas)s"
 msgstr "Con fallas: %(fallas)s"
 
+msgid "Concepto"
+msgstr "Concepto"
+
 msgid "Configuración"
 msgstr "Configuración"
 
@@ -703,11 +770,28 @@ msgstr "Costo por unidad funcional, por mes"
 msgid "Crear edificio"
 msgstr "Crear edificio"
 
+msgid "Cuando el vecino paga, cargalo acá: el bot lo tiene en cuenta cuando le pregunta por su saldo."
+msgstr "Cuando el vecino paga, cargalo acá: el bot lo tiene en cuenta cuando le pregunta por su saldo."
+
 msgid "Cuando llegue algo que necesite una persona, aparece acá."
 msgstr "Cuando llegue algo que necesite una persona, aparece acá."
 
 msgid "Cuando respondas o resuelvas algo de la bandeja, aparece acá."
 msgstr "Cuando respondas o resuelvas algo de la bandeja, aparece acá."
+
+#, python-format
+msgid "Cuenta corriente de %(unidad)s"
+msgstr "Cuenta corriente de %(unidad)s"
+
+#, python-format
+msgid "Cuenta de %(unidad)s"
+msgstr "Cuenta de %(unidad)s"
+
+msgid "Cuentas por unidad"
+msgstr "Cuentas por unidad"
+
+msgid "Cuánto pesa cada rubro en el total."
+msgstr "Cuánto pesa cada rubro en el total."
 
 #, python-format
 msgid "Cuánto usó Eliseo los modelos de lenguaje en %(edificio)s. %(rango)s."
@@ -722,6 +806,9 @@ msgstr "Código del error: %(id)s"
 
 msgid "Cómo se calcula"
 msgstr "Cómo se calcula"
+
+msgid "Cómo se reparte"
+msgstr "Cómo se reparte"
 
 msgid "Dar de baja"
 msgstr "Dar de baja"
@@ -754,6 +841,13 @@ msgstr "De baja"
 msgid "De la administración:"
 msgstr "De la administración:"
 
+msgid "Debe"
+msgstr "Debe"
+
+#, python-format
+msgid "Debe %(monto)s"
+msgstr "Debe %(monto)s"
+
 msgid ""
 "Deja de ser parte de este grupo y aparece como un elemento propio en la bandeja. Si es un "
 "reclamo, se analiza por su cuenta."
@@ -764,6 +858,15 @@ msgstr ""
 #, python-format
 msgid "Del %(desde)s al %(hasta)s"
 msgstr "Del %(desde)s al %(hasta)s"
+
+msgid ""
+"Del PDF se toma el texto y se parte por artículos («Artículo 1°», «Art. 2») o por puntos del "
+"orden del día; revisá la vista previa antes de confirmar. Un reglamento nuevo reemplaza al "
+"vigente."
+msgstr ""
+"Del PDF se toma el texto y se parte por artículos («Artículo 1°», «Art. 2») o por puntos del "
+"orden del día; revisá la vista previa antes de confirmar. Un reglamento nuevo reemplaza al "
+"vigente."
 
 msgid "Dentro del supuesto"
 msgstr "Dentro del supuesto"
@@ -781,17 +884,37 @@ msgstr "Descargar plantilla de acta"
 msgid "Descargar plantilla de reglamento"
 msgstr "Descargar plantilla de reglamento"
 
+msgid "Descartar"
+msgstr "Descartar"
+
+msgid "Descartar esta liquidación"
+msgstr "Descartar esta liquidación"
+
+#, python-format
+msgid "Descartaste la liquidación de %(periodo)s."
+msgstr "Descartaste la liquidación de %(periodo)s."
+
 msgid "Desde"
 msgstr "Desde"
 
 msgid "Desde el chat donde querés recibirlos, mandale al bot:"
 msgstr "Desde el chat donde querés recibirlos, mandale al bot:"
 
+msgid ""
+"Después no se puede modificar: el bot se la muestra a los vecinos y a cada unidad se le carga su "
+"parte en la cuenta corriente."
+msgstr ""
+"Después no se puede modificar: el bot se la muestra a los vecinos y a cada unidad se le carga su "
+"parte en la cuenta corriente."
+
 msgid "Destinatarios"
 msgstr "Destinatarios"
 
 msgid "Detalle"
 msgstr "Detalle"
+
+msgid "Deuda del edificio"
+msgstr "Deuda del edificio"
 
 msgid "Dictamen"
 msgstr "Dictamen"
@@ -918,8 +1041,8 @@ msgstr "Elegí con qué reporte agruparlo."
 msgid "Elegí el rubro"
 msgstr "Elegí el rubro"
 
-msgid "Elegí un archivo Markdown (.md) para revisar."
-msgstr "Elegí un archivo Markdown (.md) para revisar."
+msgid "Elegí un archivo PDF o Markdown (.md) para revisar."
+msgstr "Elegí un archivo PDF o Markdown (.md) para revisar."
 
 msgid "Elegí un elemento de la bandeja."
 msgstr "Elegí un elemento de la bandeja."
@@ -935,6 +1058,20 @@ msgstr "Email"
 
 msgid "Email o contraseña incorrectos"
 msgstr "Email o contraseña incorrectos"
+
+#, python-format
+msgid "Emitida el %(fecha)s"
+msgstr "Emitida el %(fecha)s"
+
+msgid "Emitir la liquidación"
+msgstr "Emitir la liquidación"
+
+msgid "Emitir liquidación"
+msgstr "Emitir liquidación"
+
+#, python-format
+msgid "Emitiste la liquidación de %(periodo)s: ya la ven los vecinos."
+msgstr "Emitiste la liquidación de %(periodo)s: ya la ven los vecinos."
 
 msgid "En análisis"
 msgstr "En análisis"
@@ -959,6 +1096,9 @@ msgstr "Enviar"
 
 msgid "Enviar respuesta"
 msgstr "Enviar respuesta"
+
+msgid "Es la primera liquidación del edificio."
+msgstr "Es la primera liquidación del edificio."
 
 msgid ""
 "Es una estimación: tokens por el precio de lista de cada modelo. No incluye la búsqueda en "
@@ -1035,8 +1175,40 @@ msgstr "Este vecino no tiene Telegram vinculado: el mensaje queda en cola hasta 
 msgid "Estás atendiendo esta conversación: el bot no le contesta al vecino hasta que la termines."
 msgstr "Estás atendiendo esta conversación: el bot no le contesta al vecino hasta que la termines."
 
+msgid "Expensa del período"
+msgstr "Expensa del período"
+
+msgid "Expensas"
+msgstr "Expensas"
+
+msgid ""
+"Expensas cargadas al debe y pagos al haber, del más nuevo al más viejo. El saldo es lo que debe "
+"la unidad después de cada movimiento."
+msgstr ""
+"Expensas cargadas al debe y pagos al haber, del más nuevo al más viejo. El saldo es lo que debe "
+"la unidad después de cada movimiento."
+
+#, python-format
+msgid "Expensas de %(edificio)s"
+msgstr "Expensas de %(edificio)s"
+
+msgid "Factura"
+msgstr "Factura"
+
 msgid "Fecha"
 msgstr "Fecha"
+
+msgid "Fecha de emisión"
+msgstr "Fecha de emisión"
+
+msgid "Fecha de la factura"
+msgstr "Fecha de la factura"
+
+msgid "Fecha del documento (opcional)"
+msgstr "Fecha del documento (opcional)"
+
+msgid "Fecha del pago"
+msgstr "Fecha del pago"
 
 msgid "Ficha del edificio"
 msgstr "Ficha del edificio"
@@ -1056,6 +1228,9 @@ msgstr "Filtrar por tipo"
 msgid "Filtrar por tipo de documento"
 msgstr "Filtrar por tipo de documento"
 
+msgid "Fondo de reserva"
+msgstr "Fondo de reserva"
+
 #, python-format
 msgid "Foto %(n)s del reclamo"
 msgstr "Foto %(n)s del reclamo"
@@ -1068,6 +1243,19 @@ msgstr "Fumigación"
 
 msgid "Gas"
 msgstr "Gas"
+
+msgid "Gastos"
+msgstr "Gastos"
+
+#, python-format
+msgid "Gastos de %(periodo)s"
+msgstr "Gastos de %(periodo)s"
+
+msgid "Gastos del período"
+msgstr "Gastos del período"
+
+msgid "Gastos por rubro"
+msgstr "Gastos por rubro"
 
 msgid "Gotea"
 msgstr "Gotea"
@@ -1090,6 +1278,9 @@ msgstr "Guardar unidades"
 
 msgid "Guardaste los cambios."
 msgstr "Guardaste los cambios."
+
+msgid "Haber"
+msgstr "Haber"
 
 #, python-format
 msgid "Hasta %(max)d caracteres. Les llega por Telegram como mensaje de la administración."
@@ -1240,6 +1431,13 @@ msgstr "Limpiar filtros"
 msgid "Limpieza"
 msgstr "Limpieza"
 
+msgid "Liquidaciones"
+msgstr "Liquidaciones"
+
+#, python-format
+msgid "Liquidación de %(periodo)s en preparación"
+msgstr "Liquidación de %(periodo)s en preparación"
+
 msgid "Llamadas"
 msgstr "Llamadas"
 
@@ -1251,6 +1449,19 @@ msgstr "Lo pagan"
 
 msgid "Lo que buscás no existe o no es de tu administración."
 msgstr "Lo que buscás no existe o no es de tu administración."
+
+msgid "Lo que el bot les muestra a los vecinos cuando preguntan por las expensas."
+msgstr "Lo que el bot les muestra a los vecinos cuando preguntan por las expensas."
+
+msgid "Lo que le va a tocar a cada unidad si la emitís así."
+msgstr "Lo que le va a tocar a cada unidad si la emitís así."
+
+msgid ""
+"Lo que se le cargó a cada unidad en este período y su saldo de hoy. Entrá a una para ver sus "
+"movimientos o registrar un pago."
+msgstr ""
+"Lo que se le cargó a cada unidad en este período y su saldo de hoy. Entrá a una para ver sus "
+"movimientos o registrar un pago."
 
 msgid ""
 "Lo que ya salió de la bandeja: urgencias, consultas y pedidos de hablar resueltos, y casos "
@@ -1273,11 +1484,25 @@ msgstr "Los casos que esperan una decisión aparecen en la bandeja."
 msgid "Los edificios activos de la %(administracion)s."
 msgstr "Los edificios activos de la %(administracion)s."
 
+msgid ""
+"Los gastos fijos sin factura se copian de la liquidación anterior: revisá que los montos sigan "
+"siendo los mismos."
+msgstr ""
+"Los gastos fijos sin factura se copian de la liquidación anterior: revisá que los montos sigan "
+"siendo los mismos."
+
 msgid "Los pasos que faltan para que el problema quede solucionado."
 msgstr "Los pasos que faltan para que el problema quede solucionado."
 
 msgid "Los reportes quedaron agrupados."
 msgstr "Los reportes quedaron agrupados."
+
+msgid ""
+"Los vecinos y el bot todavía no la ven. Cuando la emitas, queda fija y a cada unidad se le carga "
+"su parte según su coeficiente."
+msgstr ""
+"Los vecinos y el bot todavía no la ven. Cuando la emitas, queda fija y a cada unidad se le carga "
+"su parte según su coeficiente."
 
 msgid "Los últimos 20 casos que ya no esperan una decisión. Los que la esperan están en la bandeja."
 msgstr "Los últimos 20 casos que ya no esperan una decisión. Los que la esperan están en la bandeja."
@@ -1293,6 +1518,9 @@ msgstr "Mandar foto"
 
 msgid "Mandar un presupuesto a votar"
 msgstr "Mandar un presupuesto a votar"
+
+msgid "Mantenimiento"
+msgstr "Mantenimiento"
 
 msgid "Marcada como resuelta sin responder."
 msgstr "Marcada como resuelta sin responder."
@@ -1361,6 +1589,12 @@ msgstr "Modifica"
 msgid "Modificar"
 msgstr "Modificar"
 
+msgid "Monto"
+msgstr "Monto"
+
+msgid "Monto en pesos"
+msgstr "Monto en pesos"
+
 #, python-format
 msgid "Mostrando %(n)d de %(total)d"
 msgstr "Mostrando %(n)d de %(total)d"
@@ -1376,6 +1610,12 @@ msgstr "Motivo del rechazo (queda registrado)"
 
 msgid "Motivo:"
 msgstr "Motivo:"
+
+msgid "Movimientos"
+msgstr "Movimientos"
+
+msgid "Movimientos de la cuenta"
+msgstr "Movimientos de la cuenta"
 
 msgid "Mudanzas y bajas"
 msgstr "Mudanzas y bajas"
@@ -1458,6 +1698,9 @@ msgstr "Original"
 msgid "Otro"
 msgstr "Otro"
 
+msgid "Otros"
+msgstr "Otros"
+
 msgid "PB"
 msgstr "PB"
 
@@ -1513,6 +1756,9 @@ msgstr "Pendiente de aprobación"
 msgid "Pendiente de indexar"
 msgstr "Pendiente de indexar"
 
+msgid "Personal"
+msgstr "Personal"
+
 msgid "Período"
 msgstr "Período"
 
@@ -1566,8 +1812,17 @@ msgstr "Por componente"
 msgid "Por ejemplo: 11 4555-1234"
 msgstr "Por ejemplo: 11 4555-1234"
 
+msgid "Por ejemplo: 185.000"
+msgstr "Por ejemplo: 185.000"
+
 msgid "Por ejemplo: 450.000"
 msgstr "Por ejemplo: 450.000"
+
+msgid "Por ejemplo: Abono de mantenimiento del ascensor"
+msgstr "Por ejemplo: Abono de mantenimiento del ascensor"
+
+msgid "Por ejemplo: Ascensores Del Plata SRL"
+msgstr "Por ejemplo: Ascensores Del Plata SRL"
 
 msgid "Por ejemplo: Frío Sur"
 msgstr "Por ejemplo: Frío Sur"
@@ -1587,11 +1842,28 @@ msgstr "Por ejemplo: pedir un segundo presupuesto"
 msgid "Por encima del supuesto"
 msgstr "Por encima del supuesto"
 
+msgid "Por rubro"
+msgstr "Por rubro"
+
 msgid "Portero eléctrico"
 msgstr "Portero eléctrico"
 
 msgid "Precio por millón de tokens"
 msgstr "Precio por millón de tokens"
+
+#, python-format
+msgid "Preparar la liquidación de %(periodo)s"
+msgstr "Preparar la liquidación de %(periodo)s"
+
+msgid ""
+"Prepará la liquidación de cada mes con sus gastos y emitila: el bot se la explica a los vecinos y"
+" a cada unidad se le carga su parte."
+msgstr ""
+"Prepará la liquidación de cada mes con sus gastos y emitila: el bot se la explica a los vecinos y"
+" a cada unidad se le carga su parte."
+
+msgid "Prepará la primera con los gastos del mes: sueldo del encargado, abonos, servicios y reparaciones."
+msgstr "Prepará la primera con los gastos del mes: sueldo del encargado, abonos, servicios y reparaciones."
 
 #, python-format
 msgid "Presupuesto %(n)s: %(que)s"
@@ -1631,6 +1903,9 @@ msgstr "Procesando"
 msgid "Proveedor"
 msgstr "Proveedor"
 
+msgid "Proveedor (si tiene factura)"
+msgstr "Proveedor (si tiene factura)"
+
 msgid "Proveedores"
 msgstr "Proveedores"
 
@@ -1667,6 +1942,10 @@ msgid "Quitar"
 msgstr "Quitar"
 
 #, python-format
+msgid "Quitar %(concepto)s"
+msgstr "Quitar %(concepto)s"
+
+#, python-format
 msgid "Quitar %(nombre)s"
 msgstr "Quitar %(nombre)s"
 
@@ -1680,6 +1959,10 @@ msgstr "Quitar: %(paso)s"
 #, python-format
 msgid "Quitaste a %(nombre)s."
 msgstr "Quitaste a %(nombre)s."
+
+#, python-format
+msgid "Quitaste «%(concepto)s»."
+msgstr "Quitaste «%(concepto)s»."
 
 msgid "Quién lo paga"
 msgstr "Quién lo paga"
@@ -1760,6 +2043,16 @@ msgstr "Referencia"
 msgid "Registrado"
 msgstr "Registrado"
 
+msgid "Registrar pago"
+msgstr "Registrar pago"
+
+msgid "Registrar un pago"
+msgstr "Registrar un pago"
+
+#, python-format
+msgid "Registraste un pago de %(monto)s de %(unidad)s."
+msgstr "Registraste un pago de %(monto)s de %(unidad)s."
+
 msgid "Registro"
 msgstr "Registro"
 
@@ -1772,14 +2065,23 @@ msgstr "Reglamento"
 msgid "Reintentar indexación"
 msgstr "Reintentar indexación"
 
+msgid "Reparaciones"
+msgstr "Reparaciones"
+
 msgid "Reparto de expensas"
 msgstr "Reparto de expensas"
+
+msgid "Reparto por unidad"
+msgstr "Reparto por unidad"
 
 msgid "Reportes"
 msgstr "Reportes"
 
 msgid "Reportes del mismo problema"
 msgstr "Reportes del mismo problema"
+
+msgid "Respecto del mes anterior"
+msgstr "Respecto del mes anterior"
 
 msgid "Respondida"
 msgstr "Respondida"
@@ -1816,6 +2118,15 @@ msgstr "Resuelto: %(tipo)s"
 msgid "Resultado"
 msgstr "Resultado"
 
+msgid "Resumen"
+msgstr "Resumen"
+
+msgid "Resumen de la cuenta"
+msgstr "Resumen de la cuenta"
+
+msgid "Resumen de la liquidación"
+msgstr "Resumen de la liquidación"
+
 msgid "Revisar archivo"
 msgstr "Revisar archivo"
 
@@ -1834,8 +2145,21 @@ msgstr "Rubro"
 msgid "Ruta"
 msgstr "Ruta"
 
+msgid "Saldo"
+msgstr "Saldo"
+
 msgid "Salir"
 msgstr "Salir"
+
+msgid ""
+"Se borran todos sus gastos y las facturas cargadas para ella. Las liquidaciones emitidas no se "
+"tocan."
+msgstr ""
+"Se borran todos sus gastos y las facturas cargadas para ella. Las liquidaciones emitidas no se "
+"tocan."
+
+msgid "Se borran todos sus gastos y las facturas cargadas para ella. No se puede deshacer."
+msgstr "Se borran todos sus gastos y las facturas cargadas para ella. No se puede deshacer."
 
 msgid "Se envía el mensaje propuesto por la IA y se crea el pedido de la recomendación."
 msgstr "Se envía el mensaje propuesto por la IA y se crea el pedido de la recomendación."
@@ -1855,14 +2179,27 @@ msgstr ""
 "Se registra cada vez que el bot usa un modelo de lenguaje para responder a un vecino o analizar "
 "un reclamo."
 
+#, python-format
+msgid "Se reparte entre %(num)d unidad"
+msgid_plural "Se reparte entre %(num)d unidades"
+msgstr[0] "Se reparte entre %(num)d unidad"
+msgstr[1] "Se reparte entre %(num)d unidades"
+msgstr[2] ""
+
 msgid "Secciones del edificio"
 msgstr "Secciones del edificio"
 
 msgid "Seguir editando"
 msgstr "Seguir editando"
 
+msgid "Seguros"
+msgstr "Seguros"
+
 msgid "Separar"
 msgstr "Separar"
+
+msgid "Servicios"
+msgstr "Servicios"
 
 msgid ""
 "Si cambiás la unidad o el celular de un vecino, o lo das de baja, un reclamo que tenga a medio "
@@ -1882,6 +2219,9 @@ msgstr "Si lo cambiás, tiene que volver a compartir su contacto en el bot."
 msgid "Si lo pagan algunas unidades, cuáles"
 msgstr "Si lo pagan algunas unidades, cuáles"
 
+msgid "Si tiene factura, escribí el proveedor: queda como comprobante y el bot puede citarla."
+msgstr "Si tiene factura, escribí el proveedor: queda como comprobante y el bot puede citarla."
+
 msgid "Si vinculás otro chat, el anterior deja de recibir avisos."
 msgstr "Si vinculás otro chat, el anterior deja de recibir avisos."
 
@@ -1894,6 +2234,9 @@ msgstr "Simulador de vecino"
 msgid "Sin Telegram"
 msgstr "Sin Telegram"
 
+msgid "Sin factura"
+msgstr "Sin factura"
+
 msgid "Sin hipótesis con fuente: la IA no asigna responsabilidad."
 msgstr "Sin hipótesis con fuente: la IA no asigna responsabilidad."
 
@@ -1905,6 +2248,9 @@ msgstr "Sin precio"
 
 msgid "Sin texto disponible."
 msgstr "Sin texto disponible."
+
+msgid "Sin vecinos cargados"
+msgstr "Sin vecinos cargados"
 
 msgid "Sin vecinos registrados"
 msgstr "Sin vecinos registrados"
@@ -1926,6 +2272,9 @@ msgstr "Solo incompletos"
 
 msgid "Solo para demostraciones. No aparece si el modo demo está apagado."
 msgstr "Solo para demostraciones. No aparece si el modo demo está apagado."
+
+msgid "Solo para un PDF que no dice su fecha. En un Markdown se usa la del archivo."
+msgstr "Solo para un PDF que no dice su fecha. En un Markdown se usa la del archivo."
 
 msgid "Solo pedidos de hablar"
 msgstr "Solo pedidos de hablar"
@@ -1956,6 +2305,9 @@ msgstr ""
 msgid "Subí el reglamento de copropiedad para que el bot pueda responder consultas."
 msgstr "Subí el reglamento de copropiedad para que el bot pueda responder consultas."
 
+msgid "Suma de los saldos de todas las cuentas"
+msgstr "Suma de los saldos de todas las cuentas"
+
 #, python-format
 msgid "Supuesto del plan de negocio: %(supuesto)s"
 msgstr "Supuesto del plan de negocio: %(supuesto)s"
@@ -1978,6 +2330,12 @@ msgstr "Sí, cerrar la votación"
 
 msgid "Sí, dar de baja"
 msgstr "Sí, dar de baja"
+
+msgid "Sí, descartar"
+msgstr "Sí, descartar"
+
+msgid "Sí, emitir"
+msgstr "Sí, emitir"
 
 msgid "Sí, separar"
 msgstr "Sí, separar"
@@ -2010,6 +2368,9 @@ msgstr "Tipo de documento"
 msgid "Todas"
 msgstr "Todas"
 
+msgid "Todas al día"
+msgstr "Todas al día"
+
 msgid "Todas las citas existen y están vigentes"
 msgstr "Todas las citas existen y están vigentes"
 
@@ -2040,6 +2401,15 @@ msgstr "Todavía no hay documentos"
 
 msgid "Todavía no hay edificios"
 msgstr "Todavía no hay edificios"
+
+msgid "Todavía no hay gastos"
+msgstr "Todavía no hay gastos"
+
+msgid "Todavía no hay liquidaciones"
+msgstr "Todavía no hay liquidaciones"
+
+msgid "Todavía no hay movimientos"
+msgstr "Todavía no hay movimientos"
 
 msgid "Todavía no hay nada en el historial"
 msgstr "Todavía no hay nada en el historial"
@@ -2078,8 +2448,15 @@ msgstr "Tokens de salida"
 msgid "Total"
 msgstr "Total"
 
+msgid "Total del período"
+msgstr "Total del período"
+
 msgid "Total en pesos"
 msgstr "Total en pesos"
+
+#, python-format
+msgid "Total: %(monto)s"
+msgstr "Total: %(monto)s"
 
 msgid "Trabajo"
 msgstr "Trabajo"
@@ -2107,9 +2484,6 @@ msgstr "Ubicación"
 
 msgid "Ubicación y decisión"
 msgstr "Ubicación y decisión"
-
-msgid "Un reglamento nuevo reemplaza al vigente. Descargá la plantilla para ver el formato."
-msgstr "Un reglamento nuevo reemplaza al vigente. Descargá la plantilla para ver el formato."
 
 msgid "Unidad"
 msgstr "Unidad"
@@ -2163,6 +2537,9 @@ msgstr "Vecinos que reciben el comunicado"
 
 msgid "Vecinos sin Telegram"
 msgstr "Vecinos sin Telegram"
+
+msgid "Vencimiento"
+msgstr "Vencimiento"
 
 msgid "Ver el caso"
 msgstr "Ver el caso"
@@ -2244,15 +2621,51 @@ msgstr ""
 "Ya quedó solucionado el problema que nos reportaste. Gracias por avisarnos; si vuelve a pasar, "
 "escribinos por acá."
 
+msgid "abril"
+msgstr "abril"
+
+msgid "agosto"
+msgstr "agosto"
+
 #, python-format
 msgid "coeficiente %(c)s"
 msgstr "coeficiente %(c)s"
+
+msgid "diciembre"
+msgstr "diciembre"
+
+msgid "enero"
+msgstr "enero"
+
+msgid "febrero"
+msgstr "febrero"
+
+msgid "julio"
+msgstr "julio"
+
+msgid "junio"
+msgstr "junio"
+
+msgid "marzo"
+msgstr "marzo"
+
+msgid "mayo"
+msgstr "mayo"
+
+msgid "noviembre"
+msgstr "noviembre"
+
+msgid "octubre"
+msgstr "octubre"
 
 msgid "responsable: el consorcio"
 msgstr "responsable: el consorcio"
 
 msgid "responsable: la unidad"
 msgstr "responsable: la unidad"
+
+msgid "septiembre"
+msgstr "septiembre"
 
 #, python-format
 msgid "versión %(v)s"
@@ -2284,6 +2697,14 @@ msgstr "¿Dar de baja %(nombre)s?"
 #, python-format
 msgid "¿Dar de baja a %(nombre)s?"
 msgstr "¿Dar de baja a %(nombre)s?"
+
+#, python-format
+msgid "¿Descartar la liquidación de %(periodo)s?"
+msgstr "¿Descartar la liquidación de %(periodo)s?"
+
+#, python-format
+msgid "¿Emitir la liquidación de %(periodo)s?"
+msgstr "¿Emitir la liquidación de %(periodo)s?"
 
 #, python-format
 msgid "¿Enviar el comunicado a %(num)d vecino?"

@@ -1,0 +1,12 @@
+.p-expensas { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 1440px; margin: 0 auto; }
+.p-expensas__encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.p-expensas__contenido { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.p-expensas__periodos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); min-width: 0; }
+.p-expensas__metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: var(--space-4); }
+.p-expensas__columnas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); width: 100%; min-width: 0; }
+.p-expensas__principal { flex: 2 1 560px; min-width: 0; max-width: 100%; }
+.p-expensas__lateral { display: flex; flex: 1 1 320px; flex-direction: column; gap: var(--space-4); min-width: 0; max-width: 100%; }
+.p-expensas__bloque, .p-expensas__form { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.p-expensas__campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: var(--space-4); }
+.p-expensas__acciones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.p-expensas__fechas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: var(--space-4); }
