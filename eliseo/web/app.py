@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.datastructures import MutableHeaders
@@ -59,7 +60,7 @@ class Cabeceras:
             await self.app(scope, receive, send)
             return
         inicio = time.perf_counter()
-        estatico = scope["path"].startswith("/static/")
+        estatico = scope["path"].startswith("/static/") or scope["path"] == "/favicon.ico"
 
         async def enviar(message: Message) -> None:
             if message["type"] == "http.response.start":
@@ -243,6 +244,13 @@ def crear_app() -> FastAPI:
     app.add_middleware(Cabeceras)
 
     app.mount("/static", StaticFiles(directory=DIR_STATIC), name="static")
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> FileResponse:
+        """Los navegadores lo piden por su cuenta, sin sesión (el <head> apunta además al SVG).
+        Se regenera con scripts/generar_favicon.py."""
+        return FileResponse(DIR_STATIC / "img" / "favicon.ico", media_type="image/x-icon",
+                            headers={"Cache-Control": "public, max-age=86400"})
 
     from eliseo.web.rutas import (casos, comunicados, configuracion, consumo, documentos, edificios, grupos, historial,
                                   ingreso, inicio, redaccion, simulador, telegram, vecinos)

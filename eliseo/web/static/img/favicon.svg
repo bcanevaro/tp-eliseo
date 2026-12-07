@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- El logo de la barra (components/app_header.html): el ícono "marca" sobre el violeta de la marca. -->
+  <rect width="32" height="32" rx="8" fill="#6d35e8"/>
+  <g transform="translate(7 7) scale(0.75)" fill="none" stroke="#ffffff" stroke-width="2.4"
+     stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 21V5l6-2 6 2v16"/>
+    <path d="M10 9h4M10 13h4M10 17h4"/>
+  </g>
+</svg>
