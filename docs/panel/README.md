@@ -50,6 +50,11 @@ Lista el padrón de vecinos del edificio activo con unidad, nombre y celular nor
 - Preparar la liquidación del mes: arranca con los gastos fijos sin factura de la anterior; se agregan gastos (con proveedor y fecha de la factura, o sin factura) o se quitan, y se ve cuánto le tocaría a cada unidad.
 - Emitirla con fecha de emisión y vencimiento: queda fija, el bot se la explica a los vecinos y a cada unidad se le carga su parte (motor de reglas). Hasta entonces, ni los vecinos ni el bot la ven. También se puede descartar.
 - Abrir la cuenta corriente de una unidad y registrar los pagos del vecino.
+- **Corregir errores** sin borrar nada (cada corrección es un movimiento compensatorio que el bot también ve):
+  - **Anular un pago** mal cargado con la cruz de su fila: queda tachado y se compensa al debe. Si el monto era otro, registrá el pago correcto.
+  - **Registrar un ajuste** en la cuenta de una unidad: un cargo (suma a la deuda) o un crédito (resta), con un motivo que el vecino ve.
+  - **Corregir una liquidación emitida** ("Corregir esta liquidación", al pie): vuelve a preparación, a cada unidad se le acredita lo que se le había cargado y el bot deja de verla hasta que la emitas de nuevo con lo corregido. Solo si no hay otra en preparación.
+- Los **presupuestos aprobados** en un caso llegan solos: si los paga todo el consorcio, como gasto de Reparaciones en la liquidación en preparación (con el enlace al archivo del presupuesto); si los pagan algunas unidades, como cargo en la cuenta de cada una.
 
 ### Comunicados (`/comunicados`)
 

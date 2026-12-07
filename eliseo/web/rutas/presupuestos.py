@@ -6,7 +6,8 @@ sin HTMX, 303 a la página del caso (o la página entera con el error, 422):
     GET  /casos/{id}/presupuestos                     el bloque (sin HTMX, la página del caso)
     POST /casos/{id}/presupuestos                     subir y mandar a votar (multipart: archivo,
                                                       descripcion, proveedor, monto, paga, unidades, lote)
-    POST /casos/{id}/presupuestos/{p}/cerrar          cerrar la votación
+    POST /casos/{id}/presupuestos/{p}/cerrar          cerrar la votación (si se aprueba, pasa a las expensas)
+    POST /casos/{id}/presupuestos/{p}/cobrar          pasar a las expensas un aprobado sin cobrar
     GET  /casos/{id}/presupuestos/{p}/archivo         el archivo subido (igual con y sin HTMX)
 """
 from __future__ import annotations
@@ -16,6 +17,7 @@ from starlette.responses import RedirectResponse, Response
 
 from eliseo.cuentas import Sesion
 from eliseo.panel import presupuestos as panel_pres
+from eliseo.web.expensas import frase_periodo
 from eliseo.web.i18n import _, ngettext
 from eliseo.web.rutas.seguimiento import _bloque, _pagina, _url
 from eliseo.web.sesion import es_htmx, sesion_actual, toast_despues
@@ -75,13 +77,30 @@ async def mandar(request: Request, caso_id: int, sesion: Sesion = Depends(sesion
 
 @router.post("/casos/{caso_id}/presupuestos/{presupuesto_id}/cerrar")
 def cerrar(request: Request, caso_id: int, presupuesto_id: int, sesion: Sesion = Depends(sesion_actual)):
-    def toast(estado):
-        if estado == "aprobado":
+    def toast(r):
+        estado, cobro = r
+        if estado != "aprobado":
+            return _("Votación cerrada: el presupuesto %(n)s no se aprobó.", n=presupuesto_id)
+        if cobro is None:
             return _("Votación cerrada: el presupuesto %(n)s quedó aprobado.", n=presupuesto_id)
-        return _("Votación cerrada: el presupuesto %(n)s no se aprobó.", n=presupuesto_id)
+        return _("Votación cerrada: el presupuesto %(n)s quedó aprobado. %(cobro)s", n=presupuesto_id,
+                 cobro=_texto_cobro(cobro))
 
     return _responder(request, sesion, caso_id,
                       lambda: panel_pres.cerrar_votacion(sesion, caso_id, presupuesto_id), toast)
+
+
+def _texto_cobro(cobro) -> str:
+    if cobro.periodo:
+        return _("Se sumó como gasto a la liquidación de %(periodo)s.", periodo=frase_periodo(cobro.periodo))
+    return ngettext("Se le cargó su parte a %(num)d unidad.", "Se le cargó su parte a %(num)d unidades.",
+                    cobro.unidades)
+
+
+@router.post("/casos/{caso_id}/presupuestos/{presupuesto_id}/cobrar")
+def cobrar(request: Request, caso_id: int, presupuesto_id: int, sesion: Sesion = Depends(sesion_actual)):
+    return _responder(request, sesion, caso_id, lambda: panel_pres.cobrar(sesion, caso_id, presupuesto_id),
+                      _texto_cobro)
 
 
 @router.get("/casos/{caso_id}/presupuestos/{presupuesto_id}/archivo")

@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 
+from eliseo import expensas as exp
 from eliseo import presupuestos as pres
 from eliseo import proveedores as prov
 from eliseo import textos
@@ -237,7 +238,8 @@ def test_votar_por_telegram_y_cerrar(bot):
     (r,) = bot(f"Apruebo el presupuesto {pid}", usuario="u-3a", telefono=TEL_3A)
     resultado = pres.resultado(get_conn(), pid)
     assert resultado.alcanzada and resultado.pct_unidades == Decimal("100.0")
-    assert panel_pres.cerrar_votacion(sesion_demo(), caso_id, pid) == "aprobado"
+    estado, cobro = panel_pres.cerrar_votacion(sesion_demo(), caso_id, pid)
+    assert estado == "aprobado" and cobro == pres.Cobro(unidades=2)
     (r,) = bot(f"No apruebo el presupuesto {pid}")
     assert r.texto == textos.VOTO_CERRADO.format(n=pid)
     avisos = get_conn().execute("SELECT mensaje_json FROM outbox WHERE clave LIKE ?",
@@ -251,7 +253,11 @@ def test_cerrar_sin_mayoria_queda_rechazado(bot):
     caso_id = _caso_aprobado(bot)
     pid, _ = _mandar(caso_id)
     bot(f"Apruebo el presupuesto {pid}")  # 1 de 12 unidades
-    assert panel_pres.cerrar_votacion(sesion_demo(), caso_id, pid) == "rechazado"
+    assert panel_pres.cerrar_votacion(sesion_demo(), caso_id, pid) == ("rechazado", None)
+    # Un rechazado no se cobra.
+    with pytest.raises(DatoInvalido, match="aprobado"):
+        panel_pres.cobrar(sesion_demo(), caso_id, pid)
+    assert exp.borrador(get_conn(), "R4520") is None
 
 
 def test_presupuesto_de_otro_caso_no_se_ve(bot):
@@ -291,3 +297,53 @@ def test_reclamo_y_proveedor_no_van_juntos():
     r = ResultadoIntake(intent=Intent.PROVEEDOR, multi=[Intent.RECLAMO], reclamo=ReclamoBorrador(descripcion="x"),
                         proveedor=PedidoProveedor(rubro="Plomería"))
     assert r.intents() == [Intent.RECLAMO] and r.proveedor is None
+
+
+# ---------------------------------------------------------------- cobro en las expensas (expensas-correcciones)
+
+def _aprobar(bot, caso_id, pid, telefonos):
+    for i, tel in enumerate(telefonos):
+        bot(f"Apruebo el presupuesto {pid}", usuario=f"u-{i}", telefono=tel)
+    return panel_pres.cerrar_votacion(sesion_demo(), caso_id, pid)
+
+
+def test_aprobado_que_pagan_algunas_unidades_se_carga_en_sus_cuentas(bot):
+    """Cada unidad que paga recibe al debe la misma parte que le llegó en el mensaje de la votación."""
+    caso_id = _caso_aprobado(bot)
+    pid, _ = _mandar(caso_id, paga="unidades", unidades=["R4520-3A", "R4520-4B"], monto="100.000,01")
+    partes = {v["unidad_id"]: v["parte"] for v in pres.votantes(get_conn(), pid)}
+    estado, cobro = _aprobar(bot, caso_id, pid, [TEL_3A, "+5491100000402"])
+    assert estado == "aprobado" and cobro.unidades == 2
+    filas = get_conn().execute("SELECT unidad_id, debe, tipo, concepto FROM movimientos_cc WHERE comprobante = ?"
+                               " ORDER BY unidad_id", (f"PRES-{pid}",)).fetchall()
+    assert {f["unidad_id"]: Decimal(f["debe"]) for f in filas} == partes
+    assert sum(partes.values()) == Decimal("100000.01")
+    assert {f["tipo"] for f in filas} == {"presupuesto"}
+    assert filas[0]["concepto"] == f"Presupuesto {pid}: Cambio de la montante"
+    # Una sola vez: no se cobra de nuevo.
+    with pytest.raises(DatoInvalido, match="ya está en las expensas"):
+        panel_pres.cobrar(sesion_demo(), caso_id, pid)
+
+
+def test_aprobado_que_paga_el_consorcio_entra_al_borrador(bot):
+    """Lo paga todo el consorcio: es un gasto de Reparaciones con la factura del proveedor en la
+    liquidación en preparación (se abre si no hay). Si se saca del borrador, se puede sumar de nuevo."""
+    caso_id = _caso_aprobado(bot)
+    pid, _ = _mandar(caso_id)
+    conn = get_conn()
+    telefonos = [f["telefono"] for f in conn.execute(
+        "SELECT MIN(v.telefono) AS telefono FROM vecinos v JOIN unidades u USING (unidad_id)"
+        " WHERE u.consorcio_id = 'R4520' GROUP BY v.unidad_id ORDER BY 1").fetchall()][:7]
+    estado, cobro = _aprobar(bot, caso_id, pid, telefonos)
+    assert estado == "aprobado" and cobro == pres.Cobro(periodo="2026-11")
+    b = exp.borrador(conn, "R4520")
+    (linea,) = [l for l in b["lineas"] if l["presupuesto_id"] == pid]
+    assert (linea["rubro"], linea["monto"], linea["proveedor"]) == ("Reparaciones", Decimal("120000.00"), "Plomería Rossi")
+    assert linea["presupuesto_caso"] == caso_id
+    assert pres.obtener(conn, pid)["comprobante"] == linea["comprobante"]
+    vista = panel_pres.vista(sesion_demo(), caso_id)
+    assert [d["periodo_cobro"] for d in vista["presupuestos"]] == ["2026-11"]
+    # Sacarlo del borrador lo deja sin cobrar; el botón lo vuelve a sumar.
+    exp.quitar_gasto(conn, "R4520", linea["id"])
+    assert pres.obtener(conn, pid)["comprobante"] is None
+    assert panel_pres.cobrar(sesion_demo(), caso_id, pid) == pres.Cobro(periodo="2026-11")

@@ -12,6 +12,7 @@ from eliseo.formato import pesos
 from eliseo.panel import presupuestos as panel_pres
 from eliseo.panel import proveedores as panel_prov
 from eliseo.panel import seguimiento
+from eliseo.web.expensas import frase_periodo
 from eliseo.web.i18n import _, ngettext
 
 _ESTADO = {"abierta": ("pendiente", _("En votación")), "aprobado": ("ok", _("Aprobado")),
@@ -33,6 +34,25 @@ def _voto(v: int | None) -> dict:
             else {"tipo": "badge", "texto": _("No aprueba"), "variante": "danger"})
 
 
+def _cobro(d: dict) -> dict | None:
+    """Si está aprobado: dónde se cobró (con el enlace a la liquidación) o el aviso de que falta cobrarlo."""
+    p = d["p"]
+    if p["estado"] != "aprobado":
+        return None
+    if not p.get("comprobante"):
+        return {"cobrado": False,
+                "texto": _("Está aprobado pero todavía no está en las expensas.")}
+    if p["paga"] == "unidades":
+        return {"cobrado": True, "href": None,
+                "texto": ngettext("Se le cargó su parte en la cuenta corriente a %(num)d unidad.",
+                                  "Se le cargó su parte en la cuenta corriente a %(num)d unidades.",
+                                  len(d["votantes"]))}
+    periodo = d.get("periodo_cobro")
+    return {"cobrado": True, "href": f"/expensas?periodo={periodo}" if periodo else "/expensas",
+            "texto": (_("Está como gasto en la liquidación de %(periodo)s.", periodo=frase_periodo(periodo))
+                      if periodo else _("Está como gasto en las expensas."))}
+
+
 def _vista(d: dict) -> dict:
     p, r, votantes = d["p"], d["resultado"], d["votantes"]
     variante, estado = _ESTADO[p["estado"]]
@@ -48,6 +68,7 @@ def _vista(d: dict) -> dict:
         "estado": estado,
         "estado_variante": variante,
         "abierta": p["estado"] == "abierta",
+        "cobro": _cobro(d),
         "datos": [
             (_("Proveedor"), p["proveedor"]),
             (_("Total"), pesos(Decimal(p["monto"]))),

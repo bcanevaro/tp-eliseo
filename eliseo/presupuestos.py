@@ -14,16 +14,22 @@ número sale de un LLM.
     votar(conn, identidad, n, a)  registra el voto de la unidad y devuelve la respuesta para el vecino
     crear(...) / cerrar(...)      los usa el panel (eliseo/panel/presupuestos.py)
     resultado(conn, id)           los números de la votación
+    cobrar(conn, id, hoy)         lo pasa a las expensas una vez aprobado
+
+Cobrar un presupuesto aprobado (change expensas-correcciones): si lo paga el consorcio, entra como gasto
+(rubro Reparaciones, con la factura del proveedor) en la liquidación en preparación, que se abre si no
+hay ninguna; si lo pagan algunas unidades, a cada una se le carga su parte en la cuenta corriente
+(comprobante PRES-<id>), la misma que le llegó en el mensaje de la votación.
 """
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from fractions import Fraction
 
-from eliseo import motor, textos
+from eliseo import expensas, motor, textos
 from eliseo.formato import normalizar
 from eliseo.plataforma.db import Conexion
 from eliseo.schemas import Identidad
@@ -169,3 +175,54 @@ def votar(conn: Conexion, identidad: Identidad, presupuesto_id: int, aprueba: bo
                  (1 if aprueba else 0, identidad.telefono, _ahora(), presupuesto_id, identidad.unidad_id))
     texto = textos.VOTO_REGISTRADO_SI if aprueba else textos.VOTO_REGISTRADO_NO
     return texto.format(unidad=identidad.unidad, n=presupuesto_id)
+
+
+@dataclass(frozen=True)
+class Cobro:
+    """Dónde quedó cobrado un presupuesto: `periodo` (gasto de esa liquidación) o `unidades` (cuántas
+    cuentas corrientes recibieron su parte)."""
+    periodo: str | None = None
+    unidades: int = 0
+
+
+def comprobante_cuentas(presupuesto_id: int) -> str:
+    return f"PRES-{presupuesto_id}"
+
+
+def _concepto(p: dict) -> str:
+    texto = f"Presupuesto {p['id']}: {' '.join(p['descripcion'].split())}"
+    maximo = expensas.MAX_CONCEPTO
+    return texto if len(texto) <= maximo else texto[: maximo - 1].rstrip() + "…"
+
+
+def cobrar(conn: Conexion, presupuesto_id: int, hoy: date) -> Cobro:
+    """Pasa un presupuesto aprobado a las expensas, una sola vez (`comprobante` marca que ya se cobró).
+    ErrorExpensas si no está aprobado, si ya se cobró o si no se puede cargar."""
+    p = obtener(conn, presupuesto_id)
+    if p is None or p["estado"] != "aprobado":
+        raise expensas.ErrorExpensas("Solo se cobra un presupuesto aprobado.")
+    marca = comprobante_cuentas(presupuesto_id)
+    # El UPDATE condicionado es la reserva: si llegan dos pedidos juntos, el segundo no cobra de nuevo.
+    hecho = conn.execute("UPDATE presupuestos SET comprobante = ? WHERE id = ? AND comprobante IS NULL",
+                         (marca, presupuesto_id))
+    if hecho.rowcount == 0:
+        raise expensas.ErrorExpensas("Ese presupuesto ya está en las expensas.")
+    if p["paga"] == "unidades":
+        filas = votantes(conn, presupuesto_id)
+        for f in filas:
+            conn.execute("INSERT INTO movimientos_cc (unidad_id, fecha, concepto, debe, comprobante, tipo)"
+                         " VALUES (?, ?, ?, ?, ?, ?)",
+                         (f["unidad_id"], f"{hoy:%Y-%m-%d}", _concepto(p), f"{f['parte']:.2f}", marca,
+                          expensas.PRESUPUESTO))
+        return Cobro(unidades=len(filas))
+    try:
+        b = expensas.borrador(conn, p["consorcio_id"]) or expensas.crear_borrador(
+            conn, p["consorcio_id"], expensas.proximo_periodo(conn, p["consorcio_id"], hoy))
+        factura = expensas.agregar_gasto(conn, p["consorcio_id"], rubro="Reparaciones", concepto=_concepto(p),
+                                         monto=Decimal(p["monto"]), proveedor=p["proveedor"],
+                                         fecha_factura=f"{hoy:%Y-%m-%d}")
+    except expensas.ErrorExpensas:
+        conn.execute("UPDATE presupuestos SET comprobante = NULL WHERE id = ?", (presupuesto_id,))
+        raise
+    conn.execute("UPDATE presupuestos SET comprobante = ? WHERE id = ?", (factura, presupuesto_id))
+    return Cobro(periodo=b["periodo"])

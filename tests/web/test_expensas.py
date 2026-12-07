@@ -137,3 +137,54 @@ def test_cambiar_de_edificio_desde_una_cuenta_vuelve_a_expensas(cliente_admin, e
     r = post_csrf(cliente_admin, "/edificio-activo", {"consorcio_id": edificios_extra["CORRIENTES"],
                                                        "origen": "/expensas/unidades/R4520-3A"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/expensas"
+
+
+# ---------------------------------------------------------------- correcciones (expensas-correcciones)
+
+def test_corregir_una_emitida_la_vuelve_a_preparacion(cliente_admin, post_csrf):
+    texto = _texto(cliente_admin.get("/expensas?periodo=2026-10"))
+    assert "Corregir esta liquidación" in texto and 'id="dialogo-reabrir"' in texto
+    assert 'name="periodo" value="2026-10"' in texto
+    r = post_csrf(cliente_admin, "/expensas/reabrir", {"periodo": "2026-10"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/expensas?periodo=2026-10"
+    texto = _texto(cliente_admin.get("/expensas?periodo=2026-10"))
+    assert "volvió a preparación" in texto and "Octubre 2026 · borrador" in texto
+    # Con una en preparación no se reabre otra ni se ofrece.
+    texto = _texto(cliente_admin.get("/expensas?periodo=2026-09"))
+    assert 'id="dialogo-reabrir"' not in texto and "primero emití o descartá" in texto
+    r = post_csrf(cliente_admin, "/expensas/reabrir", {"periodo": "2026-09"}, follow_redirects=False)
+    assert r.status_code == 303
+    assert "Ya hay una liquidación en preparación" in _texto(cliente_admin.get("/expensas?periodo=2026-09"))
+
+
+def test_anular_un_pago_y_registrar_un_ajuste(cliente_admin, post_csrf):
+    post_csrf(cliente_admin, "/expensas/unidades/R4520-2B/pagos", {"monto": "10.000", "fecha": "2026-12-05"})
+    pago = exp.movimientos(get_conn(), "R4520-2B")[-1]
+    texto = _texto(cliente_admin.get("/expensas/unidades/R4520-2B"))
+    assert f'action="/expensas/unidades/R4520-2B/pagos/{pago.id}/anular"' in texto
+    assert "Registrar un ajuste" in texto and 'name="sentido"' in texto
+    r = post_csrf(cliente_admin, f"/expensas/unidades/R4520-2B/pagos/{pago.id}/anular", follow_redirects=False)
+    assert r.status_code == 303
+    texto = _texto(cliente_admin.get("/expensas/unidades/R4520-2B"))
+    assert "Anulaste el pago de $ 10.000,00" in texto and "Pago de expensas (anulado)" in texto
+    assert "Anulación del pago del 05/12/2026" in texto
+    assert f"/pagos/{pago.id}/anular" not in texto  # ya no se ofrece
+    r = post_csrf(cliente_admin, f"/expensas/unidades/R4520-2B/pagos/{pago.id}/anular")
+    assert r.status_code == 422 and "ya está anulado" in r.text
+
+    r = post_csrf(cliente_admin, "/expensas/unidades/R4520-2B/ajustes",
+                  {"sentido": "credito", "monto": "2.500", "fecha": "2026-12-06", "motivo": "Bonificación"},
+                  follow_redirects=False)
+    assert r.status_code == 303
+    texto = _texto(cliente_admin.get("/expensas/unidades/R4520-2B"))
+    assert "Registraste un crédito de $ 2.500,00" in texto and "Ajuste: Bonificación" in texto
+    r = post_csrf(cliente_admin, "/expensas/unidades/R4520-2B/ajustes",
+                  {"sentido": "cargo", "monto": "2.500", "fecha": "2026-12-06", "motivo": ""})
+    assert r.status_code == 422 and "motivo del ajuste" in r.text and 'value="2.500"' in r.text
+
+
+def test_no_se_anula_el_pago_de_otra_unidad(cliente_admin, post_csrf):
+    pago = next(m for m in exp.movimientos(get_conn(), "R4520-1A") if m.tipo == exp.PAGO)
+    r = post_csrf(cliente_admin, f"/expensas/unidades/R4520-3A/pagos/{pago.id}/anular")
+    assert r.status_code == 422 and "no es un pago de esta unidad" in r.text
+

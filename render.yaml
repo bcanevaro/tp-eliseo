@@ -47,7 +47,7 @@ envVarGroups:
         value: "5"
       # Simulador de vecino y /demo en el bot (apagar con 0 en uso real)
       - key: ELISEO_DEMO
-        value: "1"
+        value: "0"
 
 services:
   - type: web

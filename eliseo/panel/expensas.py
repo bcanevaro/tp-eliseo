@@ -21,7 +21,7 @@ ZONA = ZoneInfo("America/Argentina/Buenos_Aires")
 
 __all__ = ["DatoInvalido", "NoEncontrado", "hoy", "periodos", "liquidacion", "borrador", "proximo_periodo",
            "preparar", "agregar_gasto", "quitar_gasto", "descartar", "reparto", "emitir", "cuentas", "unidad",
-           "movimientos", "registrar_pago"]
+           "movimientos", "registrar_pago", "anular_pago", "registrar_ajuste", "reabrir"]
 
 
 def hoy() -> date:
@@ -126,3 +126,28 @@ def registrar_pago(sesion: Sesion, consorcio_id: str, unidad_id: str, *, monto_t
     valor = leer_monto(monto_texto)
     _dominio(exp.registrar_pago, conn, consorcio_id, unidad_id, monto=valor, fecha=fecha)
     return valor
+
+
+def anular_pago(sesion: Sesion, consorcio_id: str, unidad_id: str, movimiento_id: int, conn=None) -> Decimal:
+    """Deja sin efecto un pago mal cargado (movimiento compensatorio al debe). Devuelve el monto."""
+    conn = _conn(conn)
+    unidad(sesion, consorcio_id, unidad_id, conn)
+    return _dominio(exp.anular_pago, conn, consorcio_id, unidad_id, movimiento_id, hoy())
+
+
+def registrar_ajuste(sesion: Sesion, consorcio_id: str, unidad_id: str, *, sentido: str, monto_texto: str,
+                     fecha: str, motivo: str, conn=None) -> Decimal:
+    """Un cargo o un crédito con su motivo en la cuenta de la unidad. Devuelve el monto."""
+    conn = _conn(conn)
+    unidad(sesion, consorcio_id, unidad_id, conn)
+    valor = leer_monto(monto_texto)
+    _dominio(exp.registrar_ajuste, conn, consorcio_id, unidad_id, sentido=sentido, monto=valor, fecha=fecha,
+             motivo=motivo)
+    return valor
+
+
+def reabrir(sesion: Sesion, consorcio_id: str, periodo: str, conn=None) -> dict:
+    """Vuelve a borrador una liquidación emitida para corregirla (acredita lo cargado a cada unidad)."""
+    conn = _conn(conn)
+    _consorcio_de(conn, sesion, consorcio_id)
+    return _dominio(exp.reabrir, conn, consorcio_id, periodo, hoy())

@@ -9,8 +9,13 @@ Regla dura del proyecto: los montos salen de lo que carga la administración y l
 (`eliseo.motor.prorratear`), nunca de un LLM. Este módulo no conoce la sesión: los permisos los controla
 `eliseo.panel.expensas`.
 
-Una liquidación emitida no se modifica: el bot ya pudo haberla citado. Un borrador no lo ve nadie más
-que la administración (`eliseo.plataforma.lectura` solo lee las emitidas).
+Una liquidación emitida no se edita: el bot ya pudo haberla citado. Para corregirla se **reabre**: vuelve
+a borrador y a cada unidad se le acredita lo que se le había cargado (un movimiento de anulación); al
+emitirla de nuevo se carga lo corregido. Un borrador no lo ve nadie más que la administración
+(`eliseo.plataforma.lectura` solo lee las emitidas).
+
+La cuenta corriente solo crece: un pago mal cargado se **anula** con un movimiento al debe por el mismo
+monto, y cualquier otra diferencia se corrige con un **ajuste** (un cargo o un crédito con su motivo).
 """
 from __future__ import annotations
 
@@ -22,6 +27,9 @@ from eliseo import motor
 from eliseo.plataforma.db import Conexion
 
 EMITIDA, BORRADOR = "emitida", "borrador"
+# Tipos de movimiento de la cuenta corriente (columna `tipo`; NULL en las filas viejas).
+EXPENSA, PAGO, AJUSTE, ANULACION, PRESUPUESTO = "expensa", "pago", "ajuste", "anulacion", "presupuesto"
+CARGO, CREDITO = "cargo", "credito"
 CERO = Decimal("0.00")
 # Los rubros de una liquidación de expensas. Los de la demo están todos (spec datos-ficticios).
 RUBROS = ("Personal", "Administración", "Mantenimiento", "Limpieza", "Servicios", "Seguros", "Reparaciones",
@@ -43,6 +51,20 @@ class Movimiento:
     haber: Decimal
     comprobante: str | None
     saldo: Decimal  # el saldo deudor acumulado después de este movimiento
+    id: int = 0
+    tipo: str = EXPENSA
+    anulado: bool = False  # un pago que otro movimiento dejó sin efecto
+
+
+def _tipo(fila) -> str:
+    """El tipo del movimiento; en las filas de antes de la columna, se deduce: haber es un pago."""
+    if fila["tipo"]:
+        return fila["tipo"]
+    return PAGO if Decimal(fila["haber"]) > 0 else EXPENSA
+
+
+def _mes(periodo: str) -> str:
+    return f"{periodo[5:]}/{periodo[:4]}"
 
 
 # ------------------------------------------------------------------ períodos
@@ -87,9 +109,11 @@ def liquidacion(conn: Conexion, consorcio_id: str, periodo: str) -> dict | None:
     if cab is None:
         return None
     lineas = conn.execute(
-        """SELECT l.id, l.orden, l.rubro, l.concepto, l.monto, l.comprobante, f.proveedor, f.fecha AS fecha_factura
+        """SELECT l.id, l.orden, l.rubro, l.concepto, l.monto, l.comprobante, f.proveedor, f.fecha AS fecha_factura,
+                  p.id AS presupuesto_id, p.caso_id AS presupuesto_caso
            FROM lineas_liquidacion l LEFT JOIN facturas f ON f.fac_id = l.comprobante
-           WHERE l.liq_id = ? ORDER BY l.orden, l.id""", (cab["liq_id"],)).fetchall()
+           LEFT JOIN presupuestos p ON p.comprobante = l.comprobante AND p.consorcio_id = ?
+           WHERE l.liq_id = ? ORDER BY l.orden, l.id""", (consorcio_id, cab["liq_id"])).fetchall()
     return dict(cab, total=Decimal(cab["total"]), estado=cab["estado"] or EMITIDA,
                 lineas=[dict(l, monto=Decimal(l["monto"])) for l in lineas])
 
@@ -149,9 +173,9 @@ def _nuevo_fac_id(conn: Conexion) -> str:
 
 
 def agregar_gasto(conn: Conexion, consorcio_id: str, *, rubro: str, concepto: str, monto: Decimal,
-                  proveedor: str | None = None, fecha_factura: str | None = None) -> None:
+                  proveedor: str | None = None, fecha_factura: str | None = None) -> str | None:
     """Suma un gasto al borrador. Con `proveedor`, también registra la factura y la línea la cita como
-    comprobante (lo que el bot muestra cuando un vecino pregunta por ese gasto)."""
+    comprobante (lo que el bot muestra cuando un vecino pregunta por ese gasto). Devuelve la factura."""
     b = _borrador_o_error(conn, consorcio_id)
     if rubro not in RUBROS:
         raise ErrorExpensas("Elegí el rubro del gasto.")
@@ -175,6 +199,7 @@ def agregar_gasto(conn: Conexion, consorcio_id: str, *, rubro: str, concepto: st
                       b["periodo"]))
     _insertar_linea(conn, b["liq_id"], rubro, concepto, monto, comprobante)
     _actualizar_total(conn, b["liq_id"])
+    return comprobante
 
 
 def quitar_gasto(conn: Conexion, consorcio_id: str, linea_id: int) -> dict:
@@ -193,6 +218,8 @@ def quitar_gasto(conn: Conexion, consorcio_id: str, linea_id: int) -> dict:
 def _borrar_factura_si_suelta(conn: Conexion, fac_id: str) -> None:
     if conn.execute("SELECT 1 FROM lineas_liquidacion WHERE comprobante = ?", (fac_id,)).fetchone() is None:
         conn.execute("DELETE FROM facturas WHERE fac_id = ?", (fac_id,))
+        # Si el gasto venía de un presupuesto aprobado, vuelve a quedar sin cobrar (se puede sumar de nuevo).
+        conn.execute("UPDATE presupuestos SET comprobante = NULL WHERE comprobante = ?", (fac_id,))
 
 
 def descartar_borrador(conn: Conexion, consorcio_id: str) -> str:
@@ -252,11 +279,42 @@ def emitir(conn: Conexion, consorcio_id: str, fecha_emision: str, vencimiento: s
                          (EMITIDA, f"{emision:%Y-%m-%d}", f"{vence:%Y-%m-%d}", f"{total:.2f}", b["liq_id"], BORRADOR))
     if hecho.rowcount == 0:
         raise ErrorExpensas("Esta liquidación ya se emitió.")
-    mes = f"{b['periodo'][5:]}/{b['periodo'][:4]}"
+    mes = _mes(b["periodo"])
     for unidad_id, parte in sorted(partes.items()):
-        conn.execute("INSERT INTO movimientos_cc (unidad_id, fecha, concepto, debe, comprobante) VALUES (?, ?, ?, ?, ?)",
-                     (unidad_id, f"{emision:%Y-%m-%d}", f"Expensa {mes}", f"{parte:.2f}", b["liq_id"]))
+        conn.execute("INSERT INTO movimientos_cc (unidad_id, fecha, concepto, debe, comprobante, tipo)"
+                     " VALUES (?, ?, ?, ?, ?, ?)",
+                     (unidad_id, f"{emision:%Y-%m-%d}", f"Expensa {mes}", f"{parte:.2f}", b["liq_id"], EXPENSA))
     return liquidacion(conn, consorcio_id, b["periodo"])
+
+
+def reabrir(conn: Conexion, consorcio_id: str, periodo: str, hoy: date) -> dict:
+    """Vuelve una liquidación emitida a borrador para corregirla. A cada unidad se le acredita lo que se le
+    cargó con ella (movimiento de anulación con la liquidación como comprobante), así al emitirla de nuevo
+    no queda cobrada dos veces. Mientras está reabierta el bot no la ve. Devuelve la liquidación."""
+    liq = liquidacion(conn, consorcio_id, periodo)
+    if liq is None:
+        raise ErrorExpensas("Esa liquidación ya no existe.")
+    if liq["estado"] != EMITIDA:
+        raise ErrorExpensas("Esa liquidación no está emitida: se puede editar tal como está.")
+    if borrador(conn, consorcio_id) is not None:
+        raise ErrorExpensas("Ya hay una liquidación en preparación: emitila o descartala antes de corregir otra.")
+    hecho = conn.execute("UPDATE liquidaciones SET estado = ? WHERE liq_id = ? AND estado = ?",
+                         (BORRADOR, liq["liq_id"], EMITIDA))
+    if hecho.rowcount == 0:
+        raise ErrorExpensas("Esa liquidación ya se reabrió.")
+    filas = conn.execute(
+        """SELECT m.unidad_id, m.debe, m.haber FROM movimientos_cc m JOIN unidades u ON u.unidad_id = m.unidad_id
+           WHERE u.consorcio_id = ? AND m.comprobante = ?""", (consorcio_id, liq["liq_id"])).fetchall()
+    cargado: dict[str, Decimal] = {}
+    for f in filas:
+        cargado[f["unidad_id"]] = cargado.get(f["unidad_id"], CERO) + Decimal(f["debe"]) - Decimal(f["haber"])
+    concepto = f"Anulación expensa {_mes(periodo)} (se corrige y se vuelve a emitir)"
+    for unidad_id, monto in sorted(cargado.items()):
+        if monto > 0:
+            conn.execute("INSERT INTO movimientos_cc (unidad_id, fecha, concepto, haber, comprobante, tipo)"
+                         " VALUES (?, ?, ?, ?, ?, ?)",
+                         (unidad_id, f"{hoy:%Y-%m-%d}", concepto, f"{monto:.2f}", liq["liq_id"], ANULACION))
+    return liquidacion(conn, consorcio_id, periodo)
 
 
 # ------------------------------------------------------------------ cuentas corrientes
@@ -275,7 +333,9 @@ def cuentas(conn: Conexion, consorcio_id: str, liq: str | None = None) -> list[d
     for m in movs:
         saldo[m["unidad_id"]] = saldo.get(m["unidad_id"], CERO) + Decimal(m["debe"]) - Decimal(m["haber"])
         if liq and m["comprobante"] == liq:
-            del_periodo[m["unidad_id"]] = del_periodo.get(m["unidad_id"], CERO) + Decimal(m["debe"])
+            # Neto: si la liquidación se reabrió y se volvió a emitir, cuenta solo lo último que se cargó.
+            neto = Decimal(m["debe"]) - Decimal(m["haber"])
+            del_periodo[m["unidad_id"]] = del_periodo.get(m["unidad_id"], CERO) + neto
     nombres: dict[str, list[str]] = {}
     for v in vecinos:
         nombres.setdefault(v["unidad_id"], []).append(v["nombre"])
@@ -292,22 +352,67 @@ def unidad(conn: Conexion, consorcio_id: str, unidad_id: str) -> dict | None:
 
 def movimientos(conn: Conexion, unidad_id: str) -> list[Movimiento]:
     """La cuenta corriente de la unidad en orden, con el saldo acumulado después de cada movimiento."""
-    filas = conn.execute("SELECT fecha, concepto, debe, haber, comprobante FROM movimientos_cc WHERE unidad_id = ?"
-                         " ORDER BY fecha, id", (unidad_id,)).fetchall()
+    filas = conn.execute("SELECT id, fecha, concepto, debe, haber, comprobante, tipo, anula FROM movimientos_cc"
+                         " WHERE unidad_id = ? ORDER BY fecha, id", (unidad_id,)).fetchall()
+    anulados = {f["anula"] for f in filas if f["anula"] is not None}
     saldo, salida = CERO, []
     for f in filas:
         debe, haber = Decimal(f["debe"]), Decimal(f["haber"])
         saldo += debe - haber
-        salida.append(Movimiento(f["fecha"], f["concepto"], debe, haber, f["comprobante"], saldo))
+        salida.append(Movimiento(f["fecha"], f["concepto"], debe, haber, f["comprobante"], saldo, id=f["id"],
+                                 tipo=_tipo(f), anulado=f["id"] in anulados))
     return salida
+
+
+def _monto_valido(monto: Decimal) -> None:
+    if monto <= 0 or monto != monto.quantize(Decimal("0.01")):
+        raise ErrorExpensas("Escribí el monto en pesos, por ejemplo 150.000 o 150.000,50.")
 
 
 def registrar_pago(conn: Conexion, consorcio_id: str, unidad_id: str, *, monto: Decimal, fecha: str) -> None:
     """Un pago del vecino: un movimiento al haber de la cuenta corriente de su unidad."""
     if unidad(conn, consorcio_id, unidad_id) is None:
         raise ErrorExpensas("Esa unidad no es de este edificio.")
-    if monto <= 0 or monto != monto.quantize(Decimal("0.01")):
-        raise ErrorExpensas("Escribí el monto en pesos, por ejemplo 150.000 o 150.000,50.")
+    _monto_valido(monto)
     dia = _fecha(fecha, "la fecha del pago")
-    conn.execute("INSERT INTO movimientos_cc (unidad_id, fecha, concepto, haber) VALUES (?, ?, ?, ?)",
-                 (unidad_id, f"{dia:%Y-%m-%d}", "Pago de expensas", f"{monto:.2f}"))
+    conn.execute("INSERT INTO movimientos_cc (unidad_id, fecha, concepto, haber, tipo) VALUES (?, ?, ?, ?, ?)",
+                 (unidad_id, f"{dia:%Y-%m-%d}", "Pago de expensas", f"{monto:.2f}", PAGO))
+
+
+def anular_pago(conn: Conexion, consorcio_id: str, unidad_id: str, movimiento_id: int, hoy: date) -> Decimal:
+    """Deja sin efecto un pago mal cargado: un movimiento al debe por el mismo monto que lo cita (`anula`).
+    El pago queda en la cuenta, tachado; si el monto era otro, se registra el pago correcto. Devuelve el monto."""
+    if unidad(conn, consorcio_id, unidad_id) is None:
+        raise ErrorExpensas("Esa unidad no es de este edificio.")
+    fila = conn.execute("SELECT id, fecha, debe, haber, tipo FROM movimientos_cc WHERE id = ? AND unidad_id = ?",
+                        (movimiento_id, unidad_id)).fetchone()
+    if fila is None or _tipo(fila) != PAGO:
+        raise ErrorExpensas("Ese movimiento no es un pago de esta unidad.")
+    if conn.execute("SELECT 1 FROM movimientos_cc WHERE anula = ?", (movimiento_id,)).fetchone() is not None:
+        raise ErrorExpensas("Ese pago ya está anulado.")
+    monto = Decimal(fila["haber"])
+    dia = date.fromisoformat(fila["fecha"])
+    conn.execute("INSERT INTO movimientos_cc (unidad_id, fecha, concepto, debe, tipo, anula) VALUES (?, ?, ?, ?, ?, ?)",
+                 (unidad_id, f"{hoy:%Y-%m-%d}", f"Anulación del pago del {dia:%d/%m/%Y}", f"{monto:.2f}", ANULACION,
+                  movimiento_id))
+    return monto
+
+
+def registrar_ajuste(conn: Conexion, consorcio_id: str, unidad_id: str, *, sentido: str, monto: Decimal,
+                     fecha: str, motivo: str) -> None:
+    """Un movimiento compensatorio con su motivo: un cargo (al debe, p. ej. un interés o una diferencia
+    que faltó cobrar) o un crédito (al haber, p. ej. una bonificación o algo cobrado de más)."""
+    if unidad(conn, consorcio_id, unidad_id) is None:
+        raise ErrorExpensas("Esa unidad no es de este edificio.")
+    if sentido not in (CARGO, CREDITO):
+        raise ErrorExpensas("Elegí si el ajuste es un cargo o un crédito.")
+    _monto_valido(monto)
+    motivo = " ".join((motivo or "").split())
+    if not motivo:
+        raise ErrorExpensas("Escribí el motivo del ajuste: es lo que ve el vecino en su cuenta.")
+    if len(motivo) > MAX_CONCEPTO:
+        raise ErrorExpensas(f"El motivo puede tener hasta {MAX_CONCEPTO} caracteres.")
+    dia = _fecha(fecha, "la fecha del ajuste")
+    columna = "debe" if sentido == CARGO else "haber"
+    conn.execute(f"INSERT INTO movimientos_cc (unidad_id, fecha, concepto, {columna}, tipo) VALUES (?, ?, ?, ?, ?)",
+                 (unidad_id, f"{dia:%Y-%m-%d}", f"Ajuste: {motivo}", f"{monto:.2f}", AJUSTE))

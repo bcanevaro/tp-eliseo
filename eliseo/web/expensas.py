@@ -76,11 +76,16 @@ def _filas_gastos(lineas: list[dict], csrf: str | None) -> list[dict]:
     """Con `csrf` (borrador) cada fila lleva el botón para quitar el gasto."""
     filas = []
     for l in lineas:
+        factura = {"valor": (_("%(proveedor)s (%(comprobante)s)", proveedor=l["proveedor"], comprobante=l["comprobante"])
+                             if l["proveedor"] else _("Sin factura")), "apagado": not l["proveedor"], "envolver": True}
+        if l.get("presupuesto_id"):
+            # Viene de un presupuesto aprobado: el comprobante es el archivo que votaron los vecinos.
+            factura = {"tipo": "enlace", "texto": factura["valor"],
+                       "href": f"/casos/{l['presupuesto_caso']}/presupuestos/{l['presupuesto_id']}/archivo"}
         celdas = [
             {"tipo": "badge", "texto": rubro(l["rubro"]), "variante": "neutral"},
             {"valor": l["concepto"], "fuerte": True, "envolver": True},
-            {"valor": (_("%(proveedor)s (%(comprobante)s)", proveedor=l["proveedor"], comprobante=l["comprobante"])
-                       if l["proveedor"] else _("Sin factura")), "apagado": not l["proveedor"], "envolver": True},
+            factura,
             {"valor": pesos(l["monto"]), "mono": True, "alineacion": "right"},
         ]
         if csrf is not None:
@@ -192,6 +197,7 @@ def contexto(sesion: Sesion, consorcio_id: str, periodo: str | None = None, *, f
         "liq": liq,
         "titulo_periodo": frase_periodo(periodo) if periodo else None,
         "puede_preparar": not hay_borrador,
+        "puede_reabrir": not hay_borrador,
         "texto_preparar": _("Preparar la liquidación de %(periodo)s", periodo=frase_periodo(proximo)),
         "es_borrador": bool(liq and liq["estado"] == exp.BORRADOR),
         "rubros_opciones": [("", _("Elegí el rubro"))] + [(r, rubro(r)) for r in exp.RUBROS],
@@ -243,19 +249,33 @@ def contexto(sesion: Sesion, consorcio_id: str, periodo: str | None = None, *, f
     return ctx
 
 
-def _filas_movimientos(movs: list[exp.Movimiento]) -> list[dict]:
+def _accion_movimiento(m: exp.Movimiento, unidad_id: str, csrf: str) -> dict:
+    """Un pago vigente se puede anular; el resto de los movimientos no tiene acción."""
+    if m.tipo != exp.PAGO or m.anulado:
+        return {"valor": ""}
+    url = f"/expensas/unidades/{unidad_id}/pagos/{m.id}/anular"
+    return {"tipo": "icono", "icono": "cerrar",
+            "etiqueta": _("Anular el pago de %(monto)s del %(fecha)s", monto=pesos(m.haber), fecha=fecha(m.fecha)),
+            "accion": url, "ocultos": [("csrf_token", csrf)], "tipo_boton": "submit"}
+
+
+def _filas_movimientos(movs: list[exp.Movimiento], unidad_id: str, csrf: str) -> list[dict]:
     # La más nueva arriba: es lo que la administración busca primero.
     return [{"celdas": [
         {"valor": fecha(m.fecha), "mono": True},
-        {"valor": m.concepto, "envolver": True},
+        {"valor": _("%(concepto)s (anulado)", concepto=m.concepto) if m.anulado else m.concepto,
+         "envolver": True, "apagado": m.anulado},
         {"valor": pesos(m.debe) if m.debe else "—", "mono": True, "alineacion": "right", "apagado": not m.debe},
-        {"valor": pesos(m.haber) if m.haber else "—", "mono": True, "alineacion": "right", "apagado": not m.haber},
+        {"valor": pesos(m.haber) if m.haber else "—", "mono": True, "alineacion": "right",
+         "apagado": not m.haber or m.anulado},
         {"valor": pesos(m.saldo), "mono": True, "alineacion": "right", "fuerte": True},
+        _accion_movimiento(m, unidad_id, csrf),
     ]} for m in reversed(movs)]
 
 
 def contexto_unidad(sesion: Sesion, consorcio_id: str, unidad_id: str, *, form_pago: dict | None = None,
-                    error_pago: str | None = None) -> dict:
+                    error_pago: str | None = None, form_ajuste: dict | None = None, error_ajuste: str | None = None,
+                    error_movimientos: str | None = None) -> dict:
     edificio = padron.consorcio(sesion, consorcio_id)
     u = panel_exp.unidad(sesion, consorcio_id, unidad_id)
     movs = panel_exp.movimientos(sesion, consorcio_id, unidad_id)
@@ -276,9 +296,15 @@ def contexto_unidad(sesion: Sesion, consorcio_id: str, unidad_id: str, *, form_p
         "columnas_movimientos": [{"texto": _("Fecha")}, {"texto": _("Concepto")},
                                  {"texto": _("Debe"), "alineacion": "right"},
                                  {"texto": _("Haber"), "alineacion": "right"},
-                                 {"texto": _("Saldo"), "alineacion": "right"}],
-        "filas_movimientos": _filas_movimientos(movs),
+                                 {"texto": _("Saldo"), "alineacion": "right"},
+                                 {"texto": _("Anular"), "sr_only": True}],
+        "filas_movimientos": lambda csrf: _filas_movimientos(movs, unidad_id, csrf),
+        "hay_movimientos": bool(movs),
+        "error_movimientos": error_movimientos,
         "form_pago": form_pago or {"monto": f"{saldo:.2f}".replace(".", ",") if saldo > 0 else "",
                                    "fecha": f"{hoy:%Y-%m-%d}"},
         "error_pago": error_pago,
+        "opciones_sentido": [(exp.CARGO, _("Cargo (suma a la deuda)")), (exp.CREDITO, _("Crédito (resta)"))],
+        "form_ajuste": form_ajuste or {"sentido": exp.CARGO, "monto": "", "fecha": f"{hoy:%Y-%m-%d}", "motivo": ""},
+        "error_ajuste": error_ajuste,
     }

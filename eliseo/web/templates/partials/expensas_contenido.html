@@ -1,5 +1,6 @@
 {#- Cuerpo de /expensas (adentro de #expensas-contenido; change expensas-panel): los períodos y la
-    liquidación elegida. Emitida: métricas, gastos, rubros y cuentas por unidad. Borrador: gastos
+    liquidación elegida. Emitida: métricas, gastos, rubros, cuentas por unidad y el diálogo para reabrirla
+    y corregirla. Borrador: gastos
     editables, el formulario para agregar uno, el reparto previo y los diálogos para emitir o descartar.
     Agregar y quitar un gasto reemplazan este bloque por HTMX. Contexto: el de
     `eliseo.web.expensas.contexto` y `csrf`. -#}
@@ -72,6 +73,31 @@
   {{ data_table(columnas_cuentas, filas_cuentas, etiqueta=_("Cuentas por unidad")) }}
 </div>
 {% endcall %}
+
+{% call danger_disclosure(
+  _("Corregir esta liquidación"),
+  texto=(_("Vuelve a preparación para que cambies los gastos y la emitas de nuevo. A cada unidad se le acredita lo que se le había cargado, así no queda cobrada dos veces.")
+         if puede_reabrir else
+         _("Para corregirla, primero emití o descartá la liquidación que está en preparación.")),
+) %}
+{% if puede_reabrir %}
+{{ button(_("Corregir"), variante="destructive", tipo="button", attrs={"data-abre-dialogo": "dialogo-reabrir"}) }}
+{% endif %}
+{% endcall %}
+{% if puede_reabrir %}
+{{ confirm_dialog(
+  "dialogo-reabrir",
+  _("¿Corregir la liquidación de %(periodo)s?", periodo=titulo_periodo),
+  "/expensas/reabrir",
+  csrf,
+  cuerpo=_("Mientras la corregís, el bot no la muestra y en la cuenta de cada unidad aparece la anulación de esta expensa. Cuando la emitas de nuevo, se carga lo corregido."),
+  texto_confirmar=_("Sí, corregirla"),
+  campos_ocultos=[("periodo", periodo)],
+  destructivo=True,
+  con_spinner=True,
+  attrs={"data-confirm-dialog": "manual"},
+) }}
+{% endif %}
 
 {% elif liq %}
 {{ alert(
@@ -162,7 +188,7 @@
   _("¿Emitir la liquidación de %(periodo)s?", periodo=titulo_periodo),
   "/expensas/emitir",
   csrf,
-  cuerpo=_("Después no se puede modificar: el bot se la muestra a los vecinos y a cada unidad se le carga su parte en la cuenta corriente."),
+  cuerpo=_("El bot se la muestra a los vecinos y a cada unidad se le carga su parte en la cuenta corriente. Si después hay un error, se puede reabrir para corregirla."),
   texto_confirmar=_("Sí, emitir"),
   con_spinner=True,
   attrs={"data-confirm-dialog": "auto" if abrir_emision else "manual"},

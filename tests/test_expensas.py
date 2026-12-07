@@ -226,3 +226,114 @@ def test_un_edificio_nuevo_emite_su_primera_liquidacion(conn):
     ident = lectura.identidad_por_telefono(conn, "+5491160009999")
     assert "noviembre 2026" in respuesta_codigo(ident, "¿Cuánto son las expensas?").respuesta
     assert "saldo deudor de $ 500,01" in respuesta_codigo(ident, "¿Cuánto debo?").respuesta
+
+
+# ---------------------------------------------------------------- correcciones (expensas-correcciones)
+
+def _saldo(conn, unidad_id):
+    movs = exp.movimientos(conn, unidad_id)
+    return movs[-1].saldo if movs else exp.CERO
+
+
+def test_anular_un_pago_lo_compensa_al_debe_y_queda_tachado(conn):
+    antes = _saldo(conn, "R4520-3A")
+    exp.registrar_pago(conn, R, "R4520-3A", monto=Decimal("50000"), fecha="2026-12-05")
+    pago = exp.movimientos(conn, "R4520-3A")[-1]
+    assert pago.tipo == exp.PAGO and not pago.anulado
+    assert exp.anular_pago(conn, R, "R4520-3A", pago.id, HOY) == Decimal("50000.00")
+    movs = exp.movimientos(conn, "R4520-3A")
+    assert movs[-2].id == pago.id and movs[-2].anulado
+    assert movs[-1].tipo == exp.ANULACION and movs[-1].debe == Decimal("50000.00")
+    assert movs[-1].concepto == "Anulación del pago del 05/12/2026"
+    assert movs[-1].saldo == antes
+    # El bot ve el mismo saldo que antes del pago.
+    ident = lectura.identidad_por_telefono(conn, conn.execute(
+        "SELECT telefono FROM vecinos WHERE unidad_id = 'R4520-3A'").fetchone()["telefono"])
+    assert lectura.cuenta_corriente(conn, ident)["saldo_deudor"] == antes
+    with pytest.raises(exp.ErrorExpensas, match="ya está anulado"):
+        exp.anular_pago(conn, R, "R4520-3A", pago.id, HOY)
+
+
+def test_solo_se_anula_un_pago_de_la_unidad(conn):
+    expensa = next(m for m in exp.movimientos(conn, "R4520-3A") if m.tipo == exp.EXPENSA)
+    with pytest.raises(exp.ErrorExpensas, match="no es un pago"):
+        exp.anular_pago(conn, R, "R4520-3A", expensa.id, HOY)
+    # Los pagos de la siembra (sin columna tipo) también se reconocen como pagos.
+    pago_viejo = next(m for m in exp.movimientos(conn, "R4520-1A") if m.tipo == exp.PAGO)
+    with pytest.raises(exp.ErrorExpensas, match="no es un pago"):
+        exp.anular_pago(conn, R, "R4520-3A", pago_viejo.id, HOY)  # es de otra unidad
+    exp.anular_pago(conn, R, "R4520-1A", pago_viejo.id, HOY)
+    with pytest.raises(exp.ErrorExpensas, match="no es de este edificio"):
+        exp.anular_pago(conn, "otro", "R4520-1A", pago_viejo.id, HOY)
+
+
+@pytest.mark.parametrize("sentido, delta", [(exp.CARGO, Decimal("12500.00")), (exp.CREDITO, Decimal("-12500.00"))])
+def test_un_ajuste_suma_o_resta_con_su_motivo(conn, sentido, delta):
+    antes = _saldo(conn, "R4520-2B")
+    exp.registrar_ajuste(conn, R, "R4520-2B", sentido=sentido, monto=Decimal("12500"), fecha="2026-12-06",
+                         motivo="  Interés por mora  ")
+    m = exp.movimientos(conn, "R4520-2B")[-1]
+    assert (m.tipo, m.concepto, m.saldo) == (exp.AJUSTE, "Ajuste: Interés por mora", antes + delta)
+
+
+@pytest.mark.parametrize("datos, error", [
+    ({"sentido": "otro"}, "cargo o un crédito"),
+    ({"motivo": "   "}, "motivo del ajuste"),
+    ({"motivo": "x" * 121}, "hasta 120"),
+    ({"monto": Decimal("0")}, "monto en pesos"),
+    ({"fecha": ""}, "fecha del ajuste"),
+])
+def test_ajustes_invalidos(conn, datos, error):
+    base = {"sentido": exp.CARGO, "monto": Decimal("100"), "fecha": "2026-12-06", "motivo": "Diferencia"}
+    with pytest.raises(exp.ErrorExpensas, match=error):
+        exp.registrar_ajuste(conn, R, "R4520-2B", **{**base, **datos})
+
+
+def test_reabrir_una_emitida_acredita_lo_cargado_y_al_reemitir_se_carga_lo_corregido(conn):
+    exp.crear_borrador(conn, R, "2026-11")
+    exp.agregar_gasto(conn, R, rubro="Reparaciones", concepto="Cambio de cerradura", monto=Decimal("100000"))
+    liq = exp.emitir(conn, R, "2026-12-01", "2026-12-10")
+    antes = {c["unidad_id"]: c for c in exp.cuentas(conn, R, liq["liq_id"])}
+
+    reabierta = exp.reabrir(conn, R, "2026-11", HOY)
+    assert reabierta["estado"] == exp.BORRADOR
+    assert lectura.liquidacion(conn, R, "2026-11") is None  # el bot deja de verla
+    despues = {c["unidad_id"]: c for c in exp.cuentas(conn, R, liq["liq_id"])}
+    for u, c in despues.items():
+        assert c["del_periodo"] == 0
+        assert c["saldo"] == antes[u]["saldo"] - antes[u]["del_periodo"]
+    anulacion = exp.movimientos(conn, "R4520-1A")[-1]
+    assert anulacion.tipo == exp.ANULACION and anulacion.concepto.startswith("Anulación expensa 11/2026")
+
+    # Se corrige un gasto y se emite de nuevo: cada unidad queda con la parte del total nuevo, una sola vez.
+    linea = next(l for l in reabierta["lineas"] if l["concepto"] == "Cambio de cerradura")
+    exp.quitar_gasto(conn, R, linea["id"])
+    corregida = exp.emitir(conn, R, "2026-12-08", "2026-12-18")
+    finales = {c["unidad_id"]: c for c in exp.cuentas(conn, R, liq["liq_id"])}
+    partes = exp.reparto(conn, R, corregida["total"])
+    assert {u: c["del_periodo"] for u, c in finales.items()} == partes
+    assert corregida["total"] == liq["total"] - Decimal("100000.00")
+    assert lectura.liquidacion(conn, R, "2026-11") is not None
+
+
+def test_no_se_reabre_con_otra_en_preparacion_ni_un_borrador(conn):
+    exp.crear_borrador(conn, R, "2026-11")
+    with pytest.raises(exp.ErrorExpensas, match="no está emitida"):
+        exp.reabrir(conn, R, "2026-11", HOY)
+    with pytest.raises(exp.ErrorExpensas, match="Ya hay una liquidación en preparación"):
+        exp.reabrir(conn, R, "2026-10", HOY)
+    with pytest.raises(exp.ErrorExpensas, match="ya no existe"):
+        exp.reabrir(conn, R, "2025-01", HOY)
+
+
+def test_una_base_vieja_suma_las_columnas_de_correcciones(tmp_path):
+    ruta = tmp_path / "vieja.db"
+    conn = conectar(ruta)
+    conn.execute("CREATE TABLE movimientos_cc (id INTEGER PRIMARY KEY, unidad_id TEXT, fecha TEXT, concepto TEXT,"
+                 " debe TEXT, haber TEXT, comprobante TEXT)")
+    conn.execute("CREATE TABLE presupuestos (id INTEGER PRIMARY KEY, caso_id INTEGER)")
+    crear_esquema(conn)
+    assert {"tipo", "anula"} <= columnas(conn, "movimientos_cc")
+    assert "comprobante" in columnas(conn, "presupuestos")
+    conn.close()
+

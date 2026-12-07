@@ -1,5 +1,6 @@
 {#- Cuenta corriente de una unidad (GET /expensas/unidades/{id}, change expensas-panel): movimientos con el
-    saldo acumulado y el formulario para registrar un pago. -#}
+    saldo acumulado (un pago vigente se puede anular), el formulario para registrar un pago y el de un
+    ajuste (cargo o crédito con su motivo; change expensas-correcciones). -#}
 {% extends "layouts/app.html" %}
 {% from "components/alert.html" import alert %}
 {% from "components/breadcrumbs.html" import breadcrumbs %}
@@ -11,6 +12,7 @@
 {% from "components/field.html" import field %}
 {% from "components/hidden_field.html" import hidden_field %}
 {% from "components/section_header.html" import section_header %}
+{% from "components/segmented.html" import segmented %}
 {% block titulo %}{{ _("Cuenta de %(unidad)s", unidad=unidad.unidad) }}{% endblock %}
 {% block contenido %}
 <div class="p-expensas-unidad">
@@ -26,10 +28,11 @@
       {% call card(etiqueta=_("Movimientos")) %}
       <div class="p-expensas-unidad__bloque">
         {{ section_header(_("Movimientos"),
-                          bajada=_("Expensas cargadas al debe y pagos al haber, del más nuevo al más viejo. El saldo es lo que debe la unidad después de cada movimiento."),
+                          bajada=_("Expensas cargadas al debe y pagos al haber, del más nuevo al más viejo. El saldo es lo que debe la unidad después de cada movimiento. Un pago mal cargado se anula con la cruz: queda tachado y se compensa al debe."),
                           nivel=2, tamano="card") }}
-        {% if filas_movimientos %}
-        {{ data_table(columnas_movimientos, filas_movimientos, etiqueta=_("Movimientos de la cuenta")) }}
+        {% if error_movimientos %}{{ alert(error_movimientos, tipo="danger") }}{% endif %}
+        {% if hay_movimientos %}
+        {{ data_table(columnas_movimientos, filas_movimientos(csrf), etiqueta=_("Movimientos de la cuenta")) }}
         {% else %}
         {{ empty_state(_("Todavía no hay movimientos"),
                        texto=_("Aparecen cuando emitís una liquidación o registrás un pago.")) }}
@@ -57,6 +60,25 @@
                  placeholder=_("Por ejemplo: 185.000"), attrs={"inputmode": "decimal", "maxlength": "20"}) }}
         {{ field("fecha", _("Fecha del pago"), tipo="date", valor=form_pago.fecha, id="pago-fecha", requerido=True) }}
         {{ button(_("Registrar pago"), variante="primary", tipo="submit", ancho_completo=True, con_spinner=True) }}
+      </form>
+      {% endcall %}
+
+      {% call card(etiqueta=_("Registrar un ajuste")) %}
+      <form class="p-expensas-unidad__form" method="post" action="/expensas/unidades/{{ unidad.unidad_id }}/ajustes">
+        {{ hidden_field("csrf_token", csrf) }}
+        {{ section_header(_("Registrar un ajuste"),
+                          bajada=_("Para corregir una diferencia: un cargo suma a lo que debe la unidad (un interés, algo que faltó cobrar) y un crédito resta (una bonificación, algo cobrado de más)."),
+                          nivel=2, tamano="card") }}
+        {% if error_ajuste %}{{ alert(error_ajuste, tipo="danger") }}{% endif %}
+        {{ segmented("sentido", opciones_sentido, seleccionada=form_ajuste.sentido, etiqueta=_("Tipo de ajuste"),
+                     id_prefijo="ajuste-sentido") }}
+        {{ field("monto", _("Monto en pesos"), valor=form_ajuste.monto, id="ajuste-monto", requerido=True,
+                 placeholder=_("Por ejemplo: 12.500"), attrs={"inputmode": "decimal", "maxlength": "20"}) }}
+        {{ field("motivo", _("Motivo"), valor=form_ajuste.motivo, id="ajuste-motivo", requerido=True,
+                 ayuda=_("Lo ve el vecino cuando le pregunta al bot por su cuenta."),
+                 placeholder=_("Por ejemplo: interés por mora de octubre"), attrs={"maxlength": "120"}) }}
+        {{ field("fecha", _("Fecha"), tipo="date", valor=form_ajuste.fecha, id="ajuste-fecha", requerido=True) }}
+        {{ button(_("Registrar ajuste"), variante="secondary", tipo="submit", ancho_completo=True, con_spinner=True) }}
       </form>
       {% endcall %}
     </aside>

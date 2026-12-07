@@ -50,8 +50,9 @@ Aprobar, modificar o rechazar el dictamen no termina el caso: queda **en curso**
 2. **Mandar a votar:** a cada vecino de esas unidades le llega por Telegram el archivo, el total, lo que le toca a su unidad (en proporción a su coeficiente entre las que pagan) y dos botones: «Apruebo el presupuesto N» y «No apruebo el presupuesto N». El envío queda en el historial de mensajes del caso.
 3. **Votos:** cada unidad tiene un voto. Si votan varios vecinos de la misma unidad, o uno cambia de idea, vale el último. La tarjeta muestra el **porcentaje de unidades a favor** y el **porcentaje del coeficiente a favor**, sobre las unidades que pagan, con una marca en el 50%, cuántas votaron, el voto y la parte de cada unidad, y si ya alcanza la mayoría absoluta. Para aprobar hace falta más de la mitad por los dos cómputos (art. 2060, `eliseo.motor`).
 4. **Cerrar la votación:** queda **Aprobado** si alcanza la mayoría y **No aprobado** si no. A los vecinos que votaban les llega el resultado. Después se puede mandar otro presupuesto. Hay una sola votación abierta por caso.
+5. **Se cobra en las expensas** (change expensas-correcciones, `presupuestos.cobrar`): al cerrar aprobado, si lo paga todo el consorcio entra como gasto de Reparaciones (con la factura del proveedor) a la liquidación en preparación, que se abre si no hay ninguna; si lo pagan algunas unidades, a cada una se le carga en su cuenta corriente la parte que le llegó en el mensaje. La tarjeta dice dónde quedó. Se cobra una sola vez; si sacás el gasto del borrador, la tarjeta ofrece **Sumar a las expensas** de nuevo.
 
-Las tablas `proveedores`, `presupuestos` y `votos_presupuesto` se crean con el esquema (`crear_esquema`). En una base existente, como la de Supabase, hay que correr `python scripts/seed_db.py` o crearlas a mano antes de desplegar.
+Las tablas y columnas nuevas se crean solas cuando el panel o el bot abren la base (`crear_esquema` y `migrar`), también en Supabase: no hace falta correr nada antes de desplegar.
 
 ## Quejas de convivencia (aviso directo a la unidad)
 

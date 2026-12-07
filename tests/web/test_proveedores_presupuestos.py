@@ -119,3 +119,39 @@ def test_csrf_y_aislamiento(cliente_admin, caso_en_curso):
     r = cliente_admin.post(f"/casos/{caso_en_curso}/presupuestos", data={"paga": "consorcio"}, headers=HX)
     assert r.status_code == 403
     assert cliente_admin.get(f"/casos/{caso_en_curso}/presupuestos/999/archivo").status_code == 404
+
+
+def _votar_todos(caso_id, pid):
+    conn = get_conn()
+    for f in conn.execute("SELECT v.unidad_id, u.unidad, MIN(v.telefono) AS telefono FROM votos_presupuesto v"
+                          " JOIN unidades u USING (unidad_id) WHERE v.presupuesto_id = ? GROUP BY v.unidad_id, u.unidad",
+                          (pid,)).fetchall():
+        pres.votar(conn, Identidad(telefono=f["telefono"] or "+540", unidad_id=f["unidad_id"], unidad=f["unidad"],
+                                   consorcio_id="R4520", nombre="X"), pid, True)
+
+
+def test_aprobado_pasa_a_las_expensas_y_se_puede_volver_a_sumar(cliente_admin, caso_en_curso, post_csrf):
+    """Al cerrar aprobado, el bloque dice en qué liquidación quedó; si se saca del borrador, ofrece sumarlo."""
+    _mandar(cliente_admin, post_csrf, caso_en_curso)
+    (p,) = pres.del_caso(get_conn(), caso_en_curso)
+    _votar_todos(caso_en_curso, p["id"])
+    r = post_csrf(cliente_admin, f"/casos/{caso_en_curso}/presupuestos/{p['id']}/cerrar", headers=HX)
+    toast = r.headers["HX-Trigger"].encode().decode("unicode_escape")
+    assert "quedó aprobado. Se sumó como gasto a la liquidación de noviembre de 2026." in toast
+    assert "Está como gasto en la liquidación de noviembre de 2026." in r.text
+    assert 'href="/expensas?periodo=2026-11"' in r.text and "Sumar a las expensas" not in r.text
+    # En /expensas, el gasto enlaza al presupuesto del caso.
+    html = cliente_admin.get("/expensas?periodo=2026-11").text
+    assert f"Presupuesto {p['id']}: Cambio de la montante" in html
+    assert f'href="/casos/{caso_en_curso}/presupuestos/{p["id"]}/archivo"' in html
+    # Se saca del borrador: queda sin cobrar y el botón lo vuelve a sumar.
+    from eliseo import expensas as exp
+    linea = next(l for l in exp.borrador(get_conn(), "R4520")["lineas"] if l["presupuesto_id"] == p["id"])
+    post_csrf(cliente_admin, f"/expensas/gastos/{linea['id']}/quitar", headers=HX)
+    html = cliente_admin.get(f"/casos/{caso_en_curso}/presupuestos", headers=HX).text
+    assert "todavía no está en las expensas" in html and "Sumar a las expensas" in html
+    r = post_csrf(cliente_admin, f"/casos/{caso_en_curso}/presupuestos/{p['id']}/cobrar", headers=HX)
+    assert r.status_code == 200 and "Está como gasto en la liquidación" in r.text
+    r = post_csrf(cliente_admin, f"/casos/{caso_en_curso}/presupuestos/{p['id']}/cobrar", headers=HX)
+    assert r.status_code == 422 and "ya está en las expensas" in r.text
+

@@ -110,6 +110,9 @@ CREATE TABLE IF NOT EXISTS lineas_liquidacion (
     monto TEXT NOT NULL,
     comprobante TEXT REFERENCES facturas
 );
+-- tipo: expensa | pago | ajuste | anulacion | presupuesto (NULL en las filas viejas: se deduce del debe y
+-- el haber). anula: el movimiento que deja sin efecto esta fila (anulación de un pago). Los movimientos
+-- no se borran ni se editan: un error se corrige con un movimiento compensatorio.
 CREATE TABLE IF NOT EXISTS movimientos_cc (
     id {id},
     unidad_id TEXT NOT NULL REFERENCES unidades,
@@ -117,7 +120,9 @@ CREATE TABLE IF NOT EXISTS movimientos_cc (
     concepto TEXT NOT NULL,
     debe TEXT NOT NULL DEFAULT '0.00',
     haber TEXT NOT NULL DEFAULT '0.00',
-    comprobante TEXT
+    comprobante TEXT,
+    tipo TEXT,
+    anula INTEGER
 );
 CREATE TABLE IF NOT EXISTS casos (
     caso_id {id_auto},
@@ -321,6 +326,8 @@ CREATE INDEX IF NOT EXISTS proveedores_consorcio ON proveedores (consorcio_id, r
 -- Presupuesto de un caso que votan las unidades que lo pagan. estado: abierta | aprobado | rechazado
 -- (abierta: se puede votar; al cerrar, el motor decide con la mayoría absoluta del art. 2060).
 -- archivo_path: el presupuesto subido (eliseo/archivos.py). monto: texto decimal, como en facturas.
+-- comprobante: dónde se cobró una vez aprobado (la factura del gasto en la liquidación, si lo paga el
+-- consorcio; PRES-<id> en la cuenta corriente de cada unidad, si lo pagan algunas). NULL: sin cobrar.
 CREATE TABLE IF NOT EXISTS presupuestos (
     id {id},
     caso_id INTEGER NOT NULL REFERENCES casos,
@@ -336,7 +343,8 @@ CREATE TABLE IF NOT EXISTS presupuestos (
     cerrado_por TEXT,
     cerrado TEXT,
     clave TEXT UNIQUE,
-    creado TEXT NOT NULL DEFAULT {ahora}
+    creado TEXT NOT NULL DEFAULT {ahora},
+    comprobante TEXT
 );
 CREATE INDEX IF NOT EXISTS presupuestos_caso ON presupuestos (caso_id, id);
 -- Las unidades que pagan (y votan) un presupuesto, con el coeficiente con que pesan, fijado al crearlo.
@@ -387,6 +395,8 @@ _COLUMNAS_NUEVAS = {
     "casos": [("grupo_id", "INTEGER")],
     "derivaciones": [("grupo_id", "INTEGER")],
     "liquidaciones": [("estado", "TEXT NOT NULL DEFAULT 'emitida'")],
+    "movimientos_cc": [("tipo", "TEXT"), ("anula", "INTEGER")],
+    "presupuestos": [("comprobante", "TEXT")],
 }
 
 

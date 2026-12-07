@@ -5,16 +5,20 @@ principal en curso y limitado a la administración de la sesión. Los votos, los
 están en `eliseo.presupuestos` (y los números en `eliseo.motor`).
 
     crear(...)            sube el presupuesto y lo manda a votar a los vecinos de las unidades que pagan
-    cerrar_votacion(...)  cierra la votación (aprobado o rechazado según la mayoría) y avisa el resultado
+    cerrar_votacion(...)  cierra la votación (aprobado o rechazado según la mayoría), avisa el resultado
+                          y, si se aprobó, lo pasa a las expensas (eliseo.presupuestos.cobrar)
+    cobrar(...)           pasa a las expensas un aprobado que quedó sin cobrar
     archivo(...)          el archivo subido, para descargarlo
 """
 from __future__ import annotations
 
 import logging
 import re
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
+from zoneinfo import ZoneInfo
 
-from eliseo import archivos, textos
+from eliseo import archivos, expensas, textos
 from eliseo import presupuestos as pres
 from eliseo.cuentas import Sesion
 from eliseo.formato import pesos
@@ -31,7 +35,13 @@ MAX_BYTES = 10 * 1024 * 1024
 MAX_TEXTO = 300
 TIPOS = {"application/pdf": b"%PDF-", "image/png": b"\x89PNG", "image/jpeg": b"\xff\xd8\xff"}
 
-__all__ = ["DatoInvalido", "NoEditable", "NoEncontrado", "crear", "cerrar_votacion", "archivo", "monto"]
+__all__ = ["DatoInvalido", "NoEditable", "NoEncontrado", "crear", "cerrar_votacion", "cobrar", "archivo", "monto"]
+
+ZONA = ZoneInfo("America/Argentina/Buenos_Aires")
+
+
+def _hoy() -> date:
+    return datetime.now(ZONA).date()
 
 
 def monto(texto: str) -> Decimal:
@@ -150,14 +160,23 @@ def _presupuesto_del_caso(conn, sesion: Sesion, caso_id: int, presupuesto_id: in
     return p
 
 
-def cerrar_votacion(sesion: Sesion, caso_id: int, presupuesto_id: int, lote: str | None = None, conn=None) -> str:
-    """Cierra la votación y les avisa el resultado a los vecinos que la recibieron. Devuelve el estado."""
+def cerrar_votacion(sesion: Sesion, caso_id: int, presupuesto_id: int, lote: str | None = None,
+                    conn=None) -> tuple[str, pres.Cobro | None]:
+    """Cierra la votación y les avisa el resultado a los vecinos que la recibieron. Si se aprobó, lo pasa a
+    las expensas. Devuelve (estado, dónde se cobró o None)."""
     conn = _conn(conn)
     _caso_en_curso(conn, sesion, caso_id)
     p = _presupuesto_del_caso(conn, sesion, caso_id, presupuesto_id)
     if p["estado"] != "abierta":
-        return p["estado"]
+        return p["estado"], None
     estado = pres.cerrar(conn, presupuesto_id, sesion.email)
+    cobro = None
+    if estado == "aprobado":
+        try:
+            cobro = pres.cobrar(conn, presupuesto_id, _hoy())
+        except expensas.ErrorExpensas:
+            # Queda aprobado y sin cobrar: la página del caso ofrece sumarlo a mano.
+            log.warning("No se pudo pasar el presupuesto %s a las expensas", presupuesto_id, exc_info=True)
     r = pres.resultado(conn, presupuesto_id)
     texto = (f"La votación del presupuesto {presupuesto_id} ({p['descripcion']}) cerró: "
              f"{'se aprobó' if estado == 'aprobado' else 'no se aprobó'}. Votó a favor el {r.pct_unidades}% de las "
@@ -171,7 +190,18 @@ def cerrar_votacion(sesion: Sesion, caso_id: int, presupuesto_id: int, lote: str
         destinatarios.append({"nombre": v["nombre"], "unidad": v["unidad"], "telefono": v["telefono"],
                               "caso_id": None, "clave": clave_msg})
     historial.registrar(conn, caso_id, "mensaje", sesion.email, texto, destinatarios, clave=clave)
-    return estado
+    return estado, cobro
+
+
+def cobrar(sesion: Sesion, caso_id: int, presupuesto_id: int, conn=None) -> pres.Cobro:
+    """Pasa a las expensas un presupuesto aprobado que quedó sin cobrar (p. ej. si se sacó el gasto del
+    borrador). Vale también con el caso ya cerrado."""
+    conn = _conn(conn)
+    _presupuesto_del_caso(conn, sesion, caso_id, presupuesto_id)
+    try:
+        return pres.cobrar(conn, presupuesto_id, _hoy())
+    except expensas.ErrorExpensas as e:
+        raise DatoInvalido(str(e)) from None
 
 
 def archivo(sesion: Sesion, caso_id: int, presupuesto_id: int, conn=None) -> tuple[str, bytes, str]:
@@ -187,7 +217,16 @@ def vista(sesion: Sesion, caso_id: int, conn=None) -> dict:
     conn = _conn(conn)
     caso = _caso_de(conn, sesion, caso_id)
     return {
-        "presupuestos": [{"p": p, "resultado": pres.resultado(conn, p["id"]), "votantes": pres.votantes(conn, p["id"])}
+        "presupuestos": [{"p": p, "resultado": pres.resultado(conn, p["id"]), "votantes": pres.votantes(conn, p["id"]),
+                          "periodo_cobro": _periodo_cobro(conn, p)}
                          for p in pres.del_caso(conn, caso_id)],
         "unidades": lectura.unidades(conn, caso.consorcio_id),
     }
+
+
+def _periodo_cobro(conn, p: dict) -> str | None:
+    """El período de la liquidación en que entró como gasto (si lo paga el consorcio y ya se cobró)."""
+    if p["paga"] != "consorcio" or not p.get("comprobante"):
+        return None
+    f = conn.execute("SELECT periodo FROM facturas WHERE fac_id = ?", (p["comprobante"],)).fetchone()
+    return f["periodo"] if f else None

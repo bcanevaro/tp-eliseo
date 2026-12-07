@@ -40,6 +40,17 @@
       {{ alert(p.conclusion[1], tipo=p.conclusion[0]) }}
       {% endif %}
       {{ data_table(p.columnas, p.filas, etiqueta=_("Votos por unidad")) }}
+      {% if p.cobro and p.cobro.cobrado %}
+      {{ alert(p.cobro.texto, tipo="success",
+               accion={"texto": _("Ver las expensas"), "href": p.cobro.href} if p.cobro.href else None) }}
+      {% elif p.cobro %}
+      {{ alert(p.cobro.texto, tipo="warning") }}
+      <form method="post" action="{{ base }}/{{ p.id }}/cobrar"
+            hx-post="{{ base }}/{{ p.id }}/cobrar" hx-target="#caso-presupuestos" hx-swap="outerHTML">
+        {{ hidden_field("csrf_token", csrf) }}
+        {{ button(_("Sumar a las expensas"), variante="secondary", tipo="submit", con_spinner=True) }}
+      </form>
+      {% endif %}
       {% if p.abierta %}
       {{ button(_("Cerrar la votación"), variante="secondary", tipo="button",
                 attrs={"data-abre-dialogo": "dialogo-cerrar-votacion-" ~ p.id}) }}

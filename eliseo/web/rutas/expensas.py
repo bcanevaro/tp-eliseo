@@ -7,8 +7,11 @@
     POST /expensas/gastos/{linea_id}/quitar    lo saca del borrador
     POST /expensas/emitir                      emite el borrador (confirm_dialog con las fechas)
     POST /expensas/descartar                   borra el borrador (confirm_dialog destructivo)
+    POST /expensas/reabrir                     vuelve a borrador una emitida para corregirla (periodo)
     GET  /expensas/unidades/{unidad_id}        cuenta corriente de una unidad
     POST /expensas/unidades/{unidad_id}/pagos  registra un pago
+    POST /expensas/unidades/{unidad_id}/pagos/{movimiento_id}/anular   anula un pago mal cargado
+    POST /expensas/unidades/{unidad_id}/ajustes                        cargo o crédito con su motivo
 
 Agregar y quitar gastos responden con el bloque #expensas-contenido por HTMX; sin HTMX (y para preparar,
 emitir y descartar), 303 a la página con el aviso, o la página con el error (422).
@@ -130,6 +133,19 @@ def descartar(request: Request, sesion: Sesion = Depends(sesion_actual),
     return RedirectResponse("/expensas", status_code=303)
 
 
+@router.post("/expensas/reabrir")
+def reabrir(request: Request, periodo: str = Form(""), sesion: Sesion = Depends(sesion_actual),
+            consorcio_id: str = Depends(requiere_edificio)):
+    try:
+        liq = panel_exp.reabrir(sesion, consorcio_id, periodo)
+    except DatoInvalido as e:
+        toast_despues(request, str(e))
+        return RedirectResponse(_url(periodo or None), status_code=303)
+    toast_despues(request, _("La liquidación de %(periodo)s volvió a preparación: corregila y emitila de nuevo.",
+                             periodo=presentacion.frase_periodo(liq["periodo"])))
+    return RedirectResponse(_url(liq["periodo"]), status_code=303)
+
+
 @router.get("/expensas/unidades/{unidad_id}")
 def cuenta(request: Request, unidad_id: str, sesion: Sesion = Depends(sesion_actual),
            consorcio_id: str = Depends(requiere_edificio)):
@@ -148,4 +164,34 @@ def registrar_pago(request: Request, unidad_id: str, monto: str = Form(""), fech
     u = panel_exp.unidad(sesion, consorcio_id, unidad_id)
     toast_despues(request, _("Registraste un pago de %(monto)s de %(unidad)s.",
                              monto=presentacion.pesos(valor), unidad=u["unidad"]))
+    return RedirectResponse(f"/expensas/unidades/{unidad_id}", status_code=303)
+
+
+@router.post("/expensas/unidades/{unidad_id}/pagos/{movimiento_id}/anular")
+def anular_pago(request: Request, unidad_id: str, movimiento_id: int, sesion: Sesion = Depends(sesion_actual),
+                consorcio_id: str = Depends(requiere_edificio)):
+    try:
+        valor = panel_exp.anular_pago(sesion, consorcio_id, unidad_id, movimiento_id)
+    except DatoInvalido as e:
+        ctx = presentacion.contexto_unidad(sesion, consorcio_id, unidad_id, error_movimientos=str(e))
+        return render(request, "pages/expensas_unidad.html", ctx, status_code=422)
+    toast_despues(request, _("Anulaste el pago de %(monto)s. Si el monto era otro, registrá el pago correcto.",
+                             monto=presentacion.pesos(valor)))
+    return RedirectResponse(f"/expensas/unidades/{unidad_id}", status_code=303)
+
+
+@router.post("/expensas/unidades/{unidad_id}/ajustes")
+def registrar_ajuste(request: Request, unidad_id: str, sentido: str = Form(""), monto: str = Form(""),
+                     fecha: str = Form(""), motivo: str = Form(""), sesion: Sesion = Depends(sesion_actual),
+                     consorcio_id: str = Depends(requiere_edificio)):
+    try:
+        valor = panel_exp.registrar_ajuste(sesion, consorcio_id, unidad_id, sentido=sentido, monto_texto=monto,
+                                           fecha=fecha, motivo=motivo)
+    except DatoInvalido as e:
+        form = {"sentido": sentido or "cargo", "monto": monto, "fecha": fecha, "motivo": motivo}
+        ctx = presentacion.contexto_unidad(sesion, consorcio_id, unidad_id, form_ajuste=form, error_ajuste=str(e))
+        return render(request, "pages/expensas_unidad.html", ctx, status_code=422)
+    texto = (_("Registraste un cargo de %(monto)s.", monto=presentacion.pesos(valor)) if sentido == "cargo"
+             else _("Registraste un crédito de %(monto)s.", monto=presentacion.pesos(valor)))
+    toast_despues(request, texto)
     return RedirectResponse(f"/expensas/unidades/{unidad_id}", status_code=303)
