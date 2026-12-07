@@ -10,7 +10,8 @@ from eliseo.formato import normalizar
 MAX_CARACTERES = 3000
 MAX_REFERENCIAS = 3
 
-_REF = re.compile(r"\b(REG-\d+|ACTA-\d{4}-\d{2}-\d{2}(?:#\d+)?)\b", re.IGNORECASE)
+_REF = re.compile(r"\b(REG-\d+|ACTA-\d{4}-\d{2}-\d{2}(?:#\d+)?|DOC-[A-Z0-9]+(?:-[A-Z0-9]+)*(?:#\d+)?)(?![\w-])",
+                  re.IGNORECASE)
 _ARTICULO = re.compile(r"\bart(?:iculo|\.)?\s*(?:n[°º]?\s*)?(\d{1,3})\b")
 # "¿Qué dice esa fuente?", "mostrame ese artículo": habla de lo último que citó Eliseo.
 _ESA_FUENTE = re.compile(r"\b(esa|esas|la|las|ese|esos|el|los)\s+(fuente|fuentes|articulo|articulos|norma|normas|"
@@ -66,7 +67,8 @@ def mostrar(corpus: Corpus, refs: list[str]) -> str:
         if doc is None:
             partes.append(NO_ENCONTRADA.format(ref=ref))
             continue
-        origen = "el reglamento" if doc.tipo == "Reglamento" else f"el acta del {doc.fecha}"
+        origen = {"Reglamento": "el reglamento", "Acta": f"el acta del {doc.fecha}"}.get(
+            doc.tipo, f"el documento {ref.split('#')[0]}")
         partes.append(f"Esto dice el {ref} ({doc.titulo}), tal como está en {origen}:\n\n"
                       f"«{_recortar(doc.texto)}»{_vigencia(doc)}")
     return "\n\n".join(partes)

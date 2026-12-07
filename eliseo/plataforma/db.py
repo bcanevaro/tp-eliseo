@@ -186,13 +186,13 @@ CREATE TABLE IF NOT EXISTS outbox (
     enviado TEXT,
     creado TEXT NOT NULL DEFAULT {ahora}
 );
--- Reglamento y actas de cada consorcio, cargados desde el panel (spec documentos-consorcio, design D6).
+-- Reglamento, actas y otros documentos de cada consorcio, cargados desde el panel (spec documentos-consorcio, design D6).
 -- contenido_md: el Markdown validado, del que sale el corpus. archivo_path: el original (Storage o disco).
 -- estado: activo | reemplazado | baja (lo no activo queda para mostrar citas viejas).
 CREATE TABLE IF NOT EXISTS documentos (
     doc_id {id},
     consorcio_id TEXT NOT NULL REFERENCES consorcios,
-    tipo TEXT NOT NULL CHECK (tipo IN ('Reglamento', 'Acta')),
+    tipo TEXT NOT NULL CHECK (tipo IN ('Reglamento', 'Acta', 'Otro')),
     ref TEXT NOT NULL,
     fecha TEXT NOT NULL,
     contenido_md TEXT NOT NULL,
@@ -609,11 +609,34 @@ def migrar(conn: Conexion) -> None:
         for columna, tipo in nuevas:
             if columna not in existentes:
                 conn.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}")
+    _migrar_tipos_de_documento(conn)
     for f in conn.execute("SELECT consorcio_id, administracion FROM consorcios WHERE administracion_id IS NULL").fetchall():
         aid = slug_administracion(f["administracion"])
         conn.execute("INSERT INTO administraciones (administracion_id, nombre) VALUES (?, ?) "
                      "ON CONFLICT (administracion_id) DO NOTHING", (aid, f["administracion"]))
         conn.execute("UPDATE consorcios SET administracion_id = ? WHERE consorcio_id = ?", (aid, f["consorcio_id"]))
+
+
+def _migrar_tipos_de_documento(conn: Conexion) -> None:
+    """Una base de antes del tipo 'Otro' tiene `documentos.tipo` limitado a Reglamento y Acta."""
+    nuevo = "CHECK (tipo IN ('Reglamento', 'Acta', 'Otro'))"
+    if conn.dialecto == "postgresql":
+        for f in conn.execute("SELECT conname, pg_get_constraintdef(oid) AS def FROM pg_constraint "
+                              "WHERE conrelid = 'documentos'::regclass AND contype = 'c'").fetchall():
+            if "'Acta'" in f["def"] and "'Otro'" not in f["def"]:
+                conn.execute(f'ALTER TABLE documentos DROP CONSTRAINT "{f["conname"]}"')
+                conn.execute(f"ALTER TABLE documentos ADD CONSTRAINT documentos_tipo_check {nuevo}")
+        return
+    fila = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'documentos'").fetchone()
+    if fila is None or "'Otro'" in fila["sql"]:
+        return
+    # SQLite no cambia un CHECK: se rehace la tabla con los mismos datos.
+    cols = ", ".join(sorted(columnas(conn, "documentos")))
+    crear = next(s for s in esquema("sqlite") if "TABLE IF NOT EXISTS documentos" in s)
+    conn.execute("ALTER TABLE documentos RENAME TO _documentos_viejo")
+    conn.execute(crear)
+    conn.execute(f"INSERT INTO documentos ({cols}) SELECT {cols} FROM _documentos_viejo")
+    conn.execute("DROP TABLE _documentos_viejo")
 
 
 def borrar_todo(conn: Conexion) -> None:

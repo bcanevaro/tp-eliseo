@@ -64,7 +64,7 @@ def _verificar_ref(corpus: Corpus | None, conn: Conexion, consorcio_id: str, ref
     if tipo is None:
         return {"cita": ref, "motivo": "formato de referencia inválido", "vigente": None}
 
-    if tipo in ("Reglamento", "Acta"):
+    if tipo in ("Reglamento", "Acta", "Otro"):
         doc = corpus.get(ref) if corpus else None
         if doc is None:
             return {"cita": ref, "motivo": "referencia inexistente", "vigente": None}

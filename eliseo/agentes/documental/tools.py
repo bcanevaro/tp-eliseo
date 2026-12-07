@@ -46,13 +46,14 @@ def crear_tools(consorcio_id: str, max_busquedas: int = MAX_BUSQUEDAS) -> tuple[
         return "\n".join(formatear(d) for d in docs) or "No se encontraron documentos."
 
     def get_acta(acta_id: str) -> str:
-        """Devuelve un acta completa (ACTA-AAAA-MM-DD) o un punto (ACTA-AAAA-MM-DD#n)."""
+        """Devuelve un acta completa (ACTA-AAAA-MM-DD) o un punto (ACTA-AAAA-MM-DD#n). También otro
+        documento del consorcio completo (DOC-CODIGO) o una sección (DOC-CODIGO#n)."""
         doc = corpus.get(acta_id)
-        if doc is None or doc.tipo != "Acta":
-            return f"No existe el acta {acta_id} en este consorcio."
+        if doc is None or doc.tipo not in ("Acta", "Otro"):
+            return f"No existe el acta o documento {acta_id} en este consorcio."
         if "#" in acta_id:
             return formatear(doc)
-        return "\n".join(formatear(d) for d in corpus.actas() if d.ref.startswith(acta_id + "#"))
+        return "\n".join(formatear(d) for d in corpus if d.ref.startswith(acta_id + "#"))
 
     tools = [StructuredTool.from_function(search_reglamento), StructuredTool.from_function(get_acta)]
     return tools, contador

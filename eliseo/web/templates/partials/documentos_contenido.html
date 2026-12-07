@@ -80,13 +80,13 @@
       </div>
       {% endcall %}
 
-      {% for acta in actas_activas %}
+      {% for doc in documentos_bajables %}
       {{ confirm_dialog(
-        id="dialogo-baja-doc-" ~ acta.doc_id,
-        titulo=_("Dar de baja %(ref)s", ref=acta.ref),
-        accion="/documentos/" ~ acta.doc_id ~ "/baja",
+        id="dialogo-baja-doc-" ~ doc.doc_id,
+        titulo=_("Dar de baja %(ref)s", ref=doc.ref),
+        accion="/documentos/" ~ doc.doc_id ~ "/baja",
         csrf=csrf,
-        cuerpo=_("Esta acta dejará de usarse en las búsquedas y citas nuevas del bot. Los casos anteriores conservan sus citas."),
+        cuerpo=_("Esta acta dejará de usarse en las búsquedas y citas nuevas del bot. Los casos anteriores conservan sus citas.") if doc.es_acta else _("Este documento dejará de usarse en las búsquedas y citas nuevas del bot. Los casos anteriores conservan sus citas."),
         texto_confirmar=_("Dar de baja"),
         destructivo=True,
         hx_target="#documentos-contenido",

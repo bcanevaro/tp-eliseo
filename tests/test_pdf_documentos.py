@@ -107,3 +107,17 @@ def test_un_pdf_sin_fecha_pide_la_fecha(conn):
     assert not rev.ok and any("Falta la fecha" in str(e) for e in rev.errores)
     rev = panel_docs.revisar(sesion, "R4520", "Acta", sin_fecha, conn, fecha="2026-03-01")
     assert rev.ok and rev.ref == "ACTA-2026-03-01"
+
+
+def test_otro_documento_en_pdf_se_parte_por_tramos_con_el_codigo_del_archivo():
+    """Un instructivo sin artículos ni puntos: secciones de ~1500 caracteres, código del nombre del archivo."""
+    oracion = "Para inscribir el consorcio hay que cargar el formulario y la constancia de CUIT."
+    texto_doc = "\n".join([oracion] * 80)  # ~6.600 caracteres
+    md = pdf.a_markdown("Otro", texto_doc, fecha_doc="2024-02-23", titulo_doc="Instructivo Registro (2024).pdf")
+    assert md.startswith("# Instructivo Registro (2024)\n")
+    refs = [l.split(" · ")[0][3:] for l in md.splitlines() if l.startswith("## ")]
+    assert refs == [f"DOC-INSTRUCTIVO-REGISTRO-2024#{n}" for n in range(1, len(refs) + 1)] and len(refs) >= 4
+    secciones = md.split("\n## ")[1:]
+    assert all(len(s) <= pdf.MAX_SECCION + 200 for s in secciones)
+    assert pdf.codigo("Reglamento interno — versión 2.pdf") == "REGLAMENTO-INTERNO-VERSION-2"
+    assert pdf.codigo(".pdf") == "DOCUMENTO"

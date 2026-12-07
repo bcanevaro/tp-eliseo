@@ -36,6 +36,21 @@ def test_metadata_de_modificacion():
     assert a_record(corpus.get("REG-22"))["modificado_por"] == ["ACTA-2024-11-10#3"]
 
 
+def test_seccion_larga_no_pasa_el_limite_de_metadata_de_pinecone():
+    """Given un punto de acta de ~80 KB (un PDF mal partido)
+    When se arma su record
+    Then el texto queda recortado y la metadata entra holgada en los 40 KB de Pinecone."""
+    from dataclasses import replace
+
+    from eliseo.vectores import MAX_BYTES_TEXTO
+
+    doc = replace(cargar_corpus(CID).get("REG-14"), texto="Paso a seguir en el trámite. " * 3000)
+    record = a_record(doc)
+    assert len(record["texto"].encode("utf-8")) <= MAX_BYTES_TEXTO
+    assert record["texto"].startswith(doc.titulo)
+    assert len(str(record).encode("utf-8")) < 40_000
+
+
 # ------------------------------------------------------------------ retriever (sin red)
 
 def test_tokenizador_en_espanol():

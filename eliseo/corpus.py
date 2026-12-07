@@ -1,8 +1,9 @@
-"""Lectura del corpus documental (reglamento y actas) de un consorcio.
+"""Lectura del corpus documental (reglamento, actas y otros documentos) de un consorcio.
 
 Formato de los archivos (ver data/consorcios/*/):
 - Una línea `<!-- clave: valor · clave: valor -->` después del título con la metadata del documento.
-- Una sección `## <ID> · <título>` por artículo o punto de acta, con un comentario opcional
+- Una sección `## <ID> · <título>` por artículo, punto de acta o sección de otro documento
+  (`DOC-<CÓDIGO>#<n>`: un instructivo, un reglamento interno…). Las actas llevan un comentario opcional
   `<!-- modifica: REG-<n> · efecto: complementa|reemplaza -->` en la primera línea.
 
 Lo usan la ingesta (agente-documental), el verificador de citas y los stubs.
@@ -18,12 +19,13 @@ from eliseo.config import CONSORCIOS_DIR
 
 _META = re.compile(r"<!--\s*(.*?)\s*-->")
 _SECCION = re.compile(r"^## (\S+) · (.+)$", re.MULTILINE)
+TipoCorpus = Literal["Reglamento", "Acta", "Otro"]
 
 
 @dataclass
 class Documento:
     ref: str
-    tipo: Literal["Reglamento", "Acta"]
+    tipo: TipoCorpus
     consorcio_id: str
     titulo: str
     texto: str
@@ -65,14 +67,15 @@ class Corpus:
         self.docs: dict[str, Documento] = {d.ref: d for d in documentos}
 
     def get(self, ref: str) -> Documento | None:
-        """Un artículo, un punto de acta o un acta completa (ACTA-<fecha> sin punto)."""
+        """Un artículo, un punto, o un acta u otro documento completo (ACTA-<fecha> o DOC-<código> sin punto)."""
         if ref in self.docs:
             return self.docs[ref]
         puntos = [d for r, d in self.docs.items() if r.startswith(ref + "#")]
         if not puntos:
             return None
         base = puntos[0]
-        return Documento(ref=ref, tipo="Acta", consorcio_id=base.consorcio_id, titulo=f"Acta {base.fecha}",
+        titulo = f"Acta {base.fecha}" if base.tipo == "Acta" else ref
+        return Documento(ref=ref, tipo=base.tipo, consorcio_id=base.consorcio_id, titulo=titulo,
                          texto="\n\n".join(p.texto for p in puntos), fecha=base.fecha)
 
     def articulos(self) -> list[Documento]:
@@ -80,6 +83,9 @@ class Corpus:
 
     def actas(self) -> list[Documento]:
         return [d for d in self.docs.values() if d.tipo == "Acta"]
+
+    def otros(self) -> list[Documento]:
+        return [d for d in self.docs.values() if d.tipo == "Otro"]
 
     def __iter__(self):
         return iter(self.docs.values())
@@ -95,14 +101,14 @@ def directorio_consorcio(consorcio_id: str, raiz: Path = CONSORCIOS_DIR) -> Path
     raise KeyError(f"No hay datos para el consorcio {consorcio_id}")
 
 
-def documentos_de(tipo: Literal["Reglamento", "Acta"], contenido: str, consorcio_id: str) -> list[Documento]:
-    """Los artículos o puntos de acta de un documento en el formato del corpus. El consorcio lo fija
+def documentos_de(tipo: TipoCorpus, contenido: str, consorcio_id: str) -> list[Documento]:
+    """Los artículos, puntos de acta o secciones de un documento en el formato del corpus. El consorcio lo fija
     quien llama (la sesión del panel o la carpeta de la demo), no el comentario del archivo."""
     meta = _parse_meta(contenido)
     docs = []
     for ref, titulo, texto, m in _secciones(contenido):
-        if tipo == "Reglamento":
-            docs.append(Documento(ref, "Reglamento", consorcio_id, titulo, texto, meta.get("fecha", "")))
+        if tipo != "Acta":  # solo un acta puede modificar el reglamento
+            docs.append(Documento(ref, tipo, consorcio_id, titulo, texto, meta.get("fecha", "")))
         else:
             docs.append(Documento(ref, "Acta", consorcio_id, titulo, texto, meta.get("fecha", ""),
                                   modifica=m.get("modifica"), efecto=m.get("efecto")))  # type: ignore[arg-type]
@@ -110,7 +116,7 @@ def documentos_de(tipo: Literal["Reglamento", "Acta"], contenido: str, consorcio
 
 
 def armar_corpus(fuentes: list[tuple[str, str]], consorcio_id: str) -> Corpus:
-    """`fuentes`: (tipo, contenido Markdown) del reglamento y las actas activos. Resuelve la vigencia."""
+    """`fuentes`: (tipo, contenido Markdown) de los documentos activos. Resuelve la vigencia."""
     docs: list[Documento] = []
     for tipo, contenido in sorted(fuentes, key=lambda f: f[0] != "Reglamento"):
         docs += documentos_de(tipo, contenido, consorcio_id)  # type: ignore[arg-type]
@@ -127,6 +133,7 @@ def armar_corpus(fuentes: list[tuple[str, str]], consorcio_id: str) -> Corpus:
 def fuentes_de_directorio(directorio: Path) -> list[tuple[str, str]]:
     fuentes = [("Reglamento", (directorio / "reglamento.md").read_text(encoding="utf-8"))]
     fuentes += [("Acta", a.read_text(encoding="utf-8")) for a in sorted((directorio / "actas").glob("*.md"))]
+    fuentes += [("Otro", a.read_text(encoding="utf-8")) for a in sorted((directorio / "otros").glob("*.md"))]
     return fuentes
 
 

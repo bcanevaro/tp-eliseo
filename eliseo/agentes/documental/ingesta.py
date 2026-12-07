@@ -1,14 +1,14 @@
 """Del corpus de un consorcio a records de Pinecone (spec ingesta-documental, design D2).
 
 Un record por artículo o punto de acta. Id `<consorcio_id>:<ref>`, texto `<título>. <texto>`
-(el campo que vectoriza Pinecone) y la metadata de vigencia. Pinecone no acepta metadata
+(el campo que vectoriza Pinecone, recortado a MAX_BYTES_TEXTO) y la metadata de vigencia. Pinecone no acepta metadata
 None, así que los campos vacíos se omiten.
 """
 import logging
 import time
 
 from eliseo.corpus import Corpus, Documento, cargar_corpus
-from eliseo.vectores import CAMPO_TEXTO, NS_DOCUMENTOS, get_index
+from eliseo.vectores import CAMPO_TEXTO, NS_DOCUMENTOS, get_index, texto_para_indexar
 
 log = logging.getLogger(__name__)
 LOTE = 90  # upsert_records acepta hasta 96 records con embedding integrado
@@ -21,11 +21,11 @@ def id_record(consorcio_id: str, ref: str) -> str:
 def a_record(doc: Documento) -> dict:
     record = {
         "_id": id_record(doc.consorcio_id, doc.ref),
-        CAMPO_TEXTO: f"{doc.titulo}. {doc.texto}",
+        CAMPO_TEXTO: texto_para_indexar(f"{doc.titulo}. {doc.texto}"),
         "consorcio_id": doc.consorcio_id,
         "doc_tipo": doc.tipo,
         "ref": doc.ref,
-        "titulo": doc.titulo,
+        "titulo": texto_para_indexar(doc.titulo, 500),
         "fecha": doc.fecha,
         "vigente": doc.vigente,
         "modifica": doc.modifica,

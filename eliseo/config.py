@@ -63,7 +63,7 @@ def ttl_hilo_dias() -> int:
 
 
 # Versión que se usa si no está PROMPT_<NOMBRE>_VERSION (p. ej. en el deploy, que no la define).
-VERSIONES_POR_DEFECTO = {"intake": "v4", "plan": "v2"}
+VERSIONES_POR_DEFECTO = {"intake": "v4", "plan": "v2", "documental": "v2"}
 
 
 def version_prompt(nombre: str) -> str:

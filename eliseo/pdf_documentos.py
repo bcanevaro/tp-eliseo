@@ -1,4 +1,4 @@
-"""Reglamentos y actas en PDF (change documentos-pdf): del PDF al formato del corpus.
+"""Reglamentos, actas y otros documentos en PDF (change documentos-pdf): del PDF al formato del corpus.
 
 Las administraciones tienen el reglamento de copropiedad y las actas en PDF, no en el Markdown del corpus
 (`## REG-<n> · <título>`). Este módulo saca el texto del PDF y lo parte por artículos o por puntos del
@@ -178,6 +178,8 @@ def secciones(tipo: str, texto_doc: str) -> list[tuple[int, str, str]]:
     "1)" o "1."; así una lista numerada dentro de un punto no se toma por un punto nuevo."""
     if tipo == "Reglamento":
         crudas = _partir(_ARTICULO, texto_doc)
+    elif tipo == "Otro":
+        crudas = _por_tamano(texto_doc)
     else:
         crudas = _partir(_PUNTO_EXPLICITO, texto_doc) or _partir(_PUNTO_NUMERADO, texto_doc)
     resultado = []
@@ -187,8 +189,41 @@ def secciones(tipo: str, texto_doc: str) -> list[tuple[int, str, str]]:
     return resultado
 
 
+TAMANO_SECCION = 1500  # caracteres por sección de un documento sin numeración (tipo Otro)
+MAX_SECCION = 3000
+
+
+def _por_tamano(texto_doc: str) -> list[tuple[int, str, list[str]]]:
+    """Otro documento (un instructivo, un aviso) no tiene artículos ni puntos: se parte en secciones de
+    ~TAMANO_SECCION caracteres, cortando al final de una oración y nunca por encima de MAX_SECCION."""
+    salida: list[tuple[int, str, list[str]]] = []
+    actual: list[str] = []
+    largo = 0
+    for linea in texto_doc.replace("\r\n", "\n").split("\n"):
+        if not actual and not linea.strip():
+            continue
+        actual.append(linea)
+        largo += len(linea) + 1
+        if (largo >= TAMANO_SECCION and linea.rstrip().endswith((".", ":", ";"))) or largo >= MAX_SECCION:
+            salida.append((len(salida) + 1, actual[0], actual[1:]))
+            actual, largo = [], 0
+    if any(l.strip() for l in actual):
+        salida.append((len(salida) + 1, actual[0], actual[1:]))
+    return salida
+
+
+def codigo(nombre: str | None) -> str:
+    """El código DOC-<CÓDIGO> de otro documento a partir del nombre del archivo:
+    "Instructivo registro (2024).pdf" → "INSTRUCTIVO-REGISTRO-2024"."""
+    base = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", nombre or "")
+    partes = re.findall(r"[A-Z0-9]+", _sin_tildes(base).upper())
+    resultado = "-".join(partes)[:30].strip("-")
+    return resultado or "DOCUMENTO"
+
+
 def a_markdown(tipo: str, texto_doc: str, *, fecha_doc: str | None = None, titulo_doc: str | None = None) -> str:
     """El documento en el formato del corpus. `fecha_doc` (AAAA-MM-DD) pisa la que se detecta en el texto.
+    `titulo_doc` es el nombre del archivo en un documento de tipo Otro (de ahí sale su código).
     ErrorPdf si no se encuentra ningún artículo o punto."""
     partes = secciones(tipo, texto_doc)
     if not partes:
@@ -197,11 +232,16 @@ def a_markdown(tipo: str, texto_doc: str, *, fecha_doc: str | None = None, titul
         raise ErrorPdf(f"No encontré {que} en el PDF. Si el documento usa otro formato, subilo en Markdown "
                        "(descargá la plantilla).")
     cuando = fecha_doc or fecha(texto_doc)
-    nombre = titulo_doc or ("Reglamento de Copropiedad" if tipo == "Reglamento" else "Acta de Asamblea")
+    if tipo == "Otro":
+        nombre = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", titulo_doc or "") or "Documento"
+        prefijo = f"DOC-{codigo(titulo_doc)}"
+    else:
+        nombre = titulo_doc or ("Reglamento de Copropiedad" if tipo == "Reglamento" else "Acta de Asamblea")
+        prefijo = "REG" if tipo == "Reglamento" else f"ACTA-{cuando or 'AAAA-MM-DD'}"
     lineas = [f"# {nombre}", ""]
     if cuando:
         lineas += [f"<!-- fecha: {cuando} -->", ""]
     for numero, titulo, cuerpo in partes:
-        ref = f"REG-{numero}" if tipo == "Reglamento" else f"ACTA-{cuando or 'AAAA-MM-DD'}#{numero}"
+        ref = f"REG-{numero}" if tipo == "Reglamento" else f"{prefijo}#{numero}"
         lineas += [f"## {ref} · {titulo.replace('·', '-')}", cuerpo, ""]
     return "\n".join(lineas)

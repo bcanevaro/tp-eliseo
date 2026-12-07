@@ -231,3 +231,72 @@ def test_descarga_del_original(edificio):
     (doc,) = panel_docs.listar(sesion_demo(), edificio)
     assert doc["subido_por"] == sesion_demo().email and doc["creado"]
     assert panel_docs.original(sesion_demo(), doc_id) == ("reglamento-corrientes.md", original)
+
+
+# ---------------------------------------------------------------- Otros documentos (tipo Otro)
+
+MUDANZAS = """# Mudanzas y uso del ascensor
+
+<!-- fecha: 2024-03-01 -->
+
+## DOC-MUDANZAS#1 · Horarios
+Las mudanzas se hacen de lunes a sábado de 9 a 18 horas, avisando a la administración con 48 horas de anticipación.
+
+## DOC-MUDANZAS#2 · Ascensor
+Durante la mudanza el ascensor se protege con mantas que provee el encargado.
+"""
+
+LAVADERO = """# Uso del lavadero
+
+## DOC-LAVADERO#1 · Turnos
+El lavadero de la terraza se usa por turnos de dos horas que se anotan en la planilla del encargado.
+"""
+
+
+def test_otros_documentos_se_suman_y_el_bot_los_cita(edificio):
+    """Given un reglamento y dos documentos de tipo Otro
+    When el vecino pregunta por mudanzas
+    Then el bot encuentra la sección, la cita vale y ninguno reemplaza a otro."""
+    from datetime import date
+
+    from eliseo.referencias import mostrar, pedidas
+    from eliseo.schemas import Cita
+    from eliseo.verificador import verificar_citas
+
+    _subir(edificio, "Reglamento", REGLAMENTO)
+    _subir(edificio, "Otro", MUDANZAS)
+    lav_id = _subir(edificio, "Otro", LAVADERO)  # sin fecha: toma la de hoy
+    corpus = cargar_corpus(edificio)
+    assert [d.ref for d in corpus.otros()] == ["DOC-MUDANZAS#1", "DOC-MUDANZAS#2", "DOC-LAVADERO#1"]
+    assert corpus.get("REG-1") is not None
+    assert "mantas" in corpus.get("DOC-MUDANZAS").texto  # el documento completo
+    filas = {f["ref"]: f["fecha"] for f in get_conn().execute(
+        "SELECT ref, fecha FROM documentos WHERE consorcio_id = ? AND tipo = 'Otro'", (edificio,)).fetchall()}
+    assert filas == {"DOC-MUDANZAS": "2024-03-01", "DOC-LAVADERO": date.today().isoformat()}
+
+    assert retriever.buscar(edificio, "horario para hacer una mudanza").documentos[0].ref == "DOC-MUDANZAS#1"
+    # El LLM puede poner mal el tipo: vale el del id.
+    cita = Cita(documento="Reglamento", referencia="DOC-MUDANZAS#1", fragmento="de lunes a sábado de 9 a 18 horas")
+    assert cita.documento == "Otro"
+    assert verificar_citas(edificio, [cita])["ok"]
+    assert pedidas("¿qué dice el DOC-MUDANZAS#2?", []) == ["DOC-MUDANZAS#2"]
+    assert "tal como está en el documento DOC-MUDANZAS" in mostrar(corpus, ["DOC-MUDANZAS#2"])
+
+    panel_docs.dar_de_baja(sesion_demo(), edificio, lav_id, index=IndiceFalso({}))
+    assert cargar_corpus(edificio).get("DOC-LAVADERO#1") is None
+    assert "planilla" in servicio._texto_fuente(get_conn(), edificio, "DOC-LAVADERO#1")
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    (MUDANZAS.replace("DOC-MUDANZAS#2", "DOC-ASCENSOR#2"), "mismo código"),
+    (MUDANZAS.replace("DOC-MUDANZAS#2", "DOC-mudanzas#2"), "no es un id válido"),
+    (MUDANZAS.replace("DOC-MUDANZAS#2", "REG-2"), "no es un id válido"),
+])
+def test_reglas_de_otro_documento(edificio, texto, esperado):
+    assert any(esperado in e for e in _errores(edificio, "Otro", texto))
+
+
+def test_otro_documento_con_un_codigo_que_ya_esta_vigente(edificio):
+    _subir(edificio, "Otro", MUDANZAS)
+    assert any("Ya hay un documento vigente con el código DOC-MUDANZAS" in e
+               for e in _errores(edificio, "Otro", MUDANZAS))

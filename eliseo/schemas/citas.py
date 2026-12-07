@@ -3,6 +3,7 @@
 Ids canónicos (los mismos en el corpus, en Pinecone y en la base):
   REG-<n>                    artículo del reglamento
   ACTA-<AAAA-MM-DD>[#<p>]    acta de asamblea, opcionalmente un punto
+  DOC-<CÓDIGO>[#<n>]         otro documento del consorcio, opcionalmente una sección
   LIQ-<AAAA-MM>              liquidación de expensas
   FAC-<n>                    factura
   PREC-<n>                   precedente aprobado
@@ -13,11 +14,12 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-TipoDocumento = Literal["Reglamento", "Acta", "Liquidacion", "Factura", "Precedente"]
+TipoDocumento = Literal["Reglamento", "Acta", "Otro", "Liquidacion", "Factura", "Precedente"]
 
 PATRONES_REF: dict[str, re.Pattern] = {
     "Reglamento": re.compile(r"^REG-\d+$"),
     "Acta": re.compile(r"^ACTA-\d{4}-\d{2}-\d{2}(#\d+)?$"),
+    "Otro": re.compile(r"^DOC-[A-Z0-9]+(?:-[A-Z0-9]+)*(#\d+)?$"),
     "Liquidacion": re.compile(r"^LIQ-\d{4}-\d{2}$"),
     "Factura": re.compile(r"^FAC-\d+$"),
     "Precedente": re.compile(r"^PREC-\d+$"),
@@ -36,6 +38,16 @@ class Cita(BaseModel):
     documento: TipoDocumento
     referencia: str = Field(description="Id canónico, p. ej. REG-22 o ACTA-2024-11-10#3")
     fragmento: str = Field(description="Texto literal de la fuente")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _tipo_del_id(cls, datos):
+        # Un DOC-… es siempre de tipo Otro, que los prompts más viejos no conocen: si el LLM puso otro
+        # tipo (p. ej. "Reglamento"), vale el del id. Para los demás tipos la discrepancia sigue fallando.
+        ref = datos.get("referencia") if isinstance(datos, dict) else None
+        if isinstance(ref, str) and tipo_de_referencia(ref.strip()) == "Otro":
+            datos = {**datos, "documento": "Otro"}
+        return datos
 
     @model_validator(mode="after")
     def _formato(self) -> "Cita":

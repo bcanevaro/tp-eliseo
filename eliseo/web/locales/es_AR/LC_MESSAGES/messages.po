@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 17:07-0300\n"
+"POT-Creation-Date: 2026-12-07 18:11-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -125,6 +125,13 @@ msgid "%(num)d punto"
 msgid_plural "%(num)d puntos"
 msgstr[0] "%(num)d punto"
 msgstr[1] "%(num)d puntos"
+msgstr[2] ""
+
+#, python-format
+msgid "%(num)d sección"
+msgid_plural "%(num)d secciones"
+msgstr[0] "%(num)d sección"
+msgstr[1] "%(num)d secciones"
 msgstr[2] ""
 
 #, python-format
@@ -887,13 +894,13 @@ msgid "Del %(desde)s al %(hasta)s"
 msgstr "Del %(desde)s al %(hasta)s"
 
 msgid ""
-"Del PDF se toma el texto y se parte por artículos («Artículo 1°», «Art. 2») o por puntos del "
-"orden del día; revisá la vista previa antes de confirmar. Un reglamento nuevo reemplaza al "
-"vigente."
+"Del PDF se toma el texto y se parte por artículos («Artículo 1°», «Art. 2»), por puntos del orden"
+" del día o, en otro documento, por tramos de texto; revisá la vista previa antes de confirmar. Un"
+" reglamento nuevo reemplaza al vigente; los otros documentos se suman."
 msgstr ""
-"Del PDF se toma el texto y se parte por artículos («Artículo 1°», «Art. 2») o por puntos del "
-"orden del día; revisá la vista previa antes de confirmar. Un reglamento nuevo reemplaza al "
-"vigente."
+"Del PDF se toma el texto y se parte por artículos («Artículo 1°», «Art. 2»), por puntos del orden"
+" del día o, en otro documento, por tramos de texto; revisá la vista previa antes de confirmar. Un"
+" reglamento nuevo reemplaza al vigente; los otros documentos se suman."
 
 msgid "Dentro del supuesto"
 msgstr "Dentro del supuesto"
@@ -907,6 +914,9 @@ msgstr "Depto de %(u)s"
 
 msgid "Descargar plantilla de acta"
 msgstr "Descargar plantilla de acta"
+
+msgid "Descargar plantilla de otro documento"
+msgstr "Descargar plantilla de otro documento"
 
 msgid "Descargar plantilla de reglamento"
 msgstr "Descargar plantilla de reglamento"
@@ -1174,6 +1184,13 @@ msgstr "Estados del corte"
 
 msgid "Este caso todavía no tiene plan. Podés pedirle uno a la IA o escribir los pasos a mano."
 msgstr "Este caso todavía no tiene plan. Podés pedirle uno a la IA o escribir los pasos a mano."
+
+msgid ""
+"Este documento dejará de usarse en las búsquedas y citas nuevas del bot. Los casos anteriores "
+"conservan sus citas."
+msgstr ""
+"Este documento dejará de usarse en las búsquedas y citas nuevas del bot. Los casos anteriores "
+"conservan sus citas."
 
 msgid "Este edificio no tiene reglamento: el bot no puede responder consultas de reglamento."
 msgstr "Este edificio no tiene reglamento: el bot no puede responder consultas de reglamento."
@@ -1750,6 +1767,9 @@ msgstr "Original"
 
 msgid "Otro"
 msgstr "Otro"
+
+msgid "Otro documento"
+msgstr "Otro documento"
 
 msgid "Otros"
 msgstr "Otros"

@@ -1,4 +1,4 @@
-"""Documentos del edificio activo: reglamento y actas (spec panel-web §4.10, FR-095 a FR-103).
+"""Documentos del edificio activo: reglamento, actas y otros documentos (spec panel-web §4.10, FR-095 a FR-103).
 
 - `GET /documentos`: lista, avisos (FR-096, FR-097) y bloque de subida con revisión previa.
 - `GET /documentos/plantilla/{tipo}` y `GET /documentos/{doc_id}/original`: descargas que devuelven
@@ -6,7 +6,7 @@
 - `POST /documentos/revisar`: valida un `.md` en multipart (422 con errores y su línea si falla) y
   guarda los bytes en memoria del proceso (`app.state.revisiones`) ligados a `(sid, revision_id)`.
 - `POST /documentos/confirmar`: guarda e indexa el archivo revisado (con progreso, BR-042).
-- `POST /documentos/{doc_id}/baja`: da de baja un acta tras `confirm_dialog` (BR-040, BR-041).
+- `POST /documentos/{doc_id}/baja`: da de baja un acta u otro documento tras `confirm_dialog` (BR-040, BR-041).
 - `POST /documentos/reintentar`: reintenta la indexación de los documentos activos (BR-042).
 """
 from __future__ import annotations
@@ -34,7 +34,11 @@ router = APIRouter()
 
 TTL_REVISION = 30 * 60  # 30 minutos en memoria del proceso
 MAX_REVISIONES_POR_SESION = 5
-_TIPOS = {"reglamento": "Reglamento", "acta": "Acta"}
+_TIPOS = {"reglamento": "Reglamento", "acta": "Acta", "otro": "Otro"}
+
+
+def _nombre_tipo(tipo: str) -> str:
+    return {"Reglamento": _("Reglamento"), "Acta": _("Acta")}.get(tipo) or _("Otro documento")
 
 
 class RevisionesPendientes:
@@ -151,7 +155,7 @@ def _filas_documentos(lista: list[dict]) -> list[dict]:
                 "href": f"/documentos/{d['doc_id']}/original",
             }
         ]
-        if d["estado"] == "activo" and d["tipo"] == "Acta":
+        if d["estado"] == "activo" and d["tipo"] != "Reglamento":
             botones.append(
                 {
                     "texto": _("Dar de baja"),
@@ -164,7 +168,7 @@ def _filas_documentos(lista: list[dict]) -> list[dict]:
         filas.append(
             {
                 "celdas": [
-                    {"tipo": "texto", "valor": _("Reglamento") if d["tipo"] == "Reglamento" else _("Acta"), "fuerte": True},
+                    {"tipo": "texto", "valor": _nombre_tipo(d["tipo"]), "fuerte": True},
                     {"tipo": "texto", "valor": d["ref"], "mono": True},
                     {"tipo": "texto", "valor": i18n.fecha(d["fecha"]) or (d["fecha"] or "—")},
                     {"tipo": "badge", "texto": etiqueta_estado, "variante": variante_estado},
@@ -178,7 +182,7 @@ def _filas_documentos(lista: list[dict]) -> list[dict]:
 
 
 def _pasos_subida(tipo: str, en_revision: bool) -> list[dict]:
-    tipo_txt = _("Reglamento") if tipo == "Reglamento" else _("Acta")
+    tipo_txt = _nombre_tipo(tipo)
     if en_revision:
         return [
             {"texto": _("1. Tipo: %(tipo)s", tipo=tipo_txt), "estado": "completo"},
@@ -216,10 +220,10 @@ def _contexto_documentos(
     activos = [d for d in lista if d["estado"] == "activo"]
     tiene_reglamento = any(d["tipo"] == "Reglamento" for d in activos)
     hay_sin_indexar = any(not d["indexado"] for d in activos)
-    actas_activas = [d for d in activos if d["tipo"] == "Acta"]
+    bajables = [{**d, "es_acta": d["tipo"] == "Acta"} for d in activos if d["tipo"] != "Reglamento"]
 
     cat_norm = cat.strip().lower()
-    if cat_norm not in ("reglamento", "acta"):
+    if cat_norm not in ("reglamento", "acta", "otro"):
         cat_norm = ""
     estado_norm = estado.strip().lower()
     if estado_norm not in ("activo", "historico"):
@@ -229,10 +233,12 @@ def _contexto_documentos(
 
     n_reg = sum(1 for d in lista if d["tipo"] == "Reglamento")
     n_act = sum(1 for d in lista if d["tipo"] == "Acta")
+    n_otros = sum(1 for d in lista if d["tipo"] == "Otro")
     tabs = [
         {"texto": _("Todos"), "cantidad": len(lista), "href": _url_docs("", estado_norm, termino), "activo": not cat_norm},
         {"texto": _("Reglamento"), "cantidad": n_reg, "href": _url_docs("reglamento", estado_norm, termino), "activo": cat_norm == "reglamento"},
         {"texto": _("Actas"), "cantidad": n_act, "href": _url_docs("acta", estado_norm, termino), "activo": cat_norm == "acta"},
+        {"texto": _("Otros"), "cantidad": n_otros, "href": _url_docs("otro", estado_norm, termino), "activo": cat_norm == "otro"},
     ]
     filtrados = [
         d for d in lista
@@ -257,11 +263,12 @@ def _contexto_documentos(
 
     tipo_norm = _normalizar_tipo(tipo)
     plantilla_href = f"/documentos/plantilla/{tipo_norm.lower()}"
-    plantilla_texto = (
-        _("Descargar plantilla de reglamento")
-        if tipo_norm == "Reglamento"
-        else _("Descargar plantilla de acta")
-    )
+    textos_plantilla = {
+        "Reglamento": _("Descargar plantilla de reglamento"),
+        "Acta": _("Descargar plantilla de acta"),
+        "Otro": _("Descargar plantilla de otro documento"),
+    }
+    plantilla_texto = textos_plantilla[tipo_norm]
     return {
         "seccion": "edificios",
         "consorcio_id": consorcio_id,
@@ -276,7 +283,7 @@ def _contexto_documentos(
         "ocultos_docs": [("cat", cat_norm)] if cat_norm else [],
         "limpiar_docs": "/documentos" if hay_filtros else None,
         "pie_docs": pie_tabla,
-        "actas_activas": actas_activas,
+        "documentos_bajables": bajables,
         "sin_reglamento": not tiene_reglamento,
         "hay_sin_indexar": hay_sin_indexar,
         "error_baja": error_baja,
@@ -284,6 +291,7 @@ def _contexto_documentos(
         "tipos_documento": [
             ("Reglamento", _("Reglamento")),
             ("Acta", _("Acta")),
+            ("Otro", _("Otro")),
         ],
         "plantilla_href": plantilla_href,
         "plantilla_texto": plantilla_texto,
@@ -291,8 +299,10 @@ def _contexto_documentos(
             "data-plantilla-enlace": "",
             "data-href-reglamento": "/documentos/plantilla/reglamento",
             "data-href-acta": "/documentos/plantilla/acta",
-            "data-texto-reglamento": _("Descargar plantilla de reglamento"),
-            "data-texto-acta": _("Descargar plantilla de acta"),
+            "data-href-otro": "/documentos/plantilla/otro",
+            "data-texto-reglamento": textos_plantilla["Reglamento"],
+            "data-texto-acta": textos_plantilla["Acta"],
+            "data-texto-otro": textos_plantilla["Otro"],
         },
         "pasos_subida": _pasos_subida(tipo_norm, revision is not None),
         "errores_revision": errores_revision or [],
@@ -309,11 +319,12 @@ def _armar_revision(
     nombre_archivo: str,
     reemplaza_reglamento: bool,
 ) -> dict:
-    cantidad = (
-        ngettext("%(num)d artículo", "%(num)d artículos", len(rev.secciones))
-        if tipo == "Reglamento"
-        else ngettext("%(num)d punto", "%(num)d puntos", len(rev.secciones))
-    )
+    if tipo == "Reglamento":
+        cantidad = ngettext("%(num)d artículo", "%(num)d artículos", len(rev.secciones))
+    elif tipo == "Acta":
+        cantidad = ngettext("%(num)d punto", "%(num)d puntos", len(rev.secciones))
+    else:
+        cantidad = ngettext("%(num)d sección", "%(num)d secciones", len(rev.secciones))
     columnas = [
         {"texto": _("Id")},
         {"texto": _("Título")},
@@ -400,7 +411,7 @@ def pagina(
 
 @router.get("/documentos/plantilla/{tipo}")
 def descargar_plantilla(tipo: str, _sesion: Sesion = Depends(sesion_actual)):
-    """FR-100 / BR-003: descarga la plantilla de reglamento o acta (igual con y sin HX-Request)."""
+    """FR-100 / BR-003: descarga la plantilla de reglamento, acta u otro documento (igual con y sin HX-Request)."""
     tipo_norm = _TIPOS.get(tipo.strip().lower())
     if not tipo_norm:
         raise HTTPException(status_code=404)
@@ -449,7 +460,7 @@ async def revisar(
 
     # La fecha del formulario solo se usa con un PDF que no la dice (eliseo.pdf_documentos).
     fecha = str(form.get("fecha") or "").strip() or None
-    rev = panel_docs.revisar(sesion, consorcio_id, tipo, contenido, fecha=fecha)
+    rev = panel_docs.revisar(sesion, consorcio_id, tipo, contenido, fecha=fecha, nombre_archivo=nombre_archivo)
     if not rev.ok:
         return _respuesta_error_subida(
             request, sesion, consorcio_id, tipo=tipo,
@@ -520,7 +531,7 @@ def dar_de_baja(
     sesion: Sesion = Depends(sesion_actual),
     consorcio_id: str = Depends(requiere_edificio),
 ):
-    """FR-099 / BR-040: da de baja un acta activa."""
+    """FR-099 / BR-040: da de baja un acta u otro documento activo."""
     lista = panel_docs.listar(sesion, consorcio_id)
     ref = next((d["ref"] for d in lista if d["doc_id"] == doc_id), str(doc_id))
     try:

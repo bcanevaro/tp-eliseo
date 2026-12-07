@@ -35,6 +35,17 @@ Aprobar, modificar o rechazar el dictamen no termina el caso: queda **en curso**
 - **Base:** las tablas `pasos_caso` y `seguimiento_caso` se crean con el esquema (`crear_esquema`). En una base existente, como la de Supabase, hay que correr `python scripts/seed_db.py` (sin `--reset`) antes de desplegar.
 - **Consumo:** el Planificador aparece en Consumo como "Planes de seguimiento de casos".
 
+## Otros documentos del edificio (tipo Otro)
+
+Además del reglamento (uno solo, que se reemplaza) y las actas, en **Edificio → Documentos** se puede elegir el tipo **Otro** para subir instructivos, un reglamento interno, avisos, etc. Se pueden tener varios a la vez y el bot los busca y los cita igual que al reglamento.
+
+- **Ids:** cada sección es `## DOC-<CÓDIGO>#<n> · <título>` (por ejemplo `DOC-MUDANZAS#1`). Todas las secciones de un archivo llevan el mismo código, en mayúsculas, y no puede repetirse con otro documento vigente. La plantilla del tipo Otro tiene un ejemplo.
+- **Fecha:** opcional. Si el archivo no trae `<!-- fecha: … -->`, se toma la del día en que se sube.
+- **PDF:** como no tiene artículos ni puntos, se parte en tramos de ~1.500 caracteres y el código sale del nombre del archivo (`Instructivo Registro.pdf` → `DOC-INSTRUCTIVO-REGISTRO`).
+- **Baja:** se dan de baja como las actas. No modifican artículos del reglamento.
+- **Base:** la columna `documentos.tipo` acepta `'Otro'`. En una base existente, `crear_esquema` (al arrancar el panel o con `python scripts/seed_db.py`) cambia la restricción sola.
+- **Prompt:** el agente Documental usa `documental.v2` por defecto. Si `.env` fija `PROMPT_DOCUMENTAL_VERSION=v1`, hay que pasarlo a `v2`.
+
 ## Proveedores y presupuestos con votación (change proveedores-y-presupuestos)
 
 **Proveedores del edificio.** En **Edificio → Documentos**, debajo de los documentos, está la tabla **Proveedores para llamar**: rubro (de una lista fija), nombre, teléfono y notas (por ejemplo, "atiende urgencias"). Se agregan, editan y quitan ahí (`eliseo/panel/proveedores.py`, tabla `proveedores`).

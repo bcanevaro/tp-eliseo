@@ -17,6 +17,15 @@ NS_DOCUMENTOS = "documentos"
 NS_PRECEDENTES = "precedentes"
 CAMPO_TEXTO = "texto"
 MODELO_EMBEDDING = "multilingual-e5-large"
+# Pinecone guarda el campo de texto como metadata (límite: 40 KB por record) y el modelo solo
+# vectoriza los primeros 507 tokens (truncate END). Más de 8 KB no cambia el vector y una sección
+# larga haría rechazar el lote entero. El texto completo vive en la base: Pinecone solo da refs.
+MAX_BYTES_TEXTO = 8_000
+
+
+def texto_para_indexar(texto: str, max_bytes: int = MAX_BYTES_TEXTO) -> str:
+    """Recorta el texto a `max_bytes` en UTF-8 sin partir un carácter."""
+    return texto.encode("utf-8")[:max_bytes].decode("utf-8", errors="ignore")
 DIMENSION = 1024
 MODELO_RERANK = "bge-reranker-v2-m3"
 

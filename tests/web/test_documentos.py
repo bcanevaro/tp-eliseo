@@ -180,7 +180,9 @@ def test_vc100_plantilla_segun_tipo_elegido(cliente_admin):
     assert r_reg.status_code == 200
     assert r_reg.text == docs.PLANTILLA["Reglamento"]
 
-    assert cliente_admin.get("/documentos/plantilla/otro").status_code == 404
+    r_otro = cliente_admin.get("/documentos/plantilla/otro")
+    assert r_otro.status_code == 200 and r_otro.text == docs.PLANTILLA["Otro"]
+    assert cliente_admin.get("/documentos/plantilla/inexistente").status_code == 404
 
 
 # ------------------------------------------------------------------ VC-101

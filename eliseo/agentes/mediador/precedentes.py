@@ -16,7 +16,7 @@ from eliseo.formato import normalizar
 from eliseo.plataforma import lectura
 from eliseo.plataforma.db import get_conn
 from eliseo.schemas import Caso
-from eliseo.vectores import CAMPO_TEXTO, NS_PRECEDENTES, filtro_consorcio, get_index, hay_pinecone
+from eliseo.vectores import CAMPO_TEXTO, NS_PRECEDENTES, filtro_consorcio, get_index, hay_pinecone, texto_para_indexar
 
 log = logging.getLogger(__name__)
 
@@ -94,7 +94,7 @@ def a_record(p: dict) -> dict:
     """Record de Pinecone. Pinecone no acepta metadata None, así que los campos vacíos se omiten."""
     record = {
         "_id": f"{p['consorcio_id']}:{p['prec_id']}",
-        CAMPO_TEXTO: _texto(p),
+        CAMPO_TEXTO: texto_para_indexar(_texto(p)),
         "prec_id": p["prec_id"],
         "consorcio_id": p["consorcio_id"],
         "unidad_id": p.get("unidad_id"),

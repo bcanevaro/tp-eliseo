@@ -367,7 +367,7 @@
     }
   });
 
-  /* Documentos (FR-100): al cambiar el tipo (Reglamento/Acta), actualiza el enlace de descarga de
+  /* Documentos (FR-100): al cambiar el tipo (Reglamento/Acta/Otro), actualiza el enlace de descarga de
      plantilla usando las URLs y textos que dibujó el servidor en atributos data-*. */
   document.addEventListener("change", function (evento) {
     var form = evento.target.closest && evento.target.closest("[data-doc-subida-form]");

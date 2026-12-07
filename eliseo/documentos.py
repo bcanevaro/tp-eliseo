@@ -1,4 +1,4 @@
-"""Reglamento y actas de cada consorcio guardados en la base (spec documentos-consorcio, design D6-D8).
+"""Reglamento, actas y otros documentos de cada consorcio guardados en la base (spec documentos-consorcio, design D6-D8).
 
 - `revisar`: valida un documento en el formato del corpus y lo parte como lo va a usar el sistema,
   con cada error y su línea. No guarda nada.
@@ -13,17 +13,20 @@ administración), la siembra de la demo y `scripts/ingest.py`.
 import logging
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from eliseo import archivos
 from eliseo.corpus import Corpus, Documento, _parse_meta, _secciones, armar_corpus, cargar_corpus, documentos_de, invalidar
 
 log = logging.getLogger(__name__)
 
-TIPOS = ("Reglamento", "Acta")
+TIPOS = ("Reglamento", "Acta", "Otro")
 _FECHA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _ENCABEZADO = re.compile(r"^## (.+?) · (.+)$")
-_ID = {"Reglamento": re.compile(r"^REG-\d+$"), "Acta": re.compile(r"^ACTA-(\d{4}-\d{2}-\d{2})#\d+$")}
+_ID = {"Reglamento": re.compile(r"^REG-\d+$"), "Acta": re.compile(r"^ACTA-(\d{4}-\d{2}-\d{2})#\d+$"),
+       "Otro": re.compile(r"^(DOC-[A-Z0-9]+(?:-[A-Z0-9]+)*)#\d+$")}
+_ESPERADO = {"Reglamento": "REG-<número>", "Acta": "ACTA-<AAAA-MM-DD>#<punto>",
+             "Otro": "DOC-<CÓDIGO>#<sección>, con el código en mayúsculas (p. ej. DOC-MUDANZAS#1)"}
 EFECTOS = ("complementa", "reemplaza")
 
 PLANTILLA = {
@@ -49,7 +52,19 @@ Texto del punto 1.
 Texto del punto 2. Si modifica un artículo, indicalo en la primera línea como arriba
 (efecto: complementa o reemplaza).
 """,
+    "Otro": """# Mudanzas y uso del ascensor — Consorcio <nombre>
+
+<!-- fecha: 2024-03-01 -->
+
+## DOC-MUDANZAS#1 · Horarios
+Texto de la sección 1. Todas las secciones llevan el mismo código (DOC-MUDANZAS), que identifica
+al documento: tiene que ser distinto del de los otros documentos vigentes del edificio.
+
+## DOC-MUDANZAS#2 · Reserva del ascensor
+Texto de la sección 2.
+""",
 }
+_UNIDAD = {"Reglamento": "artículo", "Acta": "punto", "Otro": "sección"}
 
 
 @dataclass
@@ -92,7 +107,9 @@ def revisar(conn, consorcio_id: str, tipo: str, contenido: str) -> Revision:
     errores: list[Error] = []
     meta = _parse_meta(contenido)
     fecha = meta.get("fecha")
-    if not fecha or not _FECHA.match(fecha):
+    if tipo == "Otro" and not fecha:  # en un instructivo o un aviso la fecha no siempre aplica
+        fecha = date.today().isoformat()
+    elif not fecha or not _FECHA.match(fecha):
         errores.append(Error(_linea_de(contenido, "<!--") or 1,
                              "Falta la fecha del documento: agregá `<!-- fecha: AAAA-MM-DD -->` debajo del título."))
         fecha = None
@@ -111,8 +128,7 @@ def revisar(conn, consorcio_id: str, tipo: str, contenido: str) -> Revision:
         ref = m.group(1)
         id_ok = _ID[tipo].match(ref)
         if not id_ok:
-            esperado = "REG-<número>" if tipo == "Reglamento" else "ACTA-<AAAA-MM-DD>#<punto>"
-            errores.append(Error(n, f"«{ref}» no es un id válido: tiene que ser {esperado}."))
+            errores.append(Error(n, f"«{ref}» no es un id válido: tiene que ser {_ESPERADO[tipo]}."))
         elif tipo == "Acta" and fecha and id_ok.group(1) != fecha:
             errores.append(Error(n, f"«{ref}» no tiene la fecha del acta ({fecha})."))
         if ref in lineas_de:
@@ -122,8 +138,8 @@ def revisar(conn, consorcio_id: str, tipo: str, contenido: str) -> Revision:
 
     secciones = documentos_de(tipo, contenido, consorcio_id)  # type: ignore[arg-type]
     if not secciones and not any(e.mensaje.startswith("El encabezado") for e in errores):
-        errores.append(Error(None, "No encontré ningún " + ("artículo" if tipo == "Reglamento" else "punto")
-                             + " con el formato `## <ID> · <título>`. Descargá la plantilla para ver el formato."))
+        errores.append(Error(None, f"No encontré ningún {_UNIDAD[tipo]}"
+                             " con el formato `## <ID> · <título>`. Descargá la plantilla para ver el formato."))
 
     activos = _activos(conn, consorcio_id)
     reglamento_activo = next((d for d in activos if d["tipo"] == "Reglamento"), None)
@@ -141,9 +157,21 @@ def revisar(conn, consorcio_id: str, tipo: str, contenido: str) -> Revision:
             if m.get("efecto") not in EFECTOS:
                 errores.append(Error(linea, f"{ref}: el efecto tiene que ser «complementa» o «reemplaza»."))
 
-    ref_doc = "REGLAMENTO" if tipo == "Reglamento" else (f"ACTA-{fecha}" if fecha else None)
-    if tipo == "Acta" and ref_doc and any(d["ref"] == ref_doc for d in activos):
-        errores.append(Error(None, f"Ya hay un acta del {fecha}. Si querés cambiarla, dala de baja primero."))
+    if tipo == "Reglamento":
+        ref_doc = "REGLAMENTO"
+    elif tipo == "Acta":
+        ref_doc = f"ACTA-{fecha}" if fecha else None
+        if ref_doc and any(d["ref"] == ref_doc for d in activos):
+            errores.append(Error(None, f"Ya hay un acta del {fecha}. Si querés cambiarla, dala de baja primero."))
+    else:
+        codigos = {m.group(1) for s in secciones if (m := _ID["Otro"].match(s.ref))}
+        ref_doc = next(iter(codigos)) if len(codigos) == 1 else None
+        if len(codigos) > 1:
+            errores.append(Error(None, "Todas las secciones tienen que llevar el mismo código: encontré "
+                                       + ", ".join(sorted(codigos)) + "."))
+        elif ref_doc and any(d["ref"] == ref_doc for d in activos):
+            errores.append(Error(None, f"Ya hay un documento vigente con el código {ref_doc}. Si querés "
+                                       "cambiarlo, dalo de baja primero; si es otro documento, usá otro código."))
     if tipo == "Reglamento":
         nuevos = {d.ref for d in secciones}
         for acta in (d for d in activos if d["tipo"] == "Acta"):
@@ -198,7 +226,7 @@ def confirmar(conn, consorcio_id: str, tipo: str, contenido: str, *, nombre_arch
 
 
 def dar_de_baja(conn, consorcio_id: str, doc_id: int, index=None) -> None:
-    """Saca un acta de las búsquedas y de las citas nuevas. El reglamento no se da de baja: se reemplaza."""
+    """Saca un acta u otro documento de las búsquedas y de las citas nuevas. El reglamento no se da de baja: se reemplaza."""
     fila = conn.execute("SELECT tipo FROM documentos WHERE doc_id = ? AND consorcio_id = ? AND estado = 'activo'",
                         (doc_id, consorcio_id)).fetchone()
     if fila is None:
