@@ -7,5 +7,5 @@
 
 - [x] 2.1 Tests en `tests/test_conversaciones.py` y `tests/test_expensas.py`
 - [x] 2.2 8 conversaciones nuevas en `evaluation/conversaciones` (17/17 en modo reglas)
-- [ ] 2.3 Correr la batería con el LLM (`python evaluation/conversaciones/eval_conversaciones.py --repeticiones 2`) y anotar el resultado en `evaluation/conversaciones/RESULTADOS.md`
+- [x] 2.3 Correr la batería con el LLM (`python evaluation/conversaciones/eval_conversaciones.py --repeticiones 2`) y anotar el resultado en `evaluation/conversaciones/RESULTADOS.md`
 - [x] 2.4 `evaluation/COMO_PROBAMOS.md`

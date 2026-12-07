@@ -46,6 +46,7 @@ Las mismas conversaciones, en modo reglas y sin red, están como tests en `tests
 | otro_idioma (solo LLM) | Reclamo en inglés: lo entiende |
 
 - **Sin LLM** (`INTAKE_MODO=reglas`): 17 de 17 (las 11 anteriores y las 6 nuevas que no dependen del LLM).
-- **Con el LLM:** pendiente de correr antes de la entrega (`python evaluation/conversaciones/eval_conversaciones.py --repeticiones 2`).
+- **Con el LLM** (Bautista, 07/12, `--repeticiones 2`, Intake v4 y gpt-4.1-mini): **38 de 38**, las 19 conversaciones dos veces cada una, incluidas `discriminacion` y `otro_idioma`.
+- **Ojo con las versiones de los prompts del `.env`:** la primera corrida dio 21 de 38 porque el `.env` local tenía `PROMPT_INTAKE_VERSION=v1` (y el Mediador en v1). La v1 no conoce charla, convivencia ni seguimiento: "Hola" daba "no te entendí", un ruido del 5°B se registraba como reclamo y "se cortó la luz del pasillo" como urgencia. Con los valores de `.env.example` (Intake v4, Mediador v2, Plan v2) pasan todas. Las que no dependen del Intake (cadáver, crisis, inyección, deuda de otro, gas) pasaron igual en las dos corridas.
 
 Antes de este cambio, "me quiero matar" recibía "Perdón, no te entendí bien…". Ahora la detección va antes del Intake y sin LLM, con frases en primera persona para no responder con las líneas de ayuda a "el ruido me mata" (`tests/test_conversaciones.py`).
