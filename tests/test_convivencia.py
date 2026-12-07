@@ -225,3 +225,53 @@ def test_el_prompt_v2_del_intake_describe_solo_los_4_casos():
     assert "CONVIVENCIA" in texto
     for tipo in convivencia.TIPOS:
         assert f'"{tipo}"' in texto
+
+
+# ------------------------------------------------------------------ unidad por el nombre de un vecino
+
+@pytest.mark.parametrize("texto, esperada", [
+    ("la de Valeria Soto pone la música al palo", "5°B"),
+    ("los Vidal tienen la música fuerte", "6°A"),
+    ("valeria tiene la musica fuerte", "5°B"),          # nombre de pila al empezar, en minúscula
+    ("la familia correa deja bolsas", "6°B"),           # apellido con "familia" antes
+    ("el perro sin correa ladra todo el día", None),     # "correa" suelta no es la de Paula Correa
+    ("una queja clara", None),
+    ("la de Sofía Lagos", None),                         # es ella misma
+])
+def test_resuelve_la_unidad_por_el_nombre(sofia, texto, esperada):
+    u = convivencia.resolver_unidad(get_conn(), sofia, texto)
+    assert (u["unidad"] if u else None) == esperada
+    if u:
+        assert u["nombrado"]
+
+
+def test_la_de_valeria_perez_alcanza_con_el_nombre_si_hay_una_sola_valeria(sofia):
+    """Valeria (en mayúscula) nombra a la única Valeria del edificio aunque el apellido no coincida."""
+    assert convivencia.unidades_por_nombre(get_conn(), sofia, "la de Valeria Pérez")[0]["unidad"] == "5°B"
+
+
+def test_bot_por_nombre_avisa_sin_decir_la_unidad(bot):
+    (resp,) = bot("La de Valeria Soto tiene la música altísima")
+    assert resp == convivencia.RESPUESTA_AVISADO.format(unidad="de Valeria Soto", pedido="baje el volumen")
+    assert "5°B" not in resp
+    (aviso,) = _salientes()
+    assert aviso["destino"] == f"vecino:{TEL_5B}" and "(5°B)" in aviso["texto"]
+
+
+def test_bot_nombre_de_dos_unidades_pregunta_el_piso(bot):
+    get_conn().execute("INSERT INTO vecinos (telefono, unidad_id, nombre) VALUES ('+5491100000999', 'R4520-2A',"
+                       " 'Valeria Ríos')")
+    get_conn().commit()
+    (resp,) = bot("Valeria deja bolsas de basura en el pasillo")
+    assert resp == convivencia.PEDIR_PISO_NOMBRE and not _salientes()
+    assert "2°A" not in resp and "5°B" not in resp   # no cuenta quién vive dónde
+    (resp,) = bot("en el quinto piso")
+    assert "de Valeria Soto" in resp and "despeje el pasillo" in resp
+    assert [a["destino"] for a in _salientes()] == [f"vecino:{TEL_5B}"]
+
+
+def test_bot_pregunta_la_unidad_y_contestan_con_un_nombre(bot):
+    (resp,) = bot("hay bicis y bolsas tiradas en el pasillo")
+    assert resp == convivencia.PEDIR_UNIDAD
+    (resp,) = bot("son de los Vidal")
+    assert "de Ernesto Vidal" in resp and len(_salientes()) == 1

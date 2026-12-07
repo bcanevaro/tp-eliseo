@@ -85,13 +85,14 @@ class QuejaConvivencia(BaseModel):
         "basura o cajas en el pasillo o el palier), agua_balcon (agua que cae del balcón: riego, goteo del aire "
         "acondicionado, ropa que chorrea) o cochera (auto mal estacionado que bloquea a otro)"))
     unidad: str | None = Field(default=None, description=(
-        "La unidad de la que viene, como la dice el vecino (p. ej. '4°B', 'el de arriba', 'el cuarto piso'); "
-        "null si no la dice"))
+        "La unidad de la que viene, como la dice el vecino (p. ej. '4°B', 'el de arriba', 'el cuarto piso', o el "
+        "nombre de quien vive ahí: 'la de Valeria Soto', 'los Vidal'); null si no la dice"))
     descripcion: str = Field(default="", description="La queja en palabras del vecino")
     # Lo arma el código mientras pregunta la unidad (no lo completa el LLM).
     piso: int | None = Field(default=None, description="No completar")
     depto: str | None = Field(default=None, description="No completar")
     preguntas: int = Field(default=0, description="No completar")
+    nombre: str | None = Field(default=None, description="No completar")  # un nombre de varias unidades
 
 
 class PedidoProveedor(BaseModel):

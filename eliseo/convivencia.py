@@ -12,7 +12,8 @@ Todo lo demás (filtraciones y humedad, olor a humo, peleas o amenazas, daños, 
 sigue yendo a la administración por el camino de siempre.
 
 Reglas (las decide este código, nunca un LLM):
-- La unidad sale del texto ("4°B", "piso 4 depto B", "el de arriba", "el de abajo") y tiene que existir
+- La unidad sale del texto ("4°B", "piso 4 depto B", "el de arriba", "el de abajo", o el nombre de un vecino
+  registrado: "la de Valeria Soto", "los Vidal") y tiene que existir
   en el edificio y no ser la del que se queja. Si no se puede identificar, el bot la pregunta.
 - **Tope:** hasta `TOPE_AVISOS` avisos por unidad y tipo en `VENTANA` (30 días). La queja siguiente ya no
   avisa: pasa a la bandeja de la administración con el historial.
@@ -84,6 +85,8 @@ RESPUESTA_SIN_VECINOS = ("No tengo a nadie registrado en la unidad {unidad} para
 PEDIR_UNIDAD = "Entiendo. ¿De qué departamento viene? Decime el piso y la letra, por ejemplo 4°B."
 # Ya dijo el piso pero no el departamento: se ofrecen las unidades de ese piso.
 PEDIR_DEPTO = "¿De cuál del {piso}? {opciones}"
+# Nombró a alguien y hay más de una unidad con ese nombre: se pregunta el piso sin decir quién vive dónde.
+PEDIR_PISO_NOMBRE = "Hay más de un vecino con ese nombre en el edificio. ¿En qué piso vive?"
 REPREGUNTAR_UNIDAD = ("No me queda claro cuál es. ¿Me decís el piso y la letra del departamento? Por ejemplo, "
                       "4°B o «cuarto piso, B».")
 SIN_UNIDAD = ("No logro identificar la unidad, así que se lo pasé a la administración para que lo vea. Te "
@@ -197,6 +200,56 @@ def piso_y_depto(texto: str | None) -> tuple[int | None, str | None]:
     return piso, depto
 
 
+# ---------------------------------------------------------------- unidad por el nombre de un vecino
+
+# Una palabra suelta del nombre ("Clara", "Correa", "Lagos") también es una palabra común: vale solo si
+# está en mayúscula o la precede una de estas ("la de Clara", "los Vidal", "la familia Correa").
+_ANTES_DEL_NOMBRE = {"de", "del", "la", "el", "los", "las", "a", "al", "con", "familia", "flia", "senor", "senora",
+                     "sr", "sra", "vecino", "vecina", "chico", "chica", "nene", "nena", "hijo", "hija"}
+_NO_SON_NOMBRE = {"de", "del", "la", "las", "los", "el", "y", "san", "santa"}
+
+
+def _palabras(texto: str) -> list[tuple[str, str]]:
+    """(palabra como está escrita, normalizada), en orden."""
+    return [(w, normalizar(w)) for w in re.findall(r"[^\W\d_]+", texto)]
+
+
+def _nombrado(palabras: list[tuple[str, str]], nombre: str) -> bool:
+    """Si el texto nombra a este vecino: el nombre completo (o dos palabras seguidas de él), o una sola
+    palabra con la marca de nombre propio (mayúscula, una palabra como "de" o "los" antes, o el nombre de pila
+    al empezar el mensaje)."""
+    partes = [t for t in normalizar(nombre).split() if t not in _NO_SON_NOMBRE and len(t) >= 3]
+    if not partes:
+        return False
+    normas = [n for _, n in palabras]
+    for i in range(len(normas) - 1):  # dos palabras seguidas del nombre: "Valeria Soto", "Ernesto Vidal"
+        if normas[i] in partes and normas[i + 1] in partes and normas[i] != normas[i + 1]:
+            return True
+    for i, (escrita, norma) in enumerate(palabras):
+        if norma in partes and (escrita[:1].isupper() or (i > 0 and normas[i - 1] in _ANTES_DEL_NOMBRE)
+                                or (i == 0 and norma == partes[0])):  # "valeria tiene la música fuerte"
+            return True
+    return False
+
+
+def unidades_por_nombre(conn, reportante: Identidad, texto: str | None) -> list[dict]:
+    """Las unidades (sin la del que se queja) de los vecinos registrados que nombra el texto, cada una con
+    `nombrado`: el nombre del vecino. Una sola: es esa; varias: el nombre no alcanza para saber cuál."""
+    if not texto:
+        return []
+    palabras = _palabras(texto)
+    filas = conn.execute(
+        "SELECT u.unidad_id, u.unidad, u.piso, u.depto, v.nombre FROM vecinos v JOIN unidades u USING (unidad_id)"
+        " WHERE u.consorcio_id = ? AND u.unidad_id <> ? ORDER BY u.piso, u.depto, v.nombre",
+        (reportante.consorcio_id, reportante.unidad_id)).fetchall()
+    encontradas: dict[str, dict] = {}
+    for f in filas:
+        if f["unidad_id"] not in encontradas and _nombrado(palabras, f["nombre"]):
+            encontradas[f["unidad_id"]] = {"unidad_id": f["unidad_id"], "unidad": f["unidad"], "piso": f["piso"],
+                                           "depto": f["depto"], "nombrado": f["nombre"]}
+    return list(encontradas.values())
+
+
 def menciona_unidad(texto: str | None) -> bool:
     return any(piso_y_depto(texto))
 
@@ -211,7 +264,9 @@ def resolver_unidad(conn, reportante: Identidad, *textos: str | None, piso: int 
                     depto: str | None = None) -> dict | None:
     """La unidad de la que se quejan ({unidad_id, unidad, piso, depto}) o None si no se puede saber
     con certeza. Prueba los textos en orden (primero lo que extrajo el intake, después el mensaje).
-    `piso` y `depto` son lo que el vecino ya dijo en un mensaje anterior ("cuarto piso" → ahora "del b")."""
+    `piso` y `depto` son lo que el vecino ya dijo en un mensaje anterior ("cuarto piso" → ahora "del b").
+    Si la encontró por el nombre de un vecino, lleva además `nombrado` (para no contestar con la unidad).
+    Con `piso` ya dicho, un nombre que está en varias unidades se resuelve si una sola es de ese piso."""
     unidades = _unidades(conn, reportante.consorcio_id)
     por_piso_depto = {(int(u["piso"]), u["depto"].upper()): u for u in unidades}
     propia = next((u for u in unidades if u["unidad_id"] == reportante.unidad_id), None)
@@ -229,6 +284,11 @@ def resolver_unidad(conn, reportante: Identidad, *textos: str | None, piso: int 
                 u = por_piso_depto.get((n, m.group(2).upper()))
                 if u and u["unidad_id"] != reportante.unidad_id:
                     return u
+        nombradas = unidades_por_nombre(conn, reportante, texto)
+        if p is not None and len(nombradas) > 1:
+            nombradas = [u for u in nombradas if int(u["piso"]) == p]
+        if len(nombradas) == 1:
+            return nombradas[0]
         if propia is None:
             continue
         mi_piso, mi_depto = int(propia["piso"]), propia["depto"].upper()
@@ -292,11 +352,14 @@ def _derivar(conn, reportante: Identidad, unidad: dict, tipo: str, texto: str, a
 
 def registrar_queja(conn, reportante: Identidad, unidad: dict, tipo: str, texto: str,
                     ahora: datetime | None = None) -> Resultado:
-    """Decide qué hacer con una queja contra `unidad` y lo hace: avisar, no repetir o derivar."""
+    """Decide qué hacer con una queja contra `unidad` y lo hace: avisar, no repetir o derivar. Si el vecino
+    la nombró por una persona (`unidad["nombrado"]`), la respuesta dice "la unidad de <nombre>" y no el
+    número: el bot no le cuenta a nadie dónde vive cada uno. El aviso y la bandeja llevan la unidad."""
     if tipo not in TIPOS:
         raise ValueError(f"tipo de convivencia desconocido: {tipo}")
     ahora = ahora or datetime.now(timezone.utc)
     etiqueta = unidad["unidad"]
+    para_el_vecino = f"de {unidad['nombrado']}" if unidad.get("nombrado") else etiqueta
     previas = conn.execute(
         "SELECT resultado, creado, derivacion_id FROM avisos_convivencia"
         " WHERE unidad_id = ? AND tipo = ? AND creado >= ? ORDER BY creado, id",
@@ -309,24 +372,24 @@ def registrar_queja(conn, reportante: Identidad, unidad: dict, tipo: str, texto:
         abierta = conn.execute("SELECT estado FROM derivaciones WHERE id = ?", (derivaciones[-1],)).fetchone()
         if abierta and abierta["estado"] == "pendiente":
             _registrar(conn, reportante, unidad, tipo, texto, "ya_derivado", ahora, derivaciones[-1])
-            return Resultado("ya_derivado", etiqueta, RESPUESTA_YA_DERIVADO.format(unidad=etiqueta), len(avisos),
+            return Resultado("ya_derivado", etiqueta, RESPUESTA_YA_DERIVADO.format(unidad=para_el_vecino), len(avisos),
                              derivaciones[-1])
 
     if avisos and ahora - avisos[-1] < MISMO_EPISODIO:
         _registrar(conn, reportante, unidad, tipo, texto, "repetido", ahora)
-        return Resultado("repetido", etiqueta, RESPUESTA_REPETIDO.format(unidad=etiqueta), len(avisos))
+        return Resultado("repetido", etiqueta, RESPUESTA_REPETIDO.format(unidad=para_el_vecino), len(avisos))
 
     if len(avisos) >= TOPE_AVISOS:
         derivacion_id = _derivar(conn, reportante, unidad, tipo, texto, fechas, "tope")
         _registrar(conn, reportante, unidad, tipo, texto, "derivado", ahora, derivacion_id)
-        return Resultado("derivado", etiqueta, RESPUESTA_DERIVADO.format(unidad=etiqueta, avisos=len(avisos)),
+        return Resultado("derivado", etiqueta, RESPUESTA_DERIVADO.format(unidad=para_el_vecino, avisos=len(avisos)),
                          len(avisos), derivacion_id)
 
     telefonos = _telefonos_de_unidad(conn, unidad["unidad_id"])
     if not telefonos:
         derivacion_id = _derivar(conn, reportante, unidad, tipo, texto, fechas, "sin_vecinos")
         _registrar(conn, reportante, unidad, tipo, texto, "sin_vecinos", ahora, derivacion_id)
-        return Resultado("sin_vecinos", etiqueta, RESPUESTA_SIN_VECINOS.format(unidad=etiqueta), len(avisos),
+        return Resultado("sin_vecinos", etiqueta, RESPUESTA_SIN_VECINOS.format(unidad=para_el_vecino), len(avisos),
                          derivacion_id)
 
     aviso_id = _registrar(conn, reportante, unidad, tipo, texto, "avisado", ahora)
@@ -335,7 +398,7 @@ def registrar_queja(conn, reportante: Identidad, unidad: dict, tipo: str, texto:
         escritura.encolar_mensaje(conn, f"vecino:{telefono}", mensaje, clave=f"convivencia:{aviso_id}:{telefono}")
     log.info("Convivencia: aviso %d de %s a %s (%d/%d)", aviso_id, tipo, unidad["unidad_id"], len(avisos) + 1,
              TOPE_AVISOS)
-    return Resultado("avisado", etiqueta, RESPUESTA_AVISADO.format(unidad=etiqueta, pedido=PEDIDOS[tipo]),
+    return Resultado("avisado", etiqueta, RESPUESTA_AVISADO.format(unidad=para_el_vecino, pedido=PEDIDOS[tipo]),
                      len(avisos))
 
 

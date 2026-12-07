@@ -156,11 +156,24 @@ def aviso_convivencia(state: EstadoConversacion) -> dict:
         partes = [convivencia.piso_y_depto(t) for t in textos_unidad]
         piso = next((p for p, _ in partes if p is not None), queja.piso)
         depto = next((d for _, d in partes if d is not None), queja.depto)
-        aporta = (piso, depto) != (queja.piso, queja.depto)
+        # Nombró a alguien que vive en más de una unidad (dos "Clara"): el nombre queda como dato.
+        varias = max((len(convivencia.unidades_por_nombre(conn, i, t)) for t in textos_unidad), default=0) > 1
+        nombre = next((t for t in textos_unidad if len(convivencia.unidades_por_nombre(conn, i, t)) > 1),
+                      queja.nombre)
+        aporta = (piso, depto) != (queja.piso, queja.depto) or (varias and nombre != queja.nombre)
         if not nueva and (not aporta or queja.preguntas >= 3):
             convivencia.derivar_sin_unidad(conn, i, queja.tipo, f"{queja.descripcion} / {msg.texto}")
             return {"queja_en_curso": None, "salidas": [MensajeSaliente(texto=convivencia.SIN_UNIDAD)]}
-        queja = queja.model_copy(update={"piso": piso, "depto": depto, "preguntas": queja.preguntas + 1})
+        queja = queja.model_copy(update={"piso": piso, "depto": depto, "preguntas": queja.preguntas + 1,
+                                         "nombre": nombre})
+        if queja.nombre and piso is not None:
+            # Ya dijo el nombre y ahora el piso: si uno solo de ese nombre vive en ese piso, es esa unidad.
+            unidad = convivencia.resolver_unidad(conn, i, queja.nombre, piso=piso, depto=depto)
+            if unidad is not None:
+                r = convivencia.registrar_queja(conn, i, unidad, queja.tipo, queja.descripcion)
+                return {"queja_en_curso": None, "salidas": [MensajeSaliente(texto=r.respuesta)]}
+        if varias and piso is None:
+            return {"queja_en_curso": queja, "salidas": [MensajeSaliente(texto=convivencia.PEDIR_PISO_NOMBRE)]}
         unidad, pregunta = _preguntar_unidad(conn, i, queja)
         if unidad is None:
             return {"queja_en_curso": queja, "salidas": [pregunta]}
