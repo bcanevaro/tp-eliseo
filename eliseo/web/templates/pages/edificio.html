@@ -1,6 +1,5 @@
 {#- Ficha del edificio (/edificios/{id}): datos, unidades editables, reparto y baja (FR-077..082, FR-084). -#}
 {% extends "layouts/app.html" %}
-{% from "components/breadcrumbs.html" import breadcrumbs %}
 {% from "components/button.html" import button %}
 {% from "components/card.html" import card %}
 {% from "components/confirm_dialog.html" import confirm_dialog %}
@@ -10,8 +9,6 @@
 {% block titulo %}{{ edificio_datos.nombre }}{% endblock %}
 {% block contenido %}
 <div class="p-edificio" data-unidades-scope>
-  {{ breadcrumbs([(_("Edificios"), "/edificios"), (edificio_datos.nombre, None)]) }}
-
   {% call card() %}
   <div class="p-edificio__encabezado">
     {{ section_header(edificio_datos.nombre, bajada=detalle_resumen, nivel=1) }}

@@ -157,7 +157,7 @@ def test_vc082_baja_de_edificio_y_cambio_de_activo(cliente_admin, edificios_extr
     assert r.headers["location"] == "/edificios"
     assert db.get_conn().execute("SELECT activo FROM consorcios WHERE consorcio_id = ?", (cid,)).fetchone()[0] == 0
 
-    r_lista = cliente_admin.get("/edificios")
+    r_lista = cliente_admin.get("/edificios")  # → la ficha del nuevo edificio activo
     assert "Consorcio Acoyte 455 dado de baja." in r_lista.text
     _actual, opciones = picker
     assert "Consorcio Acoyte 455" not in opciones(r_lista.text)

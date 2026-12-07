@@ -213,6 +213,14 @@ def test_por_edificio_incluye_los_activos_sin_consumo(db_path):
     assert not r.hay_datos and r.costo_uf_mes == 0.0
 
 
+def test_resumen_de_un_edificio(db_path):
+    _consumo("2026-12-02", costo_usd=0.5)
+    r = panel_consumo.resumen(_sesion(), "mes", dia=date(2026, 12, 5), consorcio_id="R4520")
+    otro = panel_consumo.resumen(_sesion(), "mes", dia=date(2026, 12, 5), consorcio_id="NO-EXISTE")
+    assert r.costo_usd == pytest.approx(0.5) and r.unidades == 12
+    assert not otro.hay_datos and otro.unidades == 0 and otro.por_edificio == []
+
+
 def test_supuesto_superado(db_path):
     _consumo("2026-12-05", costo_usd=3.0)
     r = panel_consumo.resumen(_sesion(), "30d", dia=date(2026, 12, 5))

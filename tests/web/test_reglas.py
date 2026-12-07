@@ -636,7 +636,7 @@ def test_vc122_una_ruta_dos_respuestas(cliente, cliente_admin, bandeja_demo, mon
 
     # Páginas autenticadas de BR-003
     caso_id = bandeja_demo["PENDIENTE_ID"]
-    for ruta in ("/", "/casos", f"/casos/{caso_id}", "/edificios", "/edificios/nuevo",
+    for ruta in ("/", "/casos", f"/casos/{caso_id}", "/edificios/nuevo",
                  "/edificios/R4520", "/vecinos", "/documentos", "/configuracion", "/simulador"):
         r_full = cliente_admin.get(ruta)
         r_frag = cliente_admin.get(ruta, headers=hx)

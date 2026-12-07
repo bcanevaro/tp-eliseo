@@ -1,5 +1,5 @@
 """Presentación del corte del edificio (spec panel-web §4.3): agrupa las unidades por piso y depto,
-y las enriquece con el estado de la bandeja, el primer vecino y la unidad de arriba.
+y las enriquece con el estado de la bandeja, los vecinos de cada unidad y la unidad de arriba.
 
 Es una conversión de presentación (BR-001, excepción): no consulta nada, recibe lo que devuelven
 `padron.unidades`, `servicio.vecinos` y `servicio.bandeja`.
@@ -9,6 +9,23 @@ from __future__ import annotations
 from eliseo.panel import servicio
 from eliseo.web import bandeja
 from eliseo.web.i18n import _
+
+MAX_NOMBRES = 2  # vecinos que entran en la celda; el resto va como "y N más"
+
+
+def nombres_en_celda(nombres: list[str]) -> list[str]:
+    """Las líneas de la celda de una unidad sin pendientes: un vecino por línea y, si son más de
+    MAX_NOMBRES, "y N más" en la última."""
+    if len(nombres) <= MAX_NOMBRES:
+        return list(nombres)
+    return [*nombres[:MAX_NOMBRES], _("y %(num)s más", num=len(nombres) - MAX_NOMBRES)]
+
+
+def unir_nombres(nombres: list[str]) -> str:
+    """"Ana", "Ana y Luis", "Ana, Luis y Sol" (para el aria-label)."""
+    if len(nombres) <= 1:
+        return "".join(nombres)
+    return _("%(primeros)s y %(ultimo)s", primeros=", ".join(nombres[:-1]), ultimo=nombres[-1])
 
 
 def grilla(unidades: list[dict]) -> dict:
@@ -106,11 +123,12 @@ def grilla_bandeja(
     Conserva `deptos` y `filas` (`piso`, `etiqueta`, `celdas`) y agrega `tiene_pb` (True si hay
     unidades en piso 0, FR-031). Cada celda no nula es el dict de la unidad más `etiqueta`,
     `subtitulo`, `estado`, `cantidad`, `selected`, `arriba`, `sel`, `href`, `aria_label` y `attrs`.
+    El `subtitulo` de una unidad sin pendientes es la lista de sus vecinos (uno por línea).
     """
     base = grilla(unidades)
-    primer_vecino: dict[str, str] = {}
+    vecinos_por_unidad: dict[str, list[str]] = {}
     for v in vecinos:
-        primer_vecino.setdefault(v["unidad_id"], v["nombre"])
+        vecinos_por_unidad.setdefault(v["unidad_id"], []).append(v["nombre"])
 
     items_por_unidad: dict[str, list[tuple[str, servicio.Item]]] = {}
     for g in bandeja.grupos_en_orden():
@@ -152,13 +170,13 @@ def grilla_bandeja(
             else:
                 estado = "vacia"
                 sel_celda = bandeja.clave_unidad(uid)
-                vecino = primer_vecino.get(uid)
-                subtitulo = _("Unidad de arriba") if arriba else vecino
+                nombres = vecinos_por_unidad.get(uid, [])
+                subtitulo = _("Unidad de arriba") if arriba else (nombres_en_celda(nombres) or None)
                 if arriba:
                     aria_label = _("%(unidad)s, Unidad de arriba", unidad=unidad_lab)
-                elif vecino:
+                elif nombres:
                     aria_label = _("%(unidad)s, sin pendientes, %(vecino)s",
-                                   unidad=unidad_lab, vecino=vecino)
+                                   unidad=unidad_lab, vecino=unir_nombres(nombres))
                 else:
                     aria_label = _("%(unidad)s, sin pendientes", unidad=unidad_lab)
             href = bandeja.url(grupo_activo, sel_celda)

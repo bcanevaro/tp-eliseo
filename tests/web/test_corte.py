@@ -275,3 +275,35 @@ def test_mas_de_8_deptos_declara_columnas_para_scroll(cliente_admin, post_csrf):
     corte = _bloque_corte(cliente_admin.get("/").text)
     assert 'style="--columnas: 10"' in corte
     assert re.findall(r'class="c-building-elevation__depto">([^<]+)<', corte) == deptos
+
+
+def _unidad(piso, depto):
+    return {"unidad_id": f"X-{piso}{depto}", "piso": piso, "depto": depto, "unidad": f"{piso}°{depto}"}
+
+
+def test_unidad_con_varios_vecinos_los_muestra_a_todos(cliente_admin, bandeja_demo):
+    """Si en una unidad viven dos personas se ven las dos (una por línea); con más, "y N más"."""
+    from eliseo.web import corte
+
+    unidades = [_unidad(1, "A"), _unidad(1, "B"), _unidad(1, "C")]
+    vecinos = [{"unidad_id": "X-1A", "nombre": "Ana Paz"}, {"unidad_id": "X-1A", "nombre": "Luis Paz"},
+               *({"unidad_id": "X-1B", "nombre": n} for n in ("Sol", "Tomás", "Uma", "Vera"))]
+    celdas = {c["etiqueta"]: c for c in corte.grilla_bandeja(unidades, vecinos, {})["filas"][0]["celdas"]}
+    assert celdas["1°A"]["subtitulo"] == ["Ana Paz", "Luis Paz"]
+    assert celdas["1°A"]["aria_label"] == "1°A, sin pendientes, Ana Paz y Luis Paz"
+    assert celdas["1°B"]["subtitulo"] == ["Sol", "Tomás", "y 2 más"]
+    assert celdas["1°B"]["aria_label"] == "1°B, sin pendientes, Sol, Tomás, Uma y Vera"
+    assert celdas["1°C"]["subtitulo"] is None
+
+    # En la página: una línea por vecino.
+    from eliseo.panel import padron
+    from tests.cuentas_demo import sesion_demo
+
+    from eliseo.plataforma.db import get_conn
+
+    padron.alta_vecino(sesion_demo(), "R4520-5A", "Marta Molina", "+5491100009999")
+    get_conn().commit()
+    html = cliente_admin.get("/").text
+    cuerpo = re.search(r'aria-label="5°A, sin pendientes, ([^"]*)".*?</a>', _bloque_corte(html), re.S)
+    assert cuerpo and cuerpo.group(1).endswith(" y Marta Molina")
+    assert cuerpo.group(0).count('class="c-unit-cell__subtitulo"') == 2

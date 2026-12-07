@@ -128,10 +128,15 @@ def _conn(conn: Conexion | None) -> Conexion:
 
 
 def resumen(sesion: Sesion, clave_periodo: str | None = None, conn: Conexion | None = None,
-            dia: date | None = None) -> Resumen:
+            dia: date | None = None, consorcio_id: str | None = None) -> Resumen:
+    """Con `consorcio_id`, solo el consumo de ese edificio (siempre dentro de la administración de la
+    sesión: un edificio de otra administración da un resumen vacío)."""
     conn, per = _conn(conn), periodo(clave_periodo, dia)
     filtro = "administracion_id = ? AND dia >= ? AND dia <= ?"
-    params = (sesion.administracion_id, per.desde.isoformat(), per.hasta.isoformat())
+    params: tuple = (sesion.administracion_id, per.desde.isoformat(), per.hasta.isoformat())
+    if consorcio_id is not None:
+        filtro += " AND consorcio_id = ?"
+        params += (consorcio_id,)
     r = Resumen(periodo=per, supuesto_uf_mes=consumo.supuesto_costo_uf_mes())
 
     t = conn.execute(
@@ -175,14 +180,15 @@ def resumen(sesion: Sesion, clave_periodo: str | None = None, conn: Conexion | N
                                (SELECT COUNT(*) FROM unidades u WHERE u.consorcio_id = c.consorcio_id) AS unidades
                         FROM consorcios c WHERE c.administracion_id = ? ORDER BY c.nombre""",
                      (sesion.administracion_id,)).fetchall()
-                 if f["activo"]}
+                 if f["activo"] and consorcio_id in (None, f["consorcio_id"])}
     r.unidades = sum(e.unidades for e in edificios.values())
     for f in conn.execute(
             f"""SELECT c.consorcio_id, c.nombre, COUNT(*) AS llamadas, COALESCE(SUM(k.costo_usd), 0) AS costo,
                        COALESCE(SUM(k.tokens_entrada), 0) AS entrada, COALESCE(SUM(k.tokens_salida), 0) AS salida,
                        COUNT(DISTINCT k.turno) AS consultas, COUNT(DISTINCT k.caso_id) AS casos
                 FROM consumo_llm k JOIN consorcios c ON c.consorcio_id = k.consorcio_id
-                WHERE k.administracion_id = ? AND k.dia >= ? AND k.dia <= ? AND c.administracion_id = ?
+                WHERE k.administracion_id = ? AND k.dia >= ? AND k.dia <= ?
+                      {"AND k.consorcio_id = ?" if consorcio_id is not None else ""} AND c.administracion_id = ?
                 GROUP BY c.consorcio_id, c.nombre""",
             (*params, sesion.administracion_id)).fetchall():
         e = edificios.setdefault(f["consorcio_id"], Fila(clave=f["consorcio_id"], nombre=f["nombre"], activo=False))

@@ -2,7 +2,8 @@
     href=None, aria_label=None, attrs={}): celda de una unidad dentro de `building_elevation`
     completa (FR-032 a FR-037). `estado`: vacia o cualquiera de `bandeja.ESTADOS` (urgente,
     pendiente, consulta, persona, incompleto). `cantidad`: si es > 1 muestra el contador. `selected`:
-    selección sincronizada con la lista. `arriba`: unidad del piso inmediato superior al caso elegido. -#}
+    selección sincronizada con la lista. `arriba`: unidad del piso inmediato superior al caso elegido.
+    `subtitulo`: un texto o una lista de textos (una línea cada uno, p. ej. los vecinos de la unidad). -#}
 {% macro unit_cell(etiqueta, subtitulo=None, estado="vacia", cantidad=0, selected=False, arriba=False,
                    href=None, aria_label=None, attrs={}) -%}
 {% set tag = "a" if href else "div" %}
@@ -15,6 +16,8 @@
     <span class="c-unit-cell__etiqueta">{{ etiqueta }}</span>
     {% if cantidad and cantidad > 1 %}<span class="c-unit-cell__cantidad">{{ cantidad }}</span>{% endif %}
   </span>
-  {% if subtitulo %}<span class="c-unit-cell__subtitulo">{{ subtitulo }}</span>{% endif %}
+  {% for linea in ([subtitulo] if subtitulo is string else subtitulo or []) %}
+  <span class="c-unit-cell__subtitulo">{{ linea }}</span>
+  {% endfor %}
 </{{ tag }}>
 {%- endmacro %}

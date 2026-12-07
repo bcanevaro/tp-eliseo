@@ -10,7 +10,7 @@ from starlette.responses import RedirectResponse, Response
 
 from eliseo.cuentas import Sesion
 from eliseo.panel import padron, servicio
-from eliseo.web import corte, formularios, i18n, sesion as ses
+from eliseo.web import formularios, i18n, sesion as ses
 from eliseo.web.i18n import _, ngettext
 from eliseo.web.navegacion import subnav_edificio
 from eliseo.web.plantillas import render
@@ -227,37 +227,16 @@ async def cambiar_edificio(request: Request, sesion: Sesion = Depends(sesion_act
 
 
 @router.get("/edificios")
-def lista(request: Request, q: str = "", sesion: Sesion = Depends(sesion_actual)):
-    """FR-075: una tarjeta por edificio activo con nombre, dirección, unidades y vecinos."""
-    tarjetas_todas = []
-    for c in ses.edificios(request, sesion):
-        datos = padron.consorcio(sesion, c["consorcio_id"])
-        unidades = padron.unidades(sesion, c["consorcio_id"])
-        vecinos = servicio.vecinos(sesion, c["consorcio_id"])
-        tarjetas_todas.append({
-            "consorcio_id": c["consorcio_id"],
-            "nombre": datos["nombre"],
-            "direccion": datos["direccion"],
-            "unidades": len(unidades),
-            "vecinos": len(vecinos),
-            "detalle": _("%(unidades)s · %(vecinos)s",
-                         unidades=ngettext("%(num)d unidad", "%(num)d unidades", len(unidades)),
-                         vecinos=ngettext("%(num)d vecino en el padrón", "%(num)d vecinos en el padrón",
-                                          len(vecinos))),
-            "grilla": corte.grilla(unidades),
-        })
-    termino = q.strip().lower()
-    tarjetas = (
-        [t for t in tarjetas_todas if termino in t["nombre"].lower() or termino in t["direccion"].lower()]
-        if termino else tarjetas_todas
-    )
-    return render(request, "pages/edificios.html", {
-        "seccion": "edificios",
-        "tarjetas": tarjetas,
-        "hay_edificios": bool(tarjetas_todas),
-        "q": q.strip(),
-        "limpiar_href": "/edificios" if termino else None,
-    })
+def lista(request: Request, sesion: Sesion = Depends(sesion_actual)):
+    """La sección Edificios es la ficha del edificio activo: con uno activo, redirige a su ficha.
+    Sin edificios, la página invita a cargar el primero (FR-075)."""
+    activo = ses.edificio_activo(request, sesion)
+    if activo:
+        destino = f"/edificios/{activo}"
+        if ses.es_htmx(request):
+            return Response(status_code=204, headers={"HX-Redirect": destino})
+        return RedirectResponse(destino, status_code=303)
+    return render(request, "pages/edificios.html", {"seccion": "edificios"})
 
 
 def _contexto_nuevo(

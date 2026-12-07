@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 01:24-0300\n"
+"POT-Creation-Date: 2026-12-07 01:38-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -187,6 +187,10 @@ msgid_plural "%(num)s vecinos reportaron este problema"
 msgstr[0] "%(num)s vecino reportó este problema"
 msgstr[1] "%(num)s vecinos reportaron este problema"
 msgstr[2] ""
+
+#, python-format
+msgid "%(primeros)s y %(ultimo)s"
+msgstr "%(primeros)s y %(ultimo)s"
 
 #, python-format
 msgid "%(ref)s dado de baja."
@@ -596,8 +600,8 @@ msgid "Cuando respondas o resuelvas algo de la bandeja, aparece acá."
 msgstr "Cuando respondas o resuelvas algo de la bandeja, aparece acá."
 
 #, python-format
-msgid "Cuánto usó Eliseo los modelos de lenguaje en los edificios de %(administracion)s. %(rango)s."
-msgstr "Cuánto usó Eliseo los modelos de lenguaje en los edificios de %(administracion)s. %(rango)s."
+msgid "Cuánto usó Eliseo los modelos de lenguaje en %(edificio)s. %(rango)s."
+msgstr "Cuánto usó Eliseo los modelos de lenguaje en %(edificio)s. %(rango)s."
 
 msgid "Código de vinculación"
 msgstr "Código de vinculación"
@@ -1835,6 +1839,10 @@ msgid_plural "versión %(v)s · %(num)s hipótesis"
 msgstr[0] "versión %(v)s · %(num)s hipótesis"
 msgstr[1] "versión %(v)s · %(num)s hipótesis"
 msgstr[2] ""
+
+#, python-format
+msgid "y %(num)s más"
+msgstr "y %(num)s más"
 
 #, python-format
 msgid "¿Dar de baja %(nombre)s?"

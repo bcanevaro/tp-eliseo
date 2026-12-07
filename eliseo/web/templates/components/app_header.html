@@ -13,7 +13,7 @@
 {% set items = [
   {"id": "bandeja", "texto": _("Bandeja"), "href": "/"},
   {"id": "casos", "texto": _("Casos"), "href": "/casos"},
-  {"id": "edificios", "texto": _("Edificios"), "href": "/edificios"},
+  {"id": "edificios", "texto": _("Edificio"), "href": ("/edificios/" ~ edificio) if edificio else "/edificios"},
   {"id": "consumo", "texto": _("Consumo"), "href": "/consumo"},
 ] + ([{"id": "simulador", "texto": _("Simulador"), "href": "/simulador"}] if demo else []) %}
 <header class="c-app-header">
@@ -24,6 +24,7 @@
   {% if edificios %}
   <div class="c-app-header__edificio">
     {{ building_picker(edificios, edificio, origen, csrf, _("Edificios de la %(administracion)s", administracion=sesion.administracion)) }}
+    {{ icon_button("mas", _("Nuevo edificio"), href="/edificios/nuevo", activo=(origen == "/edificios/nuevo")) }}
   </div>
   {% endif %}
   {{ nav_pills(items, activo=seccion, etiqueta=_("Principal")) }}

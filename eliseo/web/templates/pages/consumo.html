@@ -1,6 +1,6 @@
-{#- Consumo de IA de la administración (GET /consumo, spec consumo-llm). Contexto: `resumen`
-    (panel.consumo.Resumen), `periodos` y `periodo` (nav_pills), `rango`, `metricas`, `barras`, `maximo`,
-    `componentes` y las columnas y filas de las tablas de edificios y modelos (los arma rutas/consumo.py). -#}
+{#- Consumo de IA del edificio activo (GET /consumo, spec consumo-llm). Contexto: `resumen`
+    (panel.consumo.Resumen), `nombre_edificio`, `periodos` y `periodo` (nav_pills), `rango`, `metricas`,
+    `barras`, `maximo`, `componentes` y las columnas y filas de la tabla de modelos (los arma rutas/consumo.py). -#}
 {% extends "layouts/app.html" %}
 {% from "components/alert.html" import alert %}
 {% from "components/bar_chart.html" import bar_chart %}
@@ -17,8 +17,8 @@
   {% call card() %}
   <div class="p-consumo__encabezado">
     {{ section_header(_("Consumo de IA"),
-                      bajada=_("Cuánto usó Eliseo los modelos de lenguaje en los edificios de %(administracion)s. %(rango)s.",
-                               administracion=sesion.administracion, rango=rango)) }}
+                      bajada=_("Cuánto usó Eliseo los modelos de lenguaje en %(edificio)s. %(rango)s.",
+                               edificio=nombre_edificio, rango=rango)) }}
     {{ nav_pills(periodos, activo=periodo, etiqueta=_("Período")) }}
   </div>
   {% endcall %}
@@ -55,14 +55,6 @@
       {% endcall %}
     </aside>
   </div>
-
-  {% call card(etiqueta=_("Por edificio")) %}
-  <div class="p-consumo__bloque">
-    {{ section_header(_("Por edificio"), bajada=_("Mensajes de vecinos y reclamos analizados con IA en el período."),
-                      nivel=2, tamano="card") }}
-    {{ data_table(columnas_edificios, filas_edificios, etiqueta=_("Consumo por edificio")) }}
-  </div>
-  {% endcall %}
 
   {% call card(etiqueta=_("Modelos y precios")) %}
   <div class="p-consumo__bloque">

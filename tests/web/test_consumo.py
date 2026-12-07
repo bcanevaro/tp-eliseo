@@ -1,4 +1,4 @@
-"""Página Consumo de IA (spec consumo-llm): resumen por administración, períodos y aislamiento."""
+"""Página Consumo de IA (spec consumo-llm): resumen del edificio activo, períodos y aislamiento."""
 from __future__ import annotations
 
 import re
@@ -47,7 +47,7 @@ def test_resumen_con_datos(cliente_admin):
     assert "Búsqueda en reglamento y actas" in texto and "Dictámenes de reclamos" in texto
     assert "Clasificación de mensajes" in texto
     assert texto.count('class="c-bar-chart__columna') == 30
-    assert re.search(r'href="/edificios/R4520">Consorcio Rivadavia 4520<', texto)
+    assert "en Consorcio Rivadavia 4520." in texto
     assert "US$ 2,00 entrada · US$ 8,00 salida" in texto
     assert "Sin precio" not in texto
 
@@ -80,8 +80,19 @@ def test_cada_administracion_ve_solo_su_consumo(fabrica_clientes, edificios_extr
     assert "Todavía no hay consumo en este período" in r.text and "Corrientes" not in r.text
     mendez = fabrica_clientes()
     ingresar(mendez)
+    mendez.get(f"/edificios/{edificios_extra['CORRIENTES']}")  # deja Corrientes como activo
     texto = mendez.get("/consumo").text.replace(NBSP, " ")
-    assert "Consorcio Corrientes 1200" in texto and "US$ 1,50" in texto
+    assert "en Consorcio Corrientes 1200." in texto and "US$ 1,50" in texto
+
+
+def test_solo_el_consumo_del_edificio_activo(fabrica_clientes, edificios_extra, ingresar):
+    _registrar(0, consorcio_id=edificios_extra["CORRIENTES"], costo_usd=1.5)
+    _registrar(0, consorcio_id=edificios_extra["RIVADAVIA"], costo_usd=0.25)
+    c = fabrica_clientes()
+    ingresar(c)
+    c.get(f"/edificios/{edificios_extra['RIVADAVIA']}")
+    texto = c.get("/consumo").text.replace(NBSP, " ")
+    assert "US$ 0,2500" in texto and "US$ 1,50" not in texto and "US$ 1,7500" not in texto
 
 
 def test_una_ruta_dos_respuestas(cliente_admin):

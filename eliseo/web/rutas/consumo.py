@@ -1,16 +1,16 @@
-"""Consumo de IA (spec consumo-llm): cuánto usó Eliseo los modelos de lenguaje en los edificios de
-la administración, por día, por componente, por edificio y por modelo.
+"""Consumo de IA (spec consumo-llm): cuánto usó Eliseo los modelos de lenguaje en el edificio activo,
+por día, por componente y por modelo.
 
 La ruta solo arma la presentación (textos, formatos, alturas de barras): los totales salen de
-`eliseo.panel.consumo.resumen`, que filtra por la administración de la sesión.
+`eliseo.panel.consumo.resumen`, que filtra por la administración de la sesión y el edificio activo.
 """
 from fastapi import APIRouter, Depends, Request
 
 from eliseo.cuentas import Sesion
-from eliseo.panel import consumo
+from eliseo.panel import consumo, padron
 from eliseo.web.i18n import _, entero, fecha, ngettext, porcentaje, usd
 from eliseo.web.plantillas import render
-from eliseo.web.sesion import sesion_actual
+from eliseo.web.sesion import requiere_edificio, sesion_actual
 
 router = APIRouter()
 
@@ -103,19 +103,6 @@ def _derecha(valor) -> dict:
     return {"valor": valor, "alineacion": "right"}
 
 
-def _tabla_edificios(r: consumo.Resumen) -> tuple[list[dict], list[dict]]:
-    columnas = [{"texto": _("Edificio")}, {"texto": _("Unidades"), "alineacion": "right"},
-                {"texto": _("Mensajes"), "alineacion": "right"}, {"texto": _("Reclamos"), "alineacion": "right"},
-                {"texto": _("Costo"), "alineacion": "right"}, {"texto": _("Por unidad"), "alineacion": "right"}]
-    filas = [{"celdas": [
-        ({"tipo": "enlace", "texto": e.nombre, "href": f"/edificios/{e.clave}", "fuerte": True} if e.activo
-         else {"valor": _("%(nombre)s (dado de baja)", nombre=e.nombre), "apagado": True}),
-        _derecha(entero(e.unidades)), _derecha(entero(e.consultas)), _derecha(entero(e.casos)),
-        _derecha(usd(e.costo_usd)), _derecha(usd(e.costo_por_uf)),
-    ]} for e in r.por_edificio]
-    return columnas, filas
-
-
 def _tabla_modelos(r: consumo.Resumen) -> tuple[list[dict], list[dict]]:
     columnas = [{"texto": _("Modelo")}, {"texto": _("Llamadas"), "alineacion": "right"},
                 {"texto": _("Tokens de entrada"), "alineacion": "right"},
@@ -137,15 +124,16 @@ def _tabla_modelos(r: consumo.Resumen) -> tuple[list[dict], list[dict]]:
 
 
 @router.get("/consumo")
-def ver(request: Request, periodo: str | None = None, sesion: Sesion = Depends(sesion_actual)):
-    """Consumo de IA de la administración en el período elegido (por defecto, los últimos 30 días)."""
-    r = consumo.resumen(sesion, periodo)
+def ver(request: Request, periodo: str | None = None, sesion: Sesion = Depends(sesion_actual),
+        consorcio_id: str = Depends(requiere_edificio)):
+    """Consumo de IA del edificio activo en el período elegido (por defecto, los últimos 30 días)."""
+    r = consumo.resumen(sesion, periodo, consorcio_id=consorcio_id)
     barras, maximo = _barras(r)
-    col_edificios, filas_edificios = _tabla_edificios(r)
     col_modelos, filas_modelos = _tabla_modelos(r)
     return render(request, "pages/consumo.html", {
         "seccion": "consumo",
         "resumen": r,
+        "nombre_edificio": padron.consorcio(sesion, consorcio_id)["nombre"],
         "periodos": _periodos(),
         "periodo": r.periodo.clave,
         "rango": _("Del %(desde)s al %(hasta)s", desde=fecha(r.periodo.desde), hasta=fecha(r.periodo.hasta)),
@@ -153,8 +141,6 @@ def ver(request: Request, periodo: str | None = None, sesion: Sesion = Depends(s
         "barras": barras,
         "maximo": maximo,
         "componentes": _componentes(r),
-        "columnas_edificios": col_edificios,
-        "filas_edificios": filas_edificios,
         "columnas_modelos": col_modelos,
         "filas_modelos": filas_modelos,
     })

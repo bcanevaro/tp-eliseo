@@ -81,7 +81,7 @@ def test_casos_filtros_por_estado_y_busqueda(cliente_admin):
 
 def test_navegacion_vecinos_y_documentos_entran_por_edificio(cliente_admin):
     nav = cliente_admin.get("/").text
-    assert 'href="/edificios"' in nav
+    assert 'href="/edificios/R4520"' in nav  # la pestaña Edificio abre la ficha del activo
     assert 'href="/vecinos"' not in nav
     assert 'href="/documentos"' not in nav
 

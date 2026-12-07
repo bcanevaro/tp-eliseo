@@ -17,7 +17,7 @@ def test_vc006_selector_con_los_edificios_de_la_administracion(edificios_extra, 
     assert r.status_code == 200
     assert opciones(r.text) == NOMBRES_MENDEZ  # por nombre, sin Avenida de Mayo 900 (Pereyra)
     assert 'class="c-building-picker"' in r.text
-    for pagina in ("/edificios", "/configuracion", "/vecinos"):
+    for pagina in ("/edificios", "/consumo", "/configuracion", "/vecinos"):
         assert opciones(cliente_admin.get(pagina).text) == NOMBRES_MENDEZ, pagina
 
 
@@ -125,7 +125,7 @@ def cliente_vacio(edificios_extra, fabrica_clientes, ingresar):
     return c
 
 
-@pytest.mark.parametrize("ruta", ["/", "/casos", "/vecinos", "/documentos"])
+@pytest.mark.parametrize("ruta", ["/", "/casos", "/vecinos", "/documentos", "/consumo"])
 def test_vc009_sin_edificios_solo_bienvenida(cliente_vacio, ruta):
     r = cliente_vacio.get(ruta)
     assert r.status_code == 200
