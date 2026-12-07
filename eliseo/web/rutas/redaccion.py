@@ -20,7 +20,7 @@ from eliseo.web.sesion import sesion_actual
 
 router = APIRouter()
 
-_CAMPOS = ("texto", "mensaje_modificar", "mensaje_rechazar")
+_CAMPOS = ("texto", "mensaje_modificar", "mensaje_rechazar", "mensaje_seguimiento")
 
 
 @router.post("/redaccion/mejorar")

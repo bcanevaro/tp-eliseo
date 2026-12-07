@@ -1,0 +1,64 @@
+{#- Proveedores del edificio (#proveedores en /documentos; change proveedores-y-presupuestos): la tabla y
+    el formulario para agregar o editar. Cada acción devuelve este bloque por HTMX. Contexto: el de
+    `eliseo.web.proveedores.contexto` y `csrf`. -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/data_table.html" import data_table %}
+{% from "components/empty_state.html" import empty_state %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/section_header.html" import section_header %}
+{% set accion = "/proveedores/" ~ editando_proveedor.id if editando_proveedor else "/proveedores" %}
+<section class="p-documentos__proveedores" id="proveedores" aria-label="{{ _('Proveedores') }}">
+  {% call card() %}
+  <div class="p-documentos__bloque">
+    {{ section_header(
+      _("Proveedores para llamar"),
+      bajada=_("El bot le pasa el teléfono al vecino que pregunta a quién llamar por algo de su unidad, y el plan de cada caso nombra al del rubro."),
+      nivel=2,
+      tamano="card",
+    ) }}
+    {% if proveedores %}
+    {{ data_table(columnas_proveedores, filas_proveedores(csrf), etiqueta=_("Proveedores del edificio")) }}
+    {% else %}
+    {{ empty_state(
+      _("Todavía no hay proveedores"),
+      _("Cargá el plomero, el gasista o el técnico del aire para que el bot pueda pasarlos."),
+    ) }}
+    {% endif %}
+
+    {% if error_proveedor %}
+    {{ alert(error_proveedor, tipo="danger") }}
+    {% endif %}
+    <form class="p-documentos__proveedor-form" method="post" action="{{ accion }}"
+          hx-post="{{ accion }}" hx-target="#proveedores" hx-swap="outerHTML">
+      {{ hidden_field("csrf_token", csrf) }}
+      {{ section_header(
+        _("Editar a %(nombre)s", nombre=editando_proveedor.nombre) if editando_proveedor else _("Agregar un proveedor"),
+        nivel=3,
+        tamano="card",
+      ) }}
+      <div class="p-documentos__proveedor-campos">
+        {{ field("rubro", _("Rubro"), tipo="select", valor=form_proveedor.rubro, opciones=opciones_rubro,
+                 id="proveedor-rubro", requerido=True) }}
+        {{ field("nombre", _("Nombre"), valor=form_proveedor.nombre, id="proveedor-nombre", requerido=True,
+                 placeholder=_("Por ejemplo: Frío Sur"), attrs={"maxlength": "80"}) }}
+        {{ field("telefono", _("Teléfono"), tipo="tel", valor=form_proveedor.telefono, id="proveedor-telefono",
+                 requerido=True, placeholder=_("Por ejemplo: 11 4555-1234"), attrs={"maxlength": "30"}) }}
+        {{ field("notas", _("Notas (opcional)"), valor=form_proveedor.notas, id="proveedor-notas",
+                 placeholder=_("Por ejemplo: atiende urgencias las 24 horas"), attrs={"maxlength": "200"}) }}
+      </div>
+      <div class="p-documentos__proveedor-acciones">
+        {% if editando_proveedor %}
+        {{ button(_("Guardar cambios"), tipo="submit", con_spinner=True) }}
+        {{ button(_("Cancelar"), variante="ghost", href="/documentos#proveedores",
+                  attrs={"hx-get": "/proveedores", "hx-target": "#proveedores", "hx-swap": "outerHTML"}) }}
+        {% else %}
+        {{ button(_("Agregar proveedor"), variante="secondary", tipo="submit", icono="mas", con_spinner=True) }}
+        {% endif %}
+      </div>
+    </form>
+  </div>
+  {% endcall %}
+</section>

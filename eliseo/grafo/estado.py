@@ -58,5 +58,6 @@ class EstadoGrafoCaso(TypedDict, total=False):
     dictamen: Dictamen | None
     verificacion: dict | None  # {"ok": bool, "fallas": [{"hipotesis", "cita", "motivo"}]}
     vueltas: int  # rechazos del verificador al Mediador (máximo 2)
+    plan: list[str]  # pasos para solucionar el reclamo (Planificador, change seguimiento-casos)
     dictamen_id: int | None
     decision: DecisionAdmin | None

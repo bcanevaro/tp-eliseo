@@ -1,0 +1,14 @@
+{#- Respuesta HTMX al cerrar un caso desde su confirm_dialog (destino #caso-cierre): el bloque del cierre
+    ya cerrado y, fuera de banda, #caso-encabezado (el estado) y #caso-seguimiento (el plan queda de solo
+    lectura y los mensajes, sin formulario). Contexto: el de la página del caso. -#}
+{% from "components/card.html" import card %}
+{% from "components/case_header.html" import case_header %}
+{% include "partials/caso_cierre.html" %}
+<div id="caso-encabezado" hx-swap-oob="outerHTML">
+  {% call card(etiqueta=_("Encabezado del caso")) %}
+  {{ case_header(det.vecino.unidad, titulo_caso, estado_texto, estado_variante,
+                 det.vecino.nombre, det.vecino.telefono) }}
+  {% endcall %}
+</div>
+{% set oob = True %}
+{% include "partials/caso_seguimiento.html" %}

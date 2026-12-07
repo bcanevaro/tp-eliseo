@@ -27,6 +27,7 @@ from eliseo.web import i18n, sesion as ses
 from eliseo.web.i18n import _, ngettext
 from eliseo.web.navegacion import subnav_edificio
 from eliseo.web.plantillas import render
+from eliseo.web import proveedores as proveedores_web
 from eliseo.web.sesion import requiere_edificio, sesion_actual
 
 router = APIRouter()
@@ -205,7 +206,9 @@ def _contexto_documentos(
     errores_revision: list[str] | None = None,
     revision: dict | None = None,
     error_baja: str | None = None,
+    **proveedores,
 ) -> dict:
+    """`proveedores`: lo que va a `eliseo.web.proveedores.contexto` (editando, form, error_proveedor)."""
     datos_edificio = padron.consorcio(sesion, consorcio_id)
     lista = panel_docs.listar(sesion, consorcio_id)
     activos = [d for d in lista if d["estado"] == "activo"]
@@ -292,6 +295,7 @@ def _contexto_documentos(
         "pasos_subida": _pasos_subida(tipo_norm, revision is not None),
         "errores_revision": errores_revision or [],
         "revision": revision,
+        **proveedores_web.contexto(sesion, consorcio_id, **proveedores),
     }
 
 

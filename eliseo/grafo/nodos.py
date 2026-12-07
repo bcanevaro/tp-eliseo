@@ -13,6 +13,7 @@ from eliseo import ejecucion
 from eliseo.agentes.documental import nodos as documental
 from eliseo.agentes.gastos import nodos as gastos
 from eliseo.agentes.mediador import nodos as mediador
+from eliseo.agentes import planificador
 from eliseo.intake import intake
 from eliseo.grafo import stubs
 
@@ -40,6 +41,8 @@ NODOS_CASO = {
     "precedentes": mediador.precedentes,
     "mediador": mediador.mediador,
     "verificar_dictamen": mediador.verificar_dictamen,
+    # seguimiento-casos
+    "planificar": planificador.planificar,
     # panel-admin-ejecucion
     "ejecucion": ejecucion.ejecucion,
     "rechazo": ejecucion.rechazo,

@@ -1,8 +1,10 @@
 {#- confirm_dialog(id, titulo, accion, csrf, cuerpo=None, texto_confirmar=None, texto_cancelar=None,
                    metodo="post", campos_ocultos=[], destructivo=False, con_spinner=False,
-                   abierto=False, hx_target=None, hx_swap=None, confirm_attrs={}, attrs={})
+                   abierto=False, hx_target=None, hx_swap=None, confirm_attrs={}, attrs={}, campos_en_form=False)
     Diálogo modal nativo (<dialog>, BR-040, NFR-005).
     Acepta `cuerpo` (texto simple) y/o contenido rico vía `{% call confirm_dialog(...) %}...{% endcall %}`.
+    `campos_en_form=True`: el contenido del `call` va dentro del formulario, antes de los botones (para
+    pedir datos al confirmar, p. ej. el mensaje opcional al cerrar un caso).
     `campos_ocultos`: lista de `(nombre, valor)` enviados en el POST al confirmar (además de `csrf_token`).
     `destructivo`: usa variante `destructive` en el botón de confirmar (BR-041, para bajas).
     `con_spinner`: agrega `spinner` y `hx-disabled-elt="this"` al botón de confirmar (BR-042).
@@ -14,7 +16,8 @@
 {% from "components/hidden_field.html" import hidden_field %}
 {% macro confirm_dialog(id, titulo, accion, csrf, cuerpo=None, texto_confirmar=None, texto_cancelar=None,
                         metodo="post", campos_ocultos=[], destructivo=False, con_spinner=False,
-                        abierto=False, hx_target=None, hx_swap=None, confirm_attrs={}, attrs={}) -%}
+                        abierto=False, hx_target=None, hx_swap=None, confirm_attrs={}, attrs={},
+                        campos_en_form=False) -%}
 {% set extra = dict(attrs) %}
 {% if "data-confirm-dialog" not in extra %}{% set _sin_uso = extra.update({"data-confirm-dialog": "auto"}) %}{% endif %}
 {% set btn_attrs = dict(confirm_attrs) %}
@@ -31,13 +34,14 @@
     <h2 class="c-confirm-dialog__titulo" id="{{ id }}-titulo">{{ titulo }}</h2>
     <div class="c-confirm-dialog__cuerpo">
       {% if cuerpo %}<p class="c-confirm-dialog__texto">{{ cuerpo }}</p>{% endif %}
-      {% if caller is defined %}{{ caller() }}{% endif %}
+      {% if caller is defined and not campos_en_form %}{{ caller() }}{% endif %}
     </div>
     <form class="c-confirm-dialog__form" method="{{ metodo }}" action="{{ accion }}">
       {{ hidden_field("csrf_token", csrf) }}
       {% for nombre, valor in campos_ocultos %}
       {{ hidden_field(nombre, valor) }}
       {% endfor %}
+      {% if caller is defined and campos_en_form %}<div class="c-confirm-dialog__campos">{{ caller() }}</div>{% endif %}
       <div class="c-confirm-dialog__acciones">
         {{ button(texto_cancelar or _("Cancelar"), variante="secondary", tipo="button",
                   attrs={"data-dialog-cerrar": ""}) }}

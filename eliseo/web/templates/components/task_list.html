@@ -1,0 +1,86 @@
+{#- task_list(pasos, accion, csrf, editable=True, editando=None, hx_target=None, etiqueta=None)
+    Checklist editable de pasos (el plan de un caso). Cada paso es un dict `{id, texto, hecho, detalle}`
+    (`detalle`: quién lo tildó o lo agregó, ya traducido). Sin JS cada control es un formulario POST;
+    con `hx_target` además va por HTMX (el servidor devuelve la lista entera para reemplazar el destino).
+    Rutas, a partir de `accion` (p. ej. "/casos/12/plan"):
+      POST <accion>/<id>/hecho (hecho=1|0) · POST <accion>/<id>/mover (direccion=arriba|abajo)
+      POST <accion>/<id>/quitar · GET <accion>/<id>/editar (modo edición) · POST <accion>/<id> (texto)
+    `editando`: el id del paso que se muestra con el campo de texto. `editable=False`: solo lectura.
+    `etiqueta`: aria-label de la lista, ya traducido. -#}
+{% from "components/button.html" import button %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/icon.html" import icon %}
+{% from "components/icon_button.html" import icon_button %}
+
+{% macro _form(url, csrf, hx_target, clase="") -%}
+<form class="c-task-list__form{% if clase %} {{ clase }}{% endif %}" method="post" action="{{ url }}"
+      {%- if hx_target %} hx-post="{{ url }}" hx-target="{{ hx_target }}" hx-swap="outerHTML"{% endif %}>
+  {{ hidden_field("csrf_token", csrf) }}
+  {{ caller() }}
+</form>
+{%- endmacro %}
+
+{% macro task_list(pasos, accion, csrf, editable=True, editando=None, hx_target=None, etiqueta=None) -%}
+<ol class="c-task-list"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
+  {% for p in pasos %}
+  {% set url = accion ~ "/" ~ p.id %}
+  <li class="c-task-list__item{% if p.hecho %} c-task-list__item--hecho{% endif %}" id="paso-{{ p.id }}">
+    {% if editable %}
+    {% call _form(url ~ "/hecho", csrf, hx_target) %}
+      {{ hidden_field("hecho", "0" if p.hecho else "1") }}
+      <button class="c-task-list__tilde" type="submit" aria-pressed="{{ 'true' if p.hecho else 'false' }}"
+              aria-label="{{ (_('Marcar como pendiente: %(paso)s', paso=p.texto) if p.hecho else _('Marcar como hecho: %(paso)s', paso=p.texto)) }}">
+        {%- if p.hecho %}{{ icon("ok", tamano=18) }}{% endif -%}
+      </button>
+    {% endcall %}
+    {% else %}
+    <span class="c-task-list__tilde c-task-list__tilde--fijo" role="img"
+          aria-label="{{ _('Hecho') if p.hecho else _('Pendiente') }}">{% if p.hecho %}{{ icon("ok", tamano=18) }}{% endif %}</span>
+    {% endif %}
+
+    {% if editable and editando == p.id %}
+    {% call _form(url, csrf, hx_target, "c-task-list__form--edicion") %}
+      <div class="c-task-list__edicion">
+        {{ field("texto", _("Texto del paso %(n)s", n=loop.index), valor=p.texto, id="paso-texto-" ~ p.id,
+                 etiqueta_oculta=True, requerido=True, attrs={"maxlength": "200", "autofocus": "autofocus"}) }}
+        <div class="c-task-list__botones">
+          {{ button(_("Guardar"), tipo="submit") }}
+          {{ button(_("Cancelar"), variante="ghost", href=accion,
+                    attrs=({"hx-get": accion, "hx-target": hx_target, "hx-swap": "outerHTML"} if hx_target else {})) }}
+        </div>
+      </div>
+    {% endcall %}
+    {% else %}
+    <div class="c-task-list__cuerpo">
+      <span class="c-task-list__texto">{{ p.texto }}</span>
+      {% if p.detalle %}<span class="c-task-list__detalle">{{ p.detalle }}</span>{% endif %}
+    </div>
+    {% if editable %}
+    <div class="c-task-list__acciones">
+      {% if not loop.first %}
+      {% call _form(url ~ "/mover", csrf, hx_target) %}
+        {{ hidden_field("direccion", "arriba") }}
+        <span class="c-task-list__mover c-task-list__mover--arriba">{{ icon_button("chevron", _("Subir: %(paso)s", paso=p.texto), tipo="submit") }}</span>
+      {% endcall %}
+      {% endif %}
+      {% if not loop.last %}
+      {% call _form(url ~ "/mover", csrf, hx_target) %}
+        {{ hidden_field("direccion", "abajo") }}
+        <span class="c-task-list__mover c-task-list__mover--abajo">{{ icon_button("chevron", _("Bajar: %(paso)s", paso=p.texto), tipo="submit") }}</span>
+      {% endcall %}
+      {% endif %}
+      {{ button(_("Editar"), variante="ghost", href=url ~ "/editar",
+                attrs=({"hx-get": url ~ "/editar", "hx-target": hx_target, "hx-swap": "outerHTML",
+                        "aria-label": _("Editar: %(paso)s", paso=p.texto)} if hx_target
+                       else {"aria-label": _("Editar: %(paso)s", paso=p.texto)})) }}
+      {% call _form(url ~ "/quitar", csrf, hx_target) %}
+        {{ icon_button("cerrar", _("Quitar: %(paso)s", paso=p.texto), tipo="submit") }}
+      {% endcall %}
+    </div>
+    {% endif %}
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{%- endmacro %}

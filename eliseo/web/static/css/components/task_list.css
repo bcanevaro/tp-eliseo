@@ -1,0 +1,21 @@
+.c-task-list {display:flex;flex-direction:column;margin:0;padding:0;list-style:none;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface)}
+.c-task-list__item {display:flex;align-items:center;gap:var(--space-2) var(--space-3);min-height:var(--tap);padding:var(--space-2) var(--space-3);border-top:1px solid var(--color-border)}
+.c-task-list__item:first-child {border-top:0}
+.c-task-list__form {display:flex;margin:0}
+.c-task-list__tilde {display:inline-flex;flex:none;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:2px solid var(--color-border-strong);border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-ok-fg);cursor:pointer}
+.c-task-list__tilde:hover {border-color:var(--color-ok-fg)}
+.c-task-list__tilde:focus-visible {outline:var(--focus-ring);outline-offset:2px}
+.c-task-list__tilde--fijo {cursor:default}
+.c-task-list__item--hecho .c-task-list__tilde {border-color:var(--color-ok-fg);background:var(--color-ok-bg)}
+.c-task-list__cuerpo {display:flex;flex:1 1 0;flex-direction:column;gap:var(--space-half);min-width:0}
+.c-task-list__texto {font-size:var(--text-base);font-weight:var(--weight-medium);color:var(--color-text);overflow-wrap:anywhere}
+.c-task-list__item--hecho .c-task-list__texto {color:var(--color-text-muted);text-decoration:line-through}
+.c-task-list__detalle {font-size:var(--text-sm);color:var(--color-text-muted)}
+.c-task-list__acciones {display:flex;flex:none;align-items:center;gap:var(--space-1)}
+.c-task-list__mover {display:inline-flex}
+.c-task-list__mover--arriba .c-icon {transform:rotate(-90deg)}
+.c-task-list__mover--abajo .c-icon {transform:rotate(90deg)}
+.c-task-list__edicion {display:flex;flex:1 1 240px;flex-direction:column;gap:var(--space-2);min-width:0}
+.c-task-list__form--edicion {flex:1 1 240px}
+.c-task-list__botones {display:flex;flex-wrap:wrap;gap:var(--space-2)}
+@media (max-width: 600px) {.c-task-list__item {flex-wrap:wrap} .c-task-list__cuerpo {flex-basis:calc(100% - 3 * var(--space-5))} .c-task-list__acciones {margin-left:auto}}

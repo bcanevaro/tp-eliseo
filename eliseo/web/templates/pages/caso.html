@@ -48,6 +48,10 @@
       {% endcall %}
       {% endif %}
 
+      {% if seguimiento_arriba %}
+      {% include "partials/caso_seguimiento.html" %}
+      {% endif %}
+
       {% call card(etiqueta=_("Dictamen")) %}
       <div class="p-caso__bloque">
         {% if det.dictamen is none %}
@@ -96,6 +100,10 @@
         {% endif %}
       </div>
       {% endcall %}
+
+      {% if not seguimiento_arriba %}
+      {% include "partials/caso_seguimiento.html" %}
+      {% endif %}
     </div>
 
     <aside class="p-caso__lateral" aria-label="{{ _('Ubicación y decisión') }}">
@@ -111,6 +119,7 @@
       {% endcall %}
       {% endif %}
 
+      {% include "partials/caso_cierre.html" %}
       {% include "partials/caso_decision.html" %}
     </aside>
   </div>

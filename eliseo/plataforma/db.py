@@ -272,6 +272,81 @@ CREATE TABLE IF NOT EXISTS mensajes_derivacion (
     creado TEXT NOT NULL DEFAULT {ahora}
 );
 CREATE INDEX IF NOT EXISTS mensajes_derivacion_derivacion ON mensajes_derivacion (derivacion_id, id);
+-- Seguimiento de un caso hasta que se soluciona (change seguimiento-casos). pasos_caso: el plan, un
+-- checklist que arma el Planificador al analizar el caso y la administración edita. origen: 'ia' o el
+-- email de quien agregó el paso. hecho_por / hecho_en: quién lo tildó y cuándo.
+CREATE TABLE IF NOT EXISTS pasos_caso (
+    id {id},
+    caso_id INTEGER NOT NULL REFERENCES casos,
+    orden INTEGER NOT NULL,
+    texto TEXT NOT NULL,
+    hecho INTEGER NOT NULL DEFAULT 0,
+    hecho_por TEXT,
+    hecho_en TEXT,
+    origen TEXT NOT NULL,
+    creado TEXT NOT NULL DEFAULT {ahora}
+);
+CREATE INDEX IF NOT EXISTS pasos_caso_caso ON pasos_caso (caso_id, orden);
+-- Historial del seguimiento: los mensajes de la administración a los involucrados y el cierre manual.
+-- destinatarios_json: lista de (nombre, unidad, telefono, caso_id, clave) (clave: la de su mensaje en la outbox).
+-- clave: idempotencia del envío (un doble clic no registra ni manda dos veces).
+CREATE TABLE IF NOT EXISTS seguimiento_caso (
+    id {id},
+    caso_id INTEGER NOT NULL REFERENCES casos,
+    tipo TEXT NOT NULL CHECK (tipo IN ('mensaje', 'cierre')),
+    texto TEXT,
+    autor TEXT NOT NULL,
+    destinatarios_json TEXT,
+    clave TEXT UNIQUE,
+    creado TEXT NOT NULL DEFAULT {ahora}
+);
+CREATE INDEX IF NOT EXISTS seguimiento_caso_caso ON seguimiento_caso (caso_id, id);
+-- Proveedores del edificio (change proveedores-y-presupuestos): a quién llamar para cada rubro. Los usa
+-- el bot para contestar "¿a quién llamo?" y el Planificador para nombrarlos en el plan. rubro: uno de
+-- eliseo.proveedores.RUBROS.
+CREATE TABLE IF NOT EXISTS proveedores (
+    id {id},
+    consorcio_id TEXT NOT NULL REFERENCES consorcios,
+    rubro TEXT NOT NULL,
+    nombre TEXT NOT NULL,
+    telefono TEXT NOT NULL,
+    notas TEXT,
+    creado_por TEXT,
+    creado TEXT NOT NULL DEFAULT {ahora}
+);
+CREATE INDEX IF NOT EXISTS proveedores_consorcio ON proveedores (consorcio_id, rubro);
+-- Presupuesto de un caso que votan las unidades que lo pagan. estado: abierta | aprobado | rechazado
+-- (abierta: se puede votar; al cerrar, el motor decide con la mayoría absoluta del art. 2060).
+-- archivo_path: el presupuesto subido (eliseo/archivos.py). monto: texto decimal, como en facturas.
+CREATE TABLE IF NOT EXISTS presupuestos (
+    id {id},
+    caso_id INTEGER NOT NULL REFERENCES casos,
+    consorcio_id TEXT NOT NULL REFERENCES consorcios,
+    proveedor TEXT NOT NULL,
+    descripcion TEXT NOT NULL,
+    monto TEXT NOT NULL,
+    archivo_nombre TEXT NOT NULL,
+    archivo_path TEXT NOT NULL,
+    paga TEXT NOT NULL CHECK (paga IN ('consorcio', 'unidades')),
+    estado TEXT NOT NULL DEFAULT 'abierta' CHECK (estado IN ('abierta', 'aprobado', 'rechazado')),
+    creado_por TEXT NOT NULL,
+    cerrado_por TEXT,
+    cerrado TEXT,
+    clave TEXT UNIQUE,
+    creado TEXT NOT NULL DEFAULT {ahora}
+);
+CREATE INDEX IF NOT EXISTS presupuestos_caso ON presupuestos (caso_id, id);
+-- Las unidades que pagan (y votan) un presupuesto, con el coeficiente con que pesan, fijado al crearlo.
+-- voto: NULL (no votó), 1 (aprueba) o 0 (no aprueba); vale el último de cualquier vecino de la unidad.
+CREATE TABLE IF NOT EXISTS votos_presupuesto (
+    presupuesto_id INTEGER NOT NULL REFERENCES presupuestos,
+    unidad_id TEXT NOT NULL REFERENCES unidades,
+    coeficiente TEXT NOT NULL,
+    voto INTEGER,
+    telefono TEXT,
+    votado TEXT,
+    PRIMARY KEY (presupuesto_id, unidad_id)
+);
 CREATE TABLE IF NOT EXISTS precedentes (
     prec_id TEXT PRIMARY KEY,
     consorcio_id TEXT NOT NULL REFERENCES consorcios,
@@ -297,7 +372,7 @@ _DIALECTOS = {
 }
 
 TABLAS = [
-    "mensajes_derivacion", "avisos_convivencia", "consumo_llm", "adhesiones", "grupos", "documentos", "outbox", "pedidos", "decisiones", "dictamenes", "derivaciones", "precedentes", "casos",
+    "votos_presupuesto", "presupuestos", "proveedores", "seguimiento_caso", "pasos_caso", "mensajes_derivacion", "avisos_convivencia", "consumo_llm", "adhesiones", "grupos", "documentos", "outbox", "pedidos", "decisiones", "dictamenes", "derivaciones", "precedentes", "casos",
     "movimientos_cc", "lineas_liquidacion", "liquidaciones", "facturas",
     "vinculos_canal", "vecinos", "unidades", "consorcios", "codigos_vinculacion", "administradores", "administraciones",
 ]

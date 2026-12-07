@@ -48,7 +48,7 @@ PRECIOS_POR_DEFECTO: dict[str, tuple[float, float]] = {
 # funcional y por mes. El panel compara el costo medido contra este valor.
 SUPUESTO_COSTO_UF_MES = 0.02
 
-COMPONENTES = ("intake", "documental", "redaccion", "gastos", "mediador", "agrupador", "comunicados", "mensajes")
+COMPONENTES = ("intake", "documental", "redaccion", "gastos", "mediador", "agrupador", "comunicados", "mensajes", "planificador")
 
 _FECHA_EN_MODELO = re.compile(r"-\d{4}-\d{2}-\d{2}$")
 

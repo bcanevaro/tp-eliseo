@@ -10,3 +10,8 @@
 .p-documentos__subida-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .p-documentos__errores { margin: 0; padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-1); }
 .p-documentos__acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.p-documentos__proveedores { display: flex; flex-direction: column; }
+.p-documentos__proveedor-form { display: flex; flex-direction: column; gap: var(--space-3); }
+.p-documentos__proveedor-campos { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.p-documentos__proveedor-campos > .c-field { flex: 1 1 180px; }
+.p-documentos__proveedor-acciones { display: flex; flex-wrap: wrap; gap: var(--space-2); }

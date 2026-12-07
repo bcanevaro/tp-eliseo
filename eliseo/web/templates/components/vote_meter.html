@@ -1,0 +1,21 @@
+{#- vote_meter(filas, umbral=50, etiqueta=None): cuánto falta para aprobar una votación (change
+    proveedores-y-presupuestos). Una barra por cómputo (p. ej. por unidades y por coeficientes), con
+    la marca del umbral de la mayoría. `filas`: lista de dicts `{etiqueta, pct (0 a 100), texto, ok}`;
+    `ok` pinta la barra de verde (alcanza). `umbral`: dónde va la marca, en %. Textos ya traducidos. -#}
+{% macro vote_meter(filas, umbral=50, etiqueta=None) -%}
+<div class="c-vote-meter"{% if etiqueta %} role="group" aria-label="{{ etiqueta }}"{% endif %}>
+  {% for f in filas %}
+  <div class="c-vote-meter__fila">
+    <div class="c-vote-meter__cabecera">
+      <span class="c-vote-meter__etiqueta">{{ f.etiqueta }}</span>
+      <span class="c-vote-meter__valor{% if f.ok %} c-vote-meter__valor--ok{% endif %}">{{ f.texto }}</span>
+    </div>
+    <div class="c-vote-meter__barra" role="meter" aria-label="{{ f.etiqueta }}" aria-valuemin="0" aria-valuemax="100"
+         aria-valuenow="{{ f.pct }}" aria-valuetext="{{ f.texto }}">
+      <span class="c-vote-meter__relleno{% if f.ok %} c-vote-meter__relleno--ok{% endif %}" style="width: {{ f.pct }}%;"></span>
+      <span class="c-vote-meter__umbral" style="left: {{ umbral }}%;"></span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{%- endmacro %}

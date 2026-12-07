@@ -1,0 +1,6 @@
+{#- Respuesta HTMX de una acción sobre el plan (destino #caso-plan): el plan y, fuera de banda, el cierre
+    del lateral, cuyo aviso de pasos sin tildar depende del plan. Contexto: el de
+    `eliseo.web.seguimiento.contexto`, `caso` y `csrf`. -#}
+{% include "partials/caso_plan.html" %}
+{% set oob = True %}
+{% include "partials/caso_cierre.html" %}

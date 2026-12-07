@@ -25,6 +25,7 @@ def _nombre_componente(clave: str) -> str:
         "agrupador": _("Agrupamiento de reportes"),
         "comunicados": _("Redacción de comunicados"),
         "mensajes": _("Redacción de mensajes a vecinos"),
+        "planificador": _("Planes de seguimiento de casos"),
     }
     return nombres.get(clave, clave)
 

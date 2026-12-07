@@ -37,6 +37,10 @@ class MensajeSaliente(BaseModel):
     boton_hablar: bool = Field(
         default=True, description="Ofrecer «Hablar con la administración» en el teclado (no si ya hay un pedido abierto)"
     )
+    documento: str | None = Field(
+        default=None, description="Archivo que va antes del texto (ruta de eliseo.archivos, p. ej. un presupuesto)"
+    )
+    documento_nombre: str | None = Field(default=None, description="Nombre con el que le llega el archivo")
 
 
 class Identidad(BaseModel):

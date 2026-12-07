@@ -1,5 +1,6 @@
-{#- Respuesta HTMX tras decidir un caso (o al detectar idempotencia FR-063):
-    deja vacío #caso-confirmacion (cierra el diálogo) y actualiza #caso-encabezado y #caso-decision OOB. -#}
+{#- Respuesta HTMX tras decidir un caso (o al detectar idempotencia FR-063): deja vacío
+    #caso-confirmacion (cierra el diálogo) y actualiza fuera de banda #caso-encabezado, #caso-decision,
+    #caso-cierre y #caso-seguimiento (el caso aprobado queda en curso, con su plan y sus mensajes). -#}
 {% from "components/card.html" import card %}
 {% from "components/case_header.html" import case_header %}
 <div id="caso-encabezado" hx-swap-oob="outerHTML">
@@ -10,3 +11,5 @@
 </div>
 {% set oob = True %}
 {% include "partials/caso_decision.html" %}
+{% include "partials/caso_cierre.html" %}
+{% include "partials/caso_seguimiento.html" %}

@@ -21,7 +21,7 @@
   {% endif %}
   {% if placeholder or filtros or limpiar_href %}
   <form class="c-filter-bar__barra" method="get" action="{{ accion }}"
-        {%- if target %} hx-get="{{ accion }}" hx-target="{{ target }}"{% if select %} hx-select="{{ select }}"{% endif %} hx-swap="outerHTML" hx-push-url="true" hx-trigger="input changed delay:220ms from:input[type=search], change from:select, submit"{% endif %}>
+        {%- if target %} hx-get="{{ accion }}" hx-target="{{ target }}"{% if select %} hx-select="{{ select }}"{% endif %} hx-swap="outerHTML" hx-push-url="true" hx-trigger="input changed delay:220ms from:find input[type=search], change from:find select, submit"{% endif %}>
     {% for nombre, valor in ocultos %}
     <input type="hidden" name="{{ nombre }}" value="{{ valor }}">
     {% endfor %}

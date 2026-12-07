@@ -1,0 +1,14 @@
+{#- Seguimiento del caso (#caso-seguimiento, change seguimiento-casos): el plan y los mensajes a los
+    involucrados. Se incluye desde pages/caso.html y fuera de banda tras decidir o cerrar (`oob`).
+    Contexto: el de `eliseo.web.seguimiento.contexto`, `caso` y `csrf`. -#}
+<div id="caso-seguimiento" class="p-caso__seguimiento"{% if oob | default(False) %} hx-swap-oob="outerHTML"{% endif %}>
+  {% if mostrar_plan %}
+  {% include "partials/caso_plan.html" %}
+  {% endif %}
+  {% if mostrar_presupuestos %}
+  {% include "partials/caso_presupuestos.html" %}
+  {% endif %}
+  {% if mostrar_mensajes %}
+  {% include "partials/caso_mensajes.html" %}
+  {% endif %}
+</div>

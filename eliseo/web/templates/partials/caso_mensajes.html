@@ -1,0 +1,66 @@
+{#- Mensajes a los involucrados de un caso en curso (#caso-mensajes, change seguimiento-casos): el
+    historial del seguimiento (mensajes y cierre, lo más reciente arriba) y el formulario para escribirles
+    al vecino que reclamó y a los que reportaron lo mismo. Contexto: el de `eliseo.web.seguimiento.contexto`,
+    `caso` y `csrf`. -#}
+{% from "components/alert.html" import alert %}
+{% from "components/badge.html" import badge %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/check_list.html" import check_list %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "partials/mejorar_ia.html" import boton_mejorar_ia, sugerencia_ia %}
+{% from "components/message_box.html" import message_box %}
+{% from "components/section_header.html" import section_header %}
+{% set accion = "/casos/" ~ caso.caso_id ~ "/mensajes" %}
+<div id="caso-mensajes"{% if oob_mensajes | default(False) %} hx-swap-oob="outerHTML"{% endif %}>
+  {% call card(etiqueta=_("Mensajes a los involucrados")) %}
+  <div class="p-caso__bloque">
+    {{ section_header(_("Mensajes a los involucrados"),
+                      bajada=_("Les llega por Telegram como mensaje de la administración, con el número de su reclamo."),
+                      nivel=2, tamano="card") }}
+    {% if seg.en_curso %}
+    <form class="p-caso__mensaje-form" method="post" action="{{ accion }}"
+          hx-post="{{ accion }}" hx-target="#caso-mensajes" hx-swap="outerHTML">
+      {{ hidden_field("csrf_token", csrf) }}
+      {{ hidden_field("lote", form_mensaje.lote) }}
+      {% if opciones_involucrados %}
+      {{ check_list("telefonos", opciones_involucrados, seleccionadas=form_mensaje.telefonos,
+                    etiqueta=_("Para"), id="caso-involucrados", error=error_elegidos) }}
+      {% endif %}
+      {{ field("mensaje_seguimiento", _("Mensaje"), tipo="textarea", valor=form_mensaje.texto, filas=4,
+               error=error_mensaje, ayuda=_("Por ejemplo: el día y la hora en que pasa el plomero."),
+               attrs={"data-habilita-envio": "true"}) }}
+      {{ sugerencia_ia("mensaje_seguimiento") }}
+      <div class="p-caso__mensaje-botones">
+        {{ button(_("Enviar"), tipo="submit", icono="enviar", deshabilitado=not form_mensaje.texto.strip(),
+                  con_spinner=True, attrs={"data-envio": "true"}) }}
+        {{ boton_mejorar_ia("mensaje_seguimiento", "caso:" ~ caso.caso_id) }}
+      </div>
+    </form>
+    {% endif %}
+    {% if historial_seguimiento %}
+    <ol class="p-caso__seguimiento-lista" aria-label="{{ _('Historial del seguimiento') }}">
+      {% for e in historial_seguimiento %}
+      <li class="p-caso__seguimiento-item">
+        {% if e.texto %}
+        {{ message_box(texto=e.texto, etiqueta=e.titulo) }}
+        {% else %}
+        {{ message_box(etiqueta=e.titulo) }}
+        {% endif %}
+        {% if e.destinatarios %}
+        <div class="p-caso__seguimiento-destinatarios">
+          {% for d in e.destinatarios %}
+          {{ badge(d.etiqueta, variante="ok" if d.enviado else "incompleto") }}
+          {% endfor %}
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% elif not seg.en_curso %}
+    {{ alert(_("No se les escribió a los involucrados desde el panel."), tipo="info") }}
+    {% endif %}
+  </div>
+  {% endcall %}
+</div>

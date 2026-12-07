@@ -12,3 +12,20 @@
 .p-caso__grupo, .p-caso__grupo-agrupar { display: flex; flex-direction: column; gap: var(--space-3); }
 .p-caso__grupo-lista { margin: 0; padding: 0; }
 .p-caso__grupo-agrupar { align-items: flex-start; }
+.p-caso__seguimiento { display: flex; flex-direction: column; gap: var(--space-5); }
+.p-caso__seguimiento:empty { display: none; }
+.p-caso__plan-generar { display: flex; }
+.p-caso__plan-agregar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2-5); }
+.p-caso__plan-agregar > .c-field { flex: 1 1 240px; }
+.p-caso__mensaje-form { display: flex; flex-direction: column; gap: var(--space-3); }
+.p-caso__mensaje-botones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.p-caso__seguimiento-lista { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.p-caso__seguimiento-item { display: flex; flex-direction: column; gap: var(--space-2); }
+.p-caso__seguimiento-destinatarios { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.p-caso__cierre { display: flex; flex-direction: column; }
+.p-caso__cierre:empty { display: none; }
+.p-caso__presupuesto { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-4); }
+.p-caso__presupuesto-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.p-caso__presupuesto-form { display: flex; flex-direction: column; gap: var(--space-3); }
+.p-caso__presupuesto-campos { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.p-caso__presupuesto-campos > .c-field { flex: 1 1 200px; }

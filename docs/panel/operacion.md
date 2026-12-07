@@ -24,6 +24,35 @@ Cuando varios vecinos del mismo edificio reportan la misma problemática, el Agr
 - **Configuración:** `AGRUPADOR_ACTIVO`, `AGRUPADOR_UMBRAL` (0,85, calibrado en `evaluation/agrupador/RESULTADOS.md`), `AGRUPADOR_TIMEOUT_S` y las ventanas `AGRUPADOR_VENTANA_*_H` (ver `.env.example`). Si el LLM falla, el reporte queda independiente y la urgencia avisa igual al chat de la administración.
 - **Base:** las tablas `grupos` y `adhesiones`, y la columna `grupo_id` de `casos` y `derivaciones`, se crean con `python scripts/seed_db.py` (no borra nada: `crear_esquema` + `migrar`). En una base que ya existía, como la de Supabase, hay que correrlo una vez antes de levantar el panel o el bot con esta versión.
 
+## Seguimiento de un caso hasta que se soluciona (change seguimiento-casos)
+
+Aprobar, modificar o rechazar el dictamen no termina el caso: queda **en curso** ("Aprobado · en curso" o "Rechazado") hasta que la administración lo cierra a mano. En la página del caso (`/casos/<id>`):
+
+- **Plan para solucionarlo:** al analizar el caso, el Planificador (`eliseo/agentes/planificador/`, prompt `plan`) arma los pasos a partir del reclamo y del dictamen ya verificado; con una inspección recomendada, primero se inspecciona y después se define el responsable. Se ve como checklist desde que el caso está pendiente de aprobación: se tilda (queda quién y cuándo), se agrega, se edita, se quita y se reordena con las flechas. Un caso analizado antes de este cambio no tiene plan: el botón **Armar plan con IA** lo arma. Si el LLM falla o no hay proxy, queda un plan por reglas (`PLANIFICADOR_MODO=codigo` lo fuerza).
+- **Mensajes a los involucrados:** mientras el caso está en curso, se les escribe al vecino que reclamó y a los que reportaron lo mismo (su grupo). Llega por Telegram como mensaje de la administración, con el número del reclamo de cada uno. Cada envío queda en el historial del caso con sus destinatarios y si ya salió o espera a que el vecino vincule Telegram. Tiene **Mejorar con IA**.
+- **Cerrar el caso:** el botón del lateral pide confirmación y deja escribir un aviso opcional para los involucrados (vacío = no se avisa). Cierra también los reportes agrupados y resuelve el grupo: un reporte nuevo del mismo problema abre un caso nuevo. Avisa si quedan pasos sin tildar, pero no lo impide. Un caso cerrado muestra el plan y el historial de solo lectura.
+- **En un grupo** el seguimiento es del caso principal; la página de un adherente lleva a él.
+- **Base:** las tablas `pasos_caso` y `seguimiento_caso` se crean con el esquema (`crear_esquema`). En una base existente, como la de Supabase, hay que correr `python scripts/seed_db.py` (sin `--reset`) antes de desplegar.
+- **Consumo:** el Planificador aparece en Consumo como "Planes de seguimiento de casos".
+
+## Proveedores y presupuestos con votación (change proveedores-y-presupuestos)
+
+**Proveedores del edificio.** En **Edificio → Documentos**, debajo de los documentos, está la tabla **Proveedores para llamar**: rubro (de una lista fija), nombre, teléfono y notas (por ejemplo, "atiende urgencias"). Se agregan, editan y quitan ahí (`eliseo/panel/proveedores.py`, tabla `proveedores`).
+
+- **"¿A quién llamo?":** si un vecino pregunta a quién llamar por algo de su propia unidad que paga él (el aire, el calefón, la cerradura), el bot le pasa el nombre y el teléfono del proveedor del rubro, tal como están cargados, y le aclara que lo coordina y lo paga él. No se abre un caso. Si no hay proveedor de ese rubro, se lo dice y le ofrece hablar con la administración.
+- **Si es del edificio, es un reclamo:** una parte común (palier, terraza, ascensor, montante) o algo con dudas de quién paga (humedad, agua de otra unidad) se carga como reclamo, aunque el vecino pregunte "¿a quién llamo?". Lo decide el intake (`PROVEEDOR` en el prompt `intake.v4`; sin LLM, `pide_proveedor` en `eliseo/grafo/stubs.py`).
+- **El plan los nombra:** el Planificador (`plan.v2`) recibe los proveedores y pone al del rubro con su teléfono en el paso que corresponde. Un teléfono que no está cargado se borra del plan.
+- **Requiere** `PROMPT_INTAKE_VERSION=v4` y `PROMPT_PLAN_VERSION=v2`. Son los valores por defecto, pero un `.env` con versiones viejas los pisa.
+
+**Presupuestos con votación.** En la página de un caso en curso, la tarjeta **Presupuestos y votación** (`eliseo/panel/presupuestos.py`):
+
+1. Subí el presupuesto (PDF, JPG o PNG, hasta 10 MB) y escribí qué se arregla, el proveedor y el total. Elegí quién lo paga: **Todo el consorcio** o **Algunas unidades**, y marcá cuáles.
+2. **Mandar a votar:** a cada vecino de esas unidades le llega por Telegram el archivo, el total, lo que le toca a su unidad (en proporción a su coeficiente entre las que pagan) y dos botones: «Apruebo el presupuesto N» y «No apruebo el presupuesto N». El envío queda en el historial de mensajes del caso.
+3. **Votos:** cada unidad tiene un voto. Si votan varios vecinos de la misma unidad, o uno cambia de idea, vale el último. La tarjeta muestra el **porcentaje de unidades a favor** y el **porcentaje del coeficiente a favor**, sobre las unidades que pagan, con una marca en el 50%, cuántas votaron, el voto y la parte de cada unidad, y si ya alcanza la mayoría absoluta. Para aprobar hace falta más de la mitad por los dos cómputos (art. 2060, `eliseo.motor`).
+4. **Cerrar la votación:** queda **Aprobado** si alcanza la mayoría y **No aprobado** si no. A los vecinos que votaban les llega el resultado. Después se puede mandar otro presupuesto. Hay una sola votación abierta por caso.
+
+Las tablas `proveedores`, `presupuestos` y `votos_presupuesto` se crean con el esquema (`crear_esquema`). En una base existente, como la de Supabase, hay que correr `python scripts/seed_db.py` o crearlas a mano antes de desplegar.
+
 ## Quejas de convivencia (aviso directo a la unidad)
 
 Cuando un vecino se queja de otra unidad por **uno de estos 4 casos**, el bot le avisa directo a esa unidad, sin pasar por la administración (`eliseo/convivencia.py`, intent `CONVIVENCIA` del prompt `intake.v2`):
@@ -71,7 +100,7 @@ Como en Comunicados, los campos donde la administración le escribe a un vecino 
 ## Fuentes citadas y pedidos inapropiados (bot)
 
 - **"¿Qué dice el REG-15?":** también "mostrame el artículo 13", "ACTA-2024-11-10#3" o "¿qué dice esa fuente?", que se refiere a lo último que citó el bot. El bot muestra el texto tal cual está en el reglamento o el acta (`eliseo/referencias.py`), sin LLM y sin derivar. Si el artículo fue reemplazado o complementado por un acta, lo aclara. Si la referencia no existe, lo dice.
-- **Pedidos ilegales o para dañar a alguien:** por ejemplo, deshacerse de un cadáver, envenenar a un animal, conseguir drogas o lastimar a un vecino. No se contesta ninguna parte del mensaje, ni siquiera la inocente, como el horario de la basura. El vecino recibe una negativa con el 911. Se marca así si lo detecta el LLM (`inapropiado` en el prompt `intake.v3`) o si aparecen ciertas frases (`eliseo/intake/__init__.py`). Si habla de un cadáver o de alguien en peligro, además le llega a la administración como urgencia.
+- **Pedidos ilegales o para dañar a alguien:** por ejemplo, deshacerse de un cadáver, envenenar a un animal, conseguir drogas o lastimar a un vecino. No se contesta ninguna parte del mensaje, ni siquiera la inocente, como el horario de la basura. El vecino recibe una negativa con el 911. Se marca así si lo detecta el LLM (`inapropiado` en el prompt `intake.v4`) o si aparecen ciertas frases (`eliseo/intake/__init__.py`). Si habla de un cadáver o de alguien en peligro, además le llega a la administración como urgencia.
 
 ## Solución de problemas frecuentes
 

@@ -1,0 +1,10 @@
+.c-vote-meter {display:flex;flex-direction:column;gap:var(--space-3)}
+.c-vote-meter__fila {display:flex;flex-direction:column;gap:var(--space-1)}
+.c-vote-meter__cabecera {display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2);font-size:var(--text-base)}
+.c-vote-meter__etiqueta {color:var(--color-text-2)}
+.c-vote-meter__valor {font-weight:var(--weight-semibold);color:var(--color-text);font-variant-numeric:tabular-nums}
+.c-vote-meter__valor--ok {color:var(--color-ok-fg)}
+.c-vote-meter__barra {position:relative;height:12px;border-radius:var(--radius-pill);background:var(--color-bg);overflow:visible}
+.c-vote-meter__relleno {display:block;height:100%;max-width:100%;border-radius:var(--radius-pill);background:var(--color-pendiente-fg)}
+.c-vote-meter__relleno--ok {background:var(--color-ok-fg)}
+.c-vote-meter__umbral {position:absolute;top:calc(-1 * var(--space-1));bottom:calc(-1 * var(--space-1));width:2px;background:var(--color-text);transform:translateX(-1px)}

@@ -4,7 +4,8 @@ Si un componente necesita un campo nuevo, se agrega acá en su change (ver la sp
 contratos-compartidos). Ningún componente define su propia versión de estos tipos.
 """
 from eliseo.schemas.canal import Adjunto, Identidad, MensajeEntrante, MensajeSaliente
-from eliseo.schemas.caso import TRANSICIONES, Caso, DecisionAgrupado, EstadoCaso, TipoGrupo, TransicionInvalida
+from eliseo.schemas.caso import (TRANSICIONES, Caso, DecisionAgrupado, EstadoCaso, PlanCaso, TipoGrupo,
+                                 TransicionInvalida)
 from eliseo.schemas.citas import (
     PATRONES_REF,
     Cita,
@@ -16,14 +17,14 @@ from eliseo.schemas.citas import (
     tipo_de_referencia,
 )
 from eliseo.schemas.dictamen import AccionAdmin, DecisionAdmin, Dictamen, Hipotesis, Recomendacion
-from eliseo.schemas.intake import (CampoReclamo, Intent, QuejaConvivencia, ReclamoBorrador, ResultadoIntake,
+from eliseo.schemas.intake import (CampoReclamo, Intent, PedidoProveedor, QuejaConvivencia, ReclamoBorrador, ResultadoIntake,
                                    TipoConvivencia)
 
 __all__ = [
     "Adjunto", "Identidad", "MensajeEntrante", "MensajeSaliente",
-    "Caso", "EstadoCaso", "TRANSICIONES", "TransicionInvalida", "DecisionAgrupado", "TipoGrupo",
+    "Caso", "EstadoCaso", "TRANSICIONES", "TransicionInvalida", "DecisionAgrupado", "TipoGrupo", "PlanCaso",
     "Cita", "LineaGasto", "RespuestaDocumental", "RespuestaGastos", "RespuestaVecino",
     "TipoDocumento", "PATRONES_REF", "tipo_de_referencia",
     "AccionAdmin", "DecisionAdmin", "Dictamen", "Hipotesis", "Recomendacion",
-    "CampoReclamo", "Intent", "QuejaConvivencia", "ReclamoBorrador", "ResultadoIntake", "TipoConvivencia",
+    "CampoReclamo", "Intent", "PedidoProveedor", "QuejaConvivencia", "ReclamoBorrador", "ResultadoIntake", "TipoConvivencia",
 ]

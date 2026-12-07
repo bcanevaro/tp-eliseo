@@ -11,7 +11,9 @@
         CONVIVENCIA → aviso_convivencia (aviso directo a la otra unidad, hasta 3; después, a la bandeja)
         SEGUIMIENTO → seguimiento (en qué están sus reclamos y pedidos)
         CHARLA     → charla (saludo, gracias, chau: se contesta corto y se retoma lo pendiente)
+        PROVEEDOR  → proveedores ("¿a quién llamo?" por algo de su unidad: el teléfono del proveedor cargado)
         (inapropiado) → pedido_inapropiado (algo ilegal o para dañar a alguien: no se ayuda, nada más corre)
+    Antes del intake, "Apruebo el presupuesto 3" → votar_presupuesto (botón de una votación, sin LLM).
     Antes del intake, "¿qué dice el REG-15?" → mostrar_referencia (el texto tal cual, sin LLM).
     Antes de todo, si la administración tomó la conversación (eliseo/atencion.py) → atencion_humana: el
     mensaje va al chat del pedido en la bandeja y el bot no contesta.
@@ -26,7 +28,7 @@ from datetime import datetime, timedelta, timezone
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
-from eliseo import agrupador, atencion, config, convivencia, ejecucion, referencias, textos
+from eliseo import agrupador, atencion, config, convivencia, ejecucion, presupuestos, proveedores, referencias, textos
 from eliseo.corpus import cargar_corpus
 from eliseo.intake import es_inapropiado_por_palabras
 from eliseo.config import ttl_hilo_dias
@@ -46,6 +48,7 @@ RAMA_POR_INTENT = {
     Intent.CONVIVENCIA: "aviso_convivencia",
     Intent.SEGUIMIENTO: "seguimiento",
     Intent.CHARLA: "charla",
+    Intent.PROVEEDOR: "proveedores",
     Intent.UNKNOWN: "no_entendido",
 }
 
@@ -249,6 +252,25 @@ def seguimiento(state: EstadoConversacion) -> dict:
                                         botones=[textos.BOTON_HABLAR])]}
 
 
+def proveedores_rama(state: EstadoConversacion) -> dict:
+    """"Se me rompió el aire, ¿a quién llamo?": el contacto del proveedor del rubro que cargó la
+    administración (el teléfono sale de la base, nunca del LLM). Algo del edificio, o con dudas de
+    quién paga, no llega acá: el intake lo clasifica como RECLAMO."""
+    i, intake = state["identidad"], state["intake"]
+    pedido = intake.proveedor
+    salida = proveedores.responder(get_conn(), i.consorcio_id, pedido.rubro if pedido else None,
+                                   state["mensaje"].texto)
+    return {"salidas": [salida]}
+
+
+def votar_presupuesto(state: EstadoConversacion) -> dict:
+    """El vecino tocó "Apruebo el presupuesto 3" (o "No apruebo…"): el voto de su unidad, sin LLM."""
+    i, conn = state["identidad"], get_conn()
+    numero, aprueba = presupuestos.voto_en_texto(state["mensaje"].texto)
+    texto = presupuestos.votar(conn, i, numero, aprueba)
+    return {"no_entendidos_seguidos": 0, "salidas": [MensajeSaliente(texto=texto)]}
+
+
 def no_entendido(state: EstadoConversacion) -> dict:
     seguidos = state.get("no_entendidos_seguidos", 0) + 1
     if seguidos < 2:
@@ -347,6 +369,8 @@ def _despues_de_identificar(state: EstadoConversacion) -> str:
         return "hablar_con_admin"
     if t == normalizar(textos.BOTON_REGLAMENTO):
         return "pedir_consulta"
+    if presupuestos.voto_en_texto(msg.texto) is not None:
+        return "votar_presupuesto"
     if not t and not msg.adjuntos:
         return "saludar"
     queja = state.get("queja_en_curso")
@@ -401,6 +425,7 @@ def construir(checkpointer=None, nodos: dict | None = None):
                        ("no_entendido", no_entendido), ("registrar_caso", registrar_caso),
                        ("aviso_convivencia", aviso_convivencia), ("charla", charla),
                        ("seguimiento", seguimiento), ("mostrar_referencia", mostrar_referencia),
+                       ("proveedores", proveedores_rama), ("votar_presupuesto", votar_presupuesto),
                        ("atencion_humana", atencion_humana),
                        ("pedido_inapropiado", pedido_inapropiado)]:
         g.add_node(nombre, fn)
@@ -412,7 +437,7 @@ def construir(checkpointer=None, nodos: dict | None = None):
     g.add_edge("inicio", "identificar")
     g.add_conditional_edges("identificar", _despues_de_identificar,
                             ["hablar_con_admin", "pedir_consulta", "saludar", "aviso_convivencia", "mostrar_referencia",
-                             "atencion_humana", "intake", END])
+                             "atencion_humana", "votar_presupuesto", "intake", END])
     g.add_edge("intake", "despachar")
     g.add_conditional_edges("despachar", _despues_de_despachar, ["avisar_urgencia", "pedido_inapropiado", *ramas])
     g.add_conditional_edges("avisar_urgencia", _fan_out, [*ramas, END])
@@ -422,6 +447,7 @@ def construir(checkpointer=None, nodos: dict | None = None):
     g.add_conditional_edges("completar_datos", _despues_de_completar, ["registrar_caso", END])
     for fin in ["responder_reglamento", "derivar_sin_fuente", "responder_gastos", "registrar_caso",
                 "no_entendido", "saludar", "pedir_consulta", "hablar_con_admin", "aviso_convivencia",
-                "charla", "seguimiento", "mostrar_referencia", "pedido_inapropiado", "atencion_humana"]:
+                "charla", "seguimiento", "mostrar_referencia", "pedido_inapropiado", "atencion_humana",
+                "proveedores", "votar_presupuesto"]:
         g.add_edge(fin, END)
     return g.compile(checkpointer=checkpointer)

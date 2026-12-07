@@ -160,6 +160,11 @@ async def loop_outbox(app: Application) -> None:
     loop = asyncio.get_running_loop()
 
     def enviar(chat_id: str, m: MensajeSaliente) -> None:
+        if m.documento:  # p. ej. el presupuesto que se vota: primero el archivo, después el texto con los botones
+            contenido = archivos.leer(m.documento)
+            futuro = asyncio.run_coroutine_threadsafe(
+                app.bot.send_document(int(chat_id), contenido, filename=m.documento_nombre or "documento"), loop)
+            futuro.result(timeout=30)
         futuro = asyncio.run_coroutine_threadsafe(
             app.bot.send_message(int(chat_id), texto_saliente(m), reply_markup=teclado(m)), loop)
         futuro.result(timeout=15)

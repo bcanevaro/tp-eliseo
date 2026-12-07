@@ -13,7 +13,7 @@ from eliseo import archivos
 from eliseo.cuentas import Sesion
 from eliseo.panel import padron, servicio
 from eliseo.schemas import AccionAdmin, DecisionAdmin, EstadoCaso
-from eliseo.web import corte, grupos as grupos_web, i18n
+from eliseo.web import corte, grupos as grupos_web, i18n, seguimiento as seguimiento_web
 from eliseo.web.i18n import _
 from eliseo.web.plantillas import render
 from eliseo.web.sesion import (
@@ -33,7 +33,7 @@ def _estado_caso(estado: EstadoCaso) -> tuple[str, str]:
     """(etiqueta traducida, variante de badge) para cada EstadoCaso."""
     mapa = {
         EstadoCaso.PENDIENTE_APROBACION: (_("Pendiente de aprobación"), "pendiente"),
-        EstadoCaso.APROBADO: (_("Aprobado"), "ok"),
+        EstadoCaso.APROBADO: (_("Aprobado · en curso"), "ok"),
         EstadoCaso.RECHAZADO: (_("Rechazado"), "danger"),
         EstadoCaso.EN_ANALISIS: (_("En análisis"), "consulta"),
         EstadoCaso.INCOMPLETO: (_("Incompleto"), "incompleto"),
@@ -148,7 +148,9 @@ def _registro(det: servicio.DetalleCaso) -> tuple[list[dict], list[dict]]:
     return decisiones, pedidos
 
 
-def _contexto_caso(sesion: Sesion, det: servicio.DetalleCaso) -> dict:
+def _contexto_caso(sesion: Sesion, det: servicio.DetalleCaso, **seguimiento) -> dict:
+    """Todo lo que dibuja la página del caso. `seguimiento`: lo que se le pasa a
+    `eliseo.web.seguimiento.contexto` (el paso en edición, los errores y lo escrito en los formularios)."""
     estado_texto, estado_variante = _estado_caso(det.caso.estado)
     r = det.caso.reclamo
     gotea = _("Sí") if r.gotea is True else (_("No") if r.gotea is False else None)
@@ -175,6 +177,9 @@ def _contexto_caso(sesion: Sesion, det: servicio.DetalleCaso) -> dict:
     opciones = servicio.opciones_para_agrupar(sesion, "caso", cid) if pendiente else []
     grupo_vista = grupos_web.vista(det.grupo, opciones, "caso", cid, f"/casos/{cid}", "caso")
     return {
+        **seguimiento_web.contexto(sesion, cid, **seguimiento),
+        # Con el caso decidido, el seguimiento va antes que el dictamen (lo que hay que hacer, arriba).
+        "seguimiento_arriba": det.caso.estado in (EstadoCaso.APROBADO, EstadoCaso.RECHAZADO, EstadoCaso.CERRADO),
         "grupo_vista": grupo_vista,
         "seccion": "casos",
         "det": det,
@@ -278,7 +283,7 @@ def historial(
     conteos = {k: sum(1 for i in items if i["estado"] == k) for k in validos}
     tabs = [
         {"texto": _("Todos"), "cantidad": len(items), "href": _url_casos("", unidad_norm, termino), "activo": not estado_norm},
-        {"texto": _("Aprobados"), "cantidad": conteos[EstadoCaso.APROBADO.value], "href": _url_casos(EstadoCaso.APROBADO.value, unidad_norm, termino), "activo": estado_norm == EstadoCaso.APROBADO.value},
+        {"texto": _("En curso"), "cantidad": conteos[EstadoCaso.APROBADO.value], "href": _url_casos(EstadoCaso.APROBADO.value, unidad_norm, termino), "activo": estado_norm == EstadoCaso.APROBADO.value},
         {"texto": _("Rechazados"), "cantidad": conteos[EstadoCaso.RECHAZADO.value], "href": _url_casos(EstadoCaso.RECHAZADO.value, unidad_norm, termino), "activo": estado_norm == EstadoCaso.RECHAZADO.value},
         {"texto": _("Cerrados"), "cantidad": conteos[EstadoCaso.CERRADO.value], "href": _url_casos(EstadoCaso.CERRADO.value, unidad_norm, termino), "activo": estado_norm == EstadoCaso.CERRADO.value},
     ]

@@ -1,0 +1,49 @@
+{#- Plan del caso (#caso-plan, change seguimiento-casos): los pasos para solucionar el reclamo como
+    checklist editable (`task_list`). Cada acción devuelve este mismo bloque por HTMX. Contexto: el de
+    `eliseo.web.seguimiento.contexto` (`seg`, `pasos_vista`, `progreso`, `editando`, `texto_paso`,
+    `error_plan`), `caso` y `csrf`. -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/task_list.html" import task_list %}
+{% set accion = "/casos/" ~ caso.caso_id ~ "/plan" %}
+<div id="caso-plan">
+  {% call card(etiqueta=_("Plan para solucionarlo")) %}
+  <div class="p-caso__bloque">
+    {{ section_header(_("Plan para solucionarlo"),
+                      bajada=progreso or _("Los pasos que faltan para que el problema quede solucionado."),
+                      nivel=2, tamano="card") }}
+    {% if not seg.es_principal %}
+    {{ alert(_("Este reporte está agrupado: el plan y el seguimiento están en el caso principal."), tipo="info",
+             accion={"texto": _("Ir al caso #%(n)s", n=seg.principal_id), "href": "/casos/" ~ seg.principal_id}) }}
+    {% else %}
+    {% if error_plan %}
+    {{ alert(error_plan, tipo="danger") }}
+    {% endif %}
+    {% if pasos_vista %}
+    {{ task_list(pasos_vista, accion, csrf, editable=seg.plan_editable, editando=editando,
+                 hx_target="#caso-plan", etiqueta=_("Pasos del plan")) }}
+    {% elif seg.plan_editable %}
+    {{ alert(_("Este caso todavía no tiene plan. Podés pedirle uno a la IA o escribir los pasos a mano."), tipo="info") }}
+    <form class="p-caso__plan-generar" method="post" action="{{ accion }}/generar"
+          hx-post="{{ accion }}/generar" hx-target="#caso-plan" hx-swap="outerHTML">
+      {{ hidden_field("csrf_token", csrf) }}
+      {{ button(_("Armar plan con IA"), variante="secondary", tipo="submit", con_spinner=True) }}
+    </form>
+    {% endif %}
+    {% if seg.plan_editable %}
+    <form class="p-caso__plan-agregar" method="post" action="{{ accion }}"
+          hx-post="{{ accion }}" hx-target="#caso-plan" hx-swap="outerHTML">
+      {{ hidden_field("csrf_token", csrf) }}
+      {{ field("texto", _("Agregar un paso"), valor=texto_paso, id="paso-nuevo",
+               placeholder=_("Por ejemplo: pedir un segundo presupuesto"), attrs={"maxlength": "200"}) }}
+      {{ button(_("Agregar paso"), variante="secondary", tipo="submit", icono="mas") }}
+    </form>
+    {% endif %}
+    {% endif %}
+  </div>
+  {% endcall %}
+</div>

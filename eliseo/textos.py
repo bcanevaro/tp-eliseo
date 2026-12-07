@@ -88,3 +88,24 @@ CONVERSACION_TERMINADA = ("La administración dio por terminada la conversación
                           "por acá y te ayudo.")
 # Al chat de avisos de la administración, por cada mensaje del vecino mientras lo atiende una persona.
 AVISO_MENSAJE_VECINO = "💬 {nombre} ({unidad}) te escribió:\n«{texto}»\nRespondele desde la bandeja del panel."
+
+# ---------------------------------------------------------------- proveedores (change proveedores-y-presupuestos)
+# "¿A quién llamo?" por algo de su unidad: el teléfono sale de los proveedores que cargó la administración.
+PROVEEDOR_UNO = "Para {que} podés llamar a {contacto}."
+PROVEEDOR_VARIOS = "Para {que} la administración tiene cargados a:\n{lista}"
+PROVEEDOR_ACLARACION = ("Como es algo de tu unidad, lo coordinás y lo pagás vos. Si resulta que el problema viene del "
+                        "edificio o de otra unidad, contámelo y lo cargo como reclamo.")
+PROVEEDOR_SIN_RUBRO = ("¿Qué se te rompió? Contame qué es (el aire, el calefón, la cerradura…) y te paso a quién "
+                       "llamar.")
+PROVEEDOR_NINGUNO = ("La administración no tiene un proveedor de {rubro} cargado. Si querés, te comunico con la "
+                     "administración para que te recomienden a alguien.")
+
+# ---------------------------------------------------------------- votación de presupuestos
+BOTON_APRUEBO = "Apruebo el presupuesto {n}"
+BOTON_NO_APRUEBO = "No apruebo el presupuesto {n}"
+VOTO_REGISTRADO_SI = ("Listo, registré que tu unidad ({unidad}) aprueba el presupuesto {n}. Si cambiás de idea, "
+                      "podés volver a votar mientras la votación siga abierta.")
+VOTO_REGISTRADO_NO = ("Listo, registré que tu unidad ({unidad}) no aprueba el presupuesto {n}. Si cambiás de idea, "
+                      "podés volver a votar mientras la votación siga abierta.")
+VOTO_CERRADO = "La votación del presupuesto {n} ya cerró, así que no puedo registrar tu voto."
+VOTO_AJENO = "Tu unidad no vota el presupuesto {n}: lo pagan otras unidades."

@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from eliseo.schemas.intake import ReclamoBorrador
 
@@ -72,3 +72,30 @@ class DecisionAgrupado(BaseModel):
         default=None, description="Solo reclamos: 'comun' si es de un espacio o servicio común, 'unidad' si es de la unidad")
     confianza: float = Field(ge=0, le=1, description="Qué tan seguro es que es la misma problemática")
     motivo: str = Field(default="", description="Por qué, en una oración")
+
+
+# Plan de un caso (change seguimiento-casos): los pasos para solucionar el reclamo, que arma el
+# Planificador al analizar el caso y la administración edita como checklist en el panel.
+MAX_PASOS_PLAN = 12
+MAX_TEXTO_PASO = 200
+
+
+class PlanCaso(BaseModel):
+    """Salida del Planificador: los pasos concretos, en orden, para que el reclamo quede solucionado."""
+    pasos: list[str] = Field(
+        description="Entre 3 y 7 pasos concretos, en el orden en que se hacen, cada uno una acción corta "
+                    "en infinitivo (p. ej. 'Pedir presupuesto a un plomero matriculado')")
+
+    @field_validator("pasos")
+    @classmethod
+    def _pasos_limpios(cls, pasos: list[str]) -> list[str]:
+        # Sin vacíos ni repetidos, cada uno recortado. Va en el validador y no en el schema para no
+        # meterlo en el JSON schema que recibe structured outputs (como en Hipotesis).
+        limpios = []
+        for p in pasos:
+            texto = " ".join(str(p).split())[:MAX_TEXTO_PASO]
+            if texto and texto not in limpios:
+                limpios.append(texto)
+        if not limpios:
+            raise ValueError("el plan tiene que tener al menos un paso")
+        return limpios[:MAX_PASOS_PLAN]

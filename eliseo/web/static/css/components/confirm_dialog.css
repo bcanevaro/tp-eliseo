@@ -10,3 +10,4 @@
 .c-confirm-dialog__texto {margin:0}
 .c-confirm-dialog__form {margin:0}
 .c-confirm-dialog__acciones {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--space-2-5);padding-top:var(--space-2)}
+.c-confirm-dialog__campos {display:flex;flex-direction:column;gap:var(--space-3);padding-bottom:var(--space-2)}

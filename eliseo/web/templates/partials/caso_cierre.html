@@ -1,0 +1,56 @@
+{#- Cierre manual del caso (#caso-cierre, en el lateral; change seguimiento-casos). En curso: el botón
+    que abre el diálogo para cerrarlo, con el aviso opcional a los involucrados. Cerrado: quién lo cerró
+    y cuándo. Se incluye desde pages/caso.html y fuera de banda tras decidir o cerrar (`oob`).
+    Contexto: el de `eliseo.web.seguimiento.contexto`, `caso` y `csrf`. -#}
+{% from "components/alert.html" import alert %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/confirm_dialog.html" import confirm_dialog %}
+{% from "components/field.html" import field %}
+{% from "components/section_header.html" import section_header %}
+<div id="caso-cierre" class="p-caso__cierre"{% if oob | default(False) %} hx-swap-oob="outerHTML"{% endif %}>
+  {% if seg.en_curso %}
+  {% call card(etiqueta=_("Cerrar el caso")) %}
+  <div class="p-caso__bloque">
+    {{ section_header(_("Caso en curso"),
+                      bajada=_("Queda abierto hasta que lo cierres. Cerralo cuando el problema esté solucionado."),
+                      nivel=2, tamano="card") }}
+    {% if error_cierre %}
+    {{ alert(error_cierre, tipo="danger") }}
+    {% endif %}
+    {% if aviso_pendientes %}
+    {{ alert(aviso_pendientes, tipo="warning") }}
+    {% endif %}
+    {{ button(_("Cerrar el caso"), variante="secondary", tipo="button", ancho_completo=True,
+              attrs={"data-abre-dialogo": "dialogo-cerrar-caso"}) }}
+  </div>
+  {% endcall %}
+  {% call confirm_dialog(
+    "dialogo-cerrar-caso",
+    _("¿Cerrar el caso #%(n)s?", n=caso.caso_id),
+    "/casos/" ~ caso.caso_id ~ "/cerrar",
+    csrf,
+    cuerpo=_("Cerralo solo si el problema ya está solucionado: el caso deja de estar en curso y su plan ya no se edita. Si alguien vuelve a reportarlo, se abre un caso nuevo."),
+    texto_confirmar=_("Sí, cerrar el caso"),
+    campos_ocultos=[("lote", form_cierre.lote)],
+    con_spinner=True,
+    hx_target="#caso-cierre",
+    hx_swap="outerHTML",
+    attrs={"data-confirm-dialog": "manual"},
+    campos_en_form=True,
+  ) %}
+    {{ field("mensaje_cierre", _("Aviso a los involucrados (opcional)"), tipo="textarea",
+             valor=form_cierre.mensaje, filas=3,
+             ayuda=_("Les llega a todos los vecinos del caso. Si lo dejás vacío, no se le avisa a nadie.")) }}
+  {% endcall %}
+  {% elif cerrado %}
+  {% call card(etiqueta=_("Caso cerrado")) %}
+  <div class="p-caso__bloque">
+    {{ section_header(_("Caso cerrado"), bajada=cierre_titulo, nivel=2, tamano="card") }}
+    {% if error_cierre %}
+    {{ alert(error_cierre, tipo="info") }}
+    {% endif %}
+  </div>
+  {% endcall %}
+  {% endif %}
+</div>

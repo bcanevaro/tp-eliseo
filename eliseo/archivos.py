@@ -49,6 +49,22 @@ def guardar(consorcio_id: str, doc_id: int, nombre: str, contenido: bytes) -> st
     return f"local:{relativa}"
 
 
+def guardar_presupuesto(consorcio_id: str, caso_id: int, nombre: str, contenido: bytes, mime: str) -> str:
+    """Guarda el archivo de un presupuesto (PDF o imagen; change proveedores-y-presupuestos) y devuelve
+    la ruta para la base, como `guardar`. El nombre lleva un sufijo al azar: dos presupuestos del mismo
+    caso con el mismo nombre de archivo no se pisan."""
+    import secrets
+
+    relativa = f"{consorcio_id}/presupuestos/{caso_id}-{secrets.token_hex(4)}-{_seguro(nombre)}"
+    if _con_storage():
+        _storage().upload(relativa, contenido, {"content-type": mime, "upsert": "true"})
+        return f"storage:{relativa}"
+    destino = dir_local() / relativa
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_bytes(contenido)
+    return f"local:{relativa}"
+
+
 def leer(ruta: str) -> bytes:
     origen, _, relativa = ruta.partition(":")
     if origen == "storage":

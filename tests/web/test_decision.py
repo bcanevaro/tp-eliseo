@@ -166,7 +166,8 @@ def test_vc062_confirmar_aprobacion_registra_autor_de_sesion_y_dispara_toast(
     cliente_admin, caso_esperando_decision, post_csrf,
 ):
     """VC-062: confirmar aprobación guarda decisión con el email de la sesión (ignorando autor
-    forjado), deja el caso APROBADO y dispara el toast 'Caso #N: Aprobado'."""
+    forjado), deja el caso APROBADO (en curso hasta que se cierre, change seguimiento-casos) y dispara
+    el toast 'Caso #N: Aprobado · en curso'."""
     r = post_csrf(
         cliente_admin,
         f"/casos/{caso_esperando_decision}/decision",
@@ -175,7 +176,7 @@ def test_vc062_confirmar_aprobacion_registra_autor_de_sesion_y_dispara_toast(
     )
     assert r.status_code == 200
     assert json.loads(r.headers["HX-Trigger"]) == {
-        "toast": {"mensaje": f"Caso #{caso_esperando_decision}: Aprobado"},
+        "toast": {"mensaje": f"Caso #{caso_esperando_decision}: Aprobado · en curso"},
     }
     assert 'id="caso-decision"' in r.text and 'hx-swap-oob="outerHTML"' in r.text
     assert "Aprobado" in r.text

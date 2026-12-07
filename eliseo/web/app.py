@@ -253,13 +253,14 @@ def crear_app() -> FastAPI:
                             headers={"Cache-Control": "public, max-age=86400"})
 
     from eliseo.web.rutas import (casos, comunicados, configuracion, consumo, documentos, edificios, grupos, historial,
-                                  ingreso, inicio, redaccion, simulador, telegram, vecinos)
+                                  ingreso, inicio, presupuestos, proveedores, redaccion, seguimiento, simulador,
+                                  telegram, vecinos)
 
     app.state.revisiones = documentos.RevisionesPendientes()
     app.state.simulador = simulador.ConversacionesSimulador()
 
     # Una ruta nueva: un módulo en rutas/ con `router = APIRouter()` y una línea acá.
-    for modulo in (ingreso, inicio, historial, casos, grupos, edificios, vecinos, comunicados, redaccion, documentos,
+    for modulo in (ingreso, inicio, historial, casos, seguimiento, presupuestos, proveedores, grupos, edificios, vecinos, comunicados, redaccion, documentos,
                    consumo, configuracion, simulador, telegram):
         app.include_router(modulo.router)
     return app

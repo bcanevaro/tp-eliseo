@@ -1,0 +1,93 @@
+{#- Presupuestos del caso y su votación (#caso-presupuestos; change proveedores-y-presupuestos). Cada
+    presupuesto con el porcentaje de aprobación (por unidades y por coeficientes), el voto de cada unidad
+    y, si la votación sigue abierta, el botón para cerrarla. Debajo, el formulario para subir uno nuevo y
+    mandarlo a votar. Cada acción devuelve este bloque por HTMX. Contexto: el de
+    `eliseo.web.seguimiento.contexto` (que suma `eliseo.web.presupuestos.contexto`), `caso` y `csrf`. -#}
+{% from "components/alert.html" import alert %}
+{% from "components/badge.html" import badge %}
+{% from "components/button.html" import button %}
+{% from "components/card.html" import card %}
+{% from "components/check_list.html" import check_list %}
+{% from "components/confirm_dialog.html" import confirm_dialog %}
+{% from "components/data_table.html" import data_table %}
+{% from "components/definition_list.html" import definition_list %}
+{% from "components/field.html" import field %}
+{% from "components/hidden_field.html" import hidden_field %}
+{% from "components/section_header.html" import section_header %}
+{% from "components/segmented.html" import segmented %}
+{% from "components/vote_meter.html" import vote_meter %}
+{% set base = "/casos/" ~ caso.caso_id ~ "/presupuestos" %}
+<div id="caso-presupuestos">
+  {% call card(etiqueta=_("Presupuestos y votación")) %}
+  <div class="p-caso__bloque">
+    {{ section_header(_("Presupuestos y votación"),
+                      bajada=_("Subí el presupuesto y mandalo a votar a los vecinos que lo pagan. Cada unidad tiene un voto y pesa con su coeficiente."),
+                      nivel=2, tamano="card") }}
+    {% if error_presupuesto %}
+    {{ alert(error_presupuesto, tipo="danger") }}
+    {% endif %}
+
+    {% for p in presupuestos %}
+    <article class="p-caso__presupuesto" aria-label="{{ p.titulo }}">
+      <div class="p-caso__presupuesto-cabecera">
+        {{ section_header(p.titulo, nivel=3, tamano="card") }}
+        {{ badge(p.estado, variante=p.estado_variante, tamano="md") }}
+      </div>
+      {{ definition_list(p.datos, etiqueta=_("Datos del presupuesto")) }}
+      {{ button(p.archivo_texto, variante="ghost", href=p.archivo_href, attrs={"target": "_blank", "rel": "noopener"}) }}
+      {{ vote_meter(p.medidor, etiqueta=_("Aprobación del presupuesto %(n)s", n=p.id)) }}
+      {% if p.conclusion %}
+      {{ alert(p.conclusion[1], tipo=p.conclusion[0]) }}
+      {% endif %}
+      {{ data_table(p.columnas, p.filas, etiqueta=_("Votos por unidad")) }}
+      {% if p.abierta %}
+      {{ button(_("Cerrar la votación"), variante="secondary", tipo="button",
+                attrs={"data-abre-dialogo": "dialogo-cerrar-votacion-" ~ p.id}) }}
+      {{ confirm_dialog(
+        "dialogo-cerrar-votacion-" ~ p.id,
+        _("¿Cerrar la votación del presupuesto %(n)s?", n=p.id),
+        base ~ "/" ~ p.id ~ "/cerrar",
+        csrf,
+        cuerpo=_("Queda aprobado si alcanza la mayoría absoluta por unidades y por coeficientes; si no, queda no aprobado. Les avisamos el resultado a los vecinos que votaban."),
+        texto_confirmar=_("Sí, cerrar la votación"),
+        con_spinner=True,
+        hx_target="#caso-presupuestos",
+        hx_swap="outerHTML",
+        attrs={"data-confirm-dialog": "manual"},
+      ) }}
+      {% endif %}
+    </article>
+    {% endfor %}
+
+    {% if puede_mandar %}
+    <form class="p-caso__presupuesto-form" method="post" action="{{ base }}" enctype="multipart/form-data"
+          hx-post="{{ base }}" hx-encoding="multipart/form-data" hx-target="#caso-presupuestos" hx-swap="outerHTML">
+      {{ hidden_field("csrf_token", csrf) }}
+      {{ hidden_field("lote", lote_presupuesto) }}
+      {{ section_header(_("Mandar un presupuesto a votar"), nivel=3, tamano="card") }}
+      {{ field("archivo", _("Archivo del presupuesto"), tipo="file", id="presupuesto-archivo", requerido=True,
+               ayuda=_("PDF o foto (JPG o PNG), hasta 10 MB. Les llega a los vecinos por Telegram."),
+               attrs={"accept": "application/pdf,image/jpeg,image/png"}) }}
+      <div class="p-caso__presupuesto-campos">
+        {{ field("descripcion", _("Qué se arregla"), valor=form_presupuesto.descripcion, id="presupuesto-descripcion",
+                 requerido=True, placeholder=_("Por ejemplo: cambio de la montante del cuarto piso"),
+                 attrs={"maxlength": "300"}) }}
+        {{ field("proveedor", _("Proveedor"), valor=form_presupuesto.proveedor, id="presupuesto-proveedor",
+                 requerido=True, ayuda=(_("Cargados en el edificio: %(lista)s", lista=sugerencia_proveedores)
+                                        if sugerencia_proveedores else None),
+                 attrs={"maxlength": "300"}) }}
+        {{ field("monto", _("Total en pesos"), valor=form_presupuesto.monto, id="presupuesto-monto", requerido=True,
+                 placeholder=_("Por ejemplo: 450.000"), attrs={"inputmode": "decimal", "maxlength": "20"}) }}
+      </div>
+      {{ segmented("paga", opciones_paga, seleccionada=form_presupuesto.paga, etiqueta=_("Quién lo paga"),
+                   id_prefijo="presupuesto-paga") }}
+      {{ check_list("unidades", opciones_unidades_pagan, seleccionadas=form_presupuesto.unidades,
+                    etiqueta=_("Si lo pagan algunas unidades, cuáles"), id="presupuesto-unidades") }}
+      {{ button(_("Mandar a votar"), tipo="submit", icono="enviar", con_spinner=True) }}
+    </form>
+    {% elif hay_abierta %}
+    {{ alert(_("Hay un presupuesto en votación. Para mandar otro, primero cerrá esa votación."), tipo="info") }}
+    {% endif %}
+  </div>
+  {% endcall %}
+</div>

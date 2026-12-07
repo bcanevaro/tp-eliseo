@@ -14,6 +14,7 @@ class Intent(str, Enum):
     CONVIVENCIA = "CONVIVENCIA"  # queja contra otra unidad que se le avisa directo (eliseo/convivencia.py)
     SEGUIMIENTO = "SEGUIMIENTO"  # pregunta por sus reclamos o pedidos ("¿cuándo me responden?")
     CHARLA = "CHARLA"  # saludo, gracias, despedida, "ok": se contesta corto, sin pedido
+    PROVEEDOR = "PROVEEDOR"  # "¿a quién llamo?" por algo de su unidad: el teléfono del proveedor del edificio
     UNKNOWN = "UNKNOWN"
 
 
@@ -93,6 +94,17 @@ class QuejaConvivencia(BaseModel):
     preguntas: int = Field(default=0, description="No completar")
 
 
+class PedidoProveedor(BaseModel):
+    """El vecino pregunta a quién llamar por algo de su propia unidad (change proveedores-y-presupuestos).
+    El teléfono lo pone el código con los proveedores del edificio, nunca el LLM."""
+
+    rubro: str | None = Field(default=None, description=(
+        "El rubro del proveedor que necesita, uno de: Aire acondicionado, Plomería, Gas, Electricidad, "
+        "Cerrajería, Ascensores, Portero eléctrico, Impermeabilización, Albañilería y pintura, Vidriería, "
+        "Fumigación, Electrodomésticos, Limpieza, Otro; null si no se sabe"))
+    descripcion: str = Field(default="", description="Lo que se le rompió, en palabras del vecino")
+
+
 class ResultadoIntake(BaseModel):
     intent: Intent
     multi: list[Intent] = Field(default_factory=list, description="Otros temas del mismo mensaje")
@@ -105,6 +117,8 @@ class ResultadoIntake(BaseModel):
     reclamo_distinto: bool = Field(default=False, description=(
         "True si hay un reclamo en curso y este mensaje describe un problema distinto (no es un dato del anterior)"))
     convivencia: QuejaConvivencia | None = None
+    proveedor: PedidoProveedor | None = Field(default=None, description=(
+        "Solo para PROVEEDOR: el rubro y lo que se le rompió"))
     inapropiado: bool = Field(default=False, description=(
         "True si pide ayuda o información para algo ilegal o para dañar a alguien (deshacerse de un cadáver, "
         "conseguir drogas o armas, lastimar o envenenar a una persona o animal, robar, dañar la propiedad de otro)"))
@@ -117,6 +131,11 @@ class ResultadoIntake(BaseModel):
         # el baño" es un reclamo: el saludo no se contesta aparte).
         if self.intent is Intent.CHARLA and [i for i in self.multi if i not in (Intent.UNKNOWN, Intent.CHARLA)]:
             self.intent, self.multi = self.multi[0], self.multi[1:]
+        # Un reclamo es del edificio o tiene dudas de quién paga: no se le pasa además un proveedor
+        # para que lo contrate el vecino (change proveedores-y-presupuestos).
+        if Intent.RECLAMO in (self.intent, *self.multi) and Intent.PROVEEDOR in (self.intent, *self.multi):
+            resto = [i for i in (self.intent, *self.multi) if i is not Intent.PROVEEDOR]
+            self.intent, self.multi, self.proveedor = resto[0], resto[1:], None
         vistos = {self.intent}
         multi = []
         for i in self.multi:
@@ -128,6 +147,8 @@ class ResultadoIntake(BaseModel):
             raise ValueError("un intake con RECLAMO tiene que traer el reclamo extraído")
         if Intent.CONVIVENCIA in vistos and self.convivencia is None:
             raise ValueError("un intake con CONVIVENCIA tiene que traer la queja extraída")
+        if Intent.PROVEEDOR in vistos and self.proveedor is None:
+            self.proveedor = PedidoProveedor()  # el rubro lo busca el código en el texto
         return self
 
     def intents(self) -> list[Intent]:

@@ -14,7 +14,7 @@ un dict con las claves que actualizan. Los mensajes al vecino del turno van en "
 """
 import re
 
-from eliseo import convivencia, textos, verificador
+from eliseo import convivencia, proveedores, textos, verificador
 from eliseo.corpus import cargar_corpus
 from eliseo.formato import nombre_periodo, normalizar, pesos
 from eliseo.plataforma import escritura, lectura
@@ -27,6 +27,7 @@ from eliseo.schemas import (
     Intent,
     LineaGasto,
     MensajeSaliente,
+    PedidoProveedor,
     QuejaConvivencia,
     ReclamoBorrador,
     RespuestaDocumental,
@@ -59,6 +60,24 @@ _CHARLA = {
     "despedida": r"(chau|adios|hasta luego|nos vemos|saludos)",
     "ok": r"(ok|okey|dale|perfecto|listo|bueno|joya|genial|de acuerdo|entendido|barbaro)",
 }
+# "¿A quién llamo?" por algo de su unidad (PROVEEDOR). Si habla de una parte común o de otra unidad,
+# no es un proveedor que contrata él: es un reclamo (o hay dudas de quién paga), y se carga como tal.
+_PIDE_PROVEEDOR = re.compile(
+    r"\ba quien (puedo |podria |le |lo |tengo que )?(llamo|llamar|llamaria|contacto|contactar|aviso)\b|"
+    r"\b(tenes|tienen|hay|me pasas|me pasan|me das|me dan|me recomenda\w*|necesito)\b.{0,30}"
+    r"\b(telefono|numero|contacto)\b.{0,30}\b(plomero|gasista|electricista|cerrajero|tecnico|service|alguien)\b|"
+    r"\b(telefono|numero|contacto) de(l)? (un |algun )?(plomero|gasista|electricista|cerrajero|tecnico|service)\b|"
+    r"\b(algun|un) (plomero|gasista|electricista|cerrajero|tecnico) (que|para) (me )?(recomiend|pued|veng)")
+_PARTE_COMUN = ["palier", "pasillo", "hall", "terraza", "ascensor", "montante", "columna", "sotano", "cochera",
+                "escalera", "edificio", "consorcio", "de arriba", "de abajo", "del vecino", "otro departamento",
+                "otra unidad", "viene de", "medianera", "fachada", "tanque", "bomba", "porton", "portero"]
+
+
+def pide_proveedor(texto: str | None) -> bool:
+    t = normalizar(texto or "")
+    return bool(_PIDE_PROVEEDOR.search(t)) and not _tiene(t, _PARTE_COMUN)
+
+
 _SEGUIMIENTO = ["cuando me", "me van a responder", "me van a contestar", "me responden", "me contestan",
                 "novedades", "que paso con mi", "estado de mi", "como va mi", "como sigue mi", "alguna respuesta",
                 "sigo esperando", "pregunta al admin", "preguntale al admin", "preguntale a la admin",
@@ -148,11 +167,14 @@ def intake(state: dict) -> dict:
         intents.append(Intent.SEGUIMIENTO)
     elif tipo_convivencia:
         intents.append(Intent.CONVIVENCIA)
+    elif not en_curso and pide_proveedor(texto):
+        intents.append(Intent.PROVEEDOR)
     elif t == normalizar(textos.BOTON_RECLAMO) or _tiene(t, _RECLAMO) or (en_curso and t and not charla):
         intents.append(Intent.RECLAMO)
     if t == normalizar(textos.BOTON_EXPENSAS) or _tiene(t, _GASTOS):
         intents.append(Intent.GASTOS)
-    if (_tiene(t, _REGLAMENTO) and not {Intent.RECLAMO, Intent.CONVIVENCIA, Intent.SEGUIMIENTO} & set(intents)):
+    if (_tiene(t, _REGLAMENTO)
+            and not {Intent.RECLAMO, Intent.CONVIVENCIA, Intent.SEGUIMIENTO, Intent.PROVEEDOR} & set(intents)):
         intents.append(Intent.REGLAMENTO)
     if not intents and state["mensaje"].adjuntos and en_curso:
         intents.append(Intent.RECLAMO)
@@ -171,6 +193,8 @@ def intake(state: dict) -> dict:
         reclamo=_extraer_reclamo(texto, None if distinto else en_curso) if Intent.RECLAMO in intents else None,
         reclamo_distinto=distinto,
         convivencia=QuejaConvivencia(tipo=tipo_convivencia, descripcion=texto) if tipo_convivencia else None,
+        proveedor=(PedidoProveedor(rubro=proveedores.rubro_en_texto(texto), descripcion=texto)
+                   if Intent.PROVEEDOR in intents else None),
     )
     if resultado.reclamo:
         resultado.campos_faltantes = resultado.reclamo.faltantes()

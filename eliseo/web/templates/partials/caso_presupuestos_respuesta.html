@@ -1,0 +1,8 @@
+{#- Respuesta HTMX de una acción sobre los presupuestos (destino #caso-presupuestos): el bloque y, fuera
+    de banda, los mensajes a los involucrados, cuyo historial suma el envío y el resultado de la votación.
+    Contexto: el de `eliseo.web.seguimiento.contexto`, `caso` y `csrf`. -#}
+{% include "partials/caso_presupuestos.html" %}
+{% if mostrar_mensajes %}
+{% set oob_mensajes = True %}
+{% include "partials/caso_mensajes.html" %}
+{% endif %}
