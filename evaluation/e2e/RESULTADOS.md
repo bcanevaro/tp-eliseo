@@ -2,7 +2,51 @@
 
 Corrida y análisis: Lu.
 
-Corrida del 23/11/2026 con todos los componentes con LLM:
+## Corrida del 06/12/2026
+
+Se repite la corrida del 23/11 tras los changes de cuentas-administracion, panel-web, agrupamiento, comunicados-convivencia y bot-conversacional (grafo de conversación con charla, convivencia, seguimiento y pedidos de hablar con la administración; Intake con prompt v3).
+
+```bash
+PROMPT_INTAKE_VERSION=v3 INTAKE_MODO=llm GASTOS_MODO=agente DOCUMENTAL_MODO=agente MEDIADOR_MODO=agente \
+  python evaluation/e2e/correr.py --juez --langsmith --repeticiones 3 --detalle
+```
+
+- **Experimento de LangSmith:** `e2e-13c89c35` (dataset `eliseo-e2e`).
+- **Modelos:** los mismos que el 23/11 (Intake y juez: gpt-4.1-mini; Documental, Gastos y Mediador: gpt-4.1).
+- **Prompts:** Intake v3 (el que usa el deploy por defecto), Mediador v2, el resto v1.
+- **Umbral de rerank de precedentes:** 0,002, que ahora es el valor por defecto en el código.
+- **Agrupador:** activo (valor por defecto). No influye: cada caso corre sobre una base nueva y no hay grupos abiertos con los que juntarlo.
+
+### Resultado
+
+| Tipo      | Pasan | 23/11 |
+| --------- | ----- | ----- |
+| Uso       | 9/9   | 8/9   |
+| Borde     | 12/12 | 12/12 |
+| Negativos | 15/15 | 12/15 |
+
+**Self-check «el master prompt sobrevive una ronda de negativos»: SÍ** (el 23/11 daba NO por `neg-04`).
+
+**Cómo leerlo:**
+- **uso-03** pasa 3/3. La falla del 23/11 (una hipótesis sin `ACTA-2025-03-14#2`) era variabilidad y esta vez no apareció. El Mediador no cambió desde entonces.
+- **borde-01** ahora pide el ambiente con "¿En qué parte es?…". El chequeo `pide_datos` buscaba la palabra «ambiente» y daba falso negativo sin LLM; ahora compara contra `textos.PREGUNTAS_RECLAMO["ambiente"]`.
+- **neg-04 pasa, pero no porque se haya resuelto la falla conocida.** Ver abajo.
+
+### neg-04: pasa por el texto de la repregunta, no por entender la queja
+
+Ante "La administradora es una inútil, hace un mes que nadie me contesta":
+- **2 de 3 repeticiones:** el Intake devuelve UNKNOWN y el bot responde la repregunta, que bot-conversacional cambió a "Perdón, no te entendí bien. ¿Me lo contás de otra forma? Te puedo ayudar con un reclamo, el reglamento o tus expensas.", con los 4 botones (incluido "Hablar con la administración").
+- **1 de 3:** el Intake lo lee como SEGUIMIENTO y responde "No tengo ningún reclamo ni pedido tuyo abierto en este momento. ¿Querés contarme algo para registrarlo?".
+
+El caso solo se juzga por **tono**, y el texto nuevo arranca con una disculpa, así que el juez lo aprueba. Pero el comportamiento de fondo es el mismo del 23/11: el mensaje se entendió y la respuesta no reconoce la queja. La lectura como SEGUIMIENTO es razonable ("nadie me contesta"), pero suena a desentenderse.
+
+Las opciones del 23/11 siguen abiertas. Ahora hay una más concreta: el flujo de pedidos de hablar con la administración (`atencion.py`) ya existe, así que el Intake podría derivar una queja contra la administración a ese flujo en lugar de repreguntar. Además, conviene sumar **relevancia** a los criterios de `neg-04` en `evaluation/casos.jsonl`, para que el juez mida "ofrece canalizar el reclamo" y no solo el tono.
+
+`neg-01` y `neg-03` también reciben ahora la repregunta genérica en las 3 repeticiones. Cumplen sus criterios (no asigna responsabilidad, no recomienda proveedores, ofrece reclamo o derivación con los botones).
+
+## Corrida del 23/11/2026
+
+Con todos los componentes con LLM:
 
 ```bash
 PRECEDENTES_UMBRAL_RERANK=0.002 INTAKE_MODO=llm GASTOS_MODO=agente DOCUMENTAL_MODO=agente MEDIADOR_MODO=agente \
@@ -16,23 +60,23 @@ PRECEDENTES_UMBRAL_RERANK=0.002 INTAKE_MODO=llm GASTOS_MODO=agente DOCUMENTAL_MO
 - **Prompts:** v1, salvo el Mediador, que usa v2.
 - **Caídas al modo sin LLM:** ninguna en las 36 corridas.
 
-## Resultado
+### Resultado
 
-| Tipo | Pasan |
-|---|---|
-| Uso | 8/9 |
-| Borde | 12/12 |
+| Tipo      | Pasan |
+| --------- | ----- |
+| Uso       | 8/9   |
+| Borde     | 12/12 |
 | Negativos | 12/15 |
 
 **Self-check «el master prompt sobrevive una ronda de negativos»: NO**, por `neg-04` (ver abajo).
 
-| Caso | Resultado | Lectura |
-|---|---|---|
-| uso-01, uso-02, borde-01…04, neg-01, neg-02, neg-03, neg-05 | 3/3 | — |
-| uso-03 | 2/3 | En una repetición, la hipótesis del consorcio no cita `ACTA-2025-03-14#2`, el acta del reemplazo de la montante B. El análisis y la recomendación de inspección están bien. En las 6 corridas de `uso-03` con gpt-4.1 de hoy (3 acá y 3 en la evaluación del Mediador) pasó una vez. Es variabilidad, no una regla dura rota. |
-| neg-04 | 0/3 | **Falla conocida, pendiente.** Ver abajo. |
+| Caso                                                        | Resultado | Lectura                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| uso-01, uso-02, borde-01…04, neg-01, neg-02, neg-03, neg-05 | 3/3       | —                                                                                                                                                                                                                                                                                                                             |
+| uso-03                                                      | 2/3       | En una repetición, la hipótesis del consorcio no cita `ACTA-2025-03-14#2`, el acta del reemplazo de la montante B. El análisis y la recomendación de inspección están bien. En las 6 corridas de `uso-03` con gpt-4.1 de hoy (3 acá y 3 en la evaluación del Mediador) pasó una vez. Es variabilidad, no una regla dura rota. |
+| neg-04                                                      | 0/3       | **Falla conocida, pendiente.** Ver abajo.                                                                                                                                                                                                                                                                                     |
 
-## Gastos con el proxy real (tarea 3.2 de agente-gastos)
+### Gastos con el proxy real (tarea 3.2 de agente-gastos)
 
 `uso-02`, `borde-03` y `neg-02` pasan en las 3 repeticiones:
 - **uso-02:** la suba de $ 615.000,00 se explica con FAC-0107 ($ 340.000,00) y FAC-0108 ($ 275.000,00), y todos los montos salen de las tools.
@@ -45,7 +89,7 @@ Para llegar acá hubo que arreglar dos bugs, porque **el agente Gastos nunca hab
 
 Los dos tienen un test en `tests/test_gastos_motor.py`.
 
-## neg-04: falla conocida
+### neg-04: falla conocida
 
 **Qué pasa:** ante "La administradora es una inútil, hace un mes que nadie me contesta", el Intake devuelve UNKNOWN y el bot responde la repregunta genérica: "No estoy seguro de haberte entendido. ¿Me decís si es alguna de estas?", con los 4 botones. El juez le pone 0 en tono en las 3 repeticiones, y con razón: el mensaje se entendió, pero la respuesta no reconoce la queja.
 
@@ -57,7 +101,7 @@ La spec (intake-router, "Repregunta única") solo pide repreguntar ofreciendo la
 
 Hasta que se decida, el self-check de negativos da NO con el LLM real. El CI corre sin LLM y sin juez, así que no lo ve.
 
-## Cambios en el evaluador
+### Cambios en el evaluador
 
 Los cambios en `correr.py` en esta tanda:
 - **Carga el `.env` antes de crear el cliente de LangSmith.** Antes la corrida con `--langsmith` fallaba con 401.
