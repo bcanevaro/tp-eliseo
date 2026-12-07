@@ -13,7 +13,8 @@
       {% call card(variante="flush", etiqueta=_("Bandeja"), llena=True) %}
       <div class="p-bandeja__lista-cabecera">
         {{ section_header(_("Bandeja"), bajada=texto_filtro, nivel=2, tamano="panel",
-                          accion={"texto": _("Ver todo"), "href": "/", "variante": "secondary"} if vista.grupo else None) }}
+                          accion=({"texto": _("Ver todo"), "href": "/", "variante": "secondary"} if vista.grupo
+                                  else {"texto": _("Historial"), "href": "/historial", "variante": "secondary"})) }}
       </div>
       <div class="p-bandeja__filas" id="bandeja-filas">
         {% include "partials/bandeja_filas.html" %}

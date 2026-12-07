@@ -1,13 +1,15 @@
 {#- Lista de mensajes del chat de un pedido de hablar (#conversacion-mensajes). Se sondea cada 5 s con la
     pestaña visible: `GET /derivaciones/{id}/chat?desde=<último id>` devuelve 204 si no hay nada nuevo y,
-    si hay, esta lista (que reemplaza a la anterior y baja al último mensaje). Contexto: `d`. -#}
+    si hay, esta lista (que reemplaza a la anterior y baja al último mensaje). Contexto: `d` y, en el
+    historial (conversación ya terminada), `sondear=False`. -#}
 {% from "components/badge.html" import badge %}
 {% from "components/chat_bubble.html" import chat_bubble %}
 {% set accion = "/derivaciones/" ~ d.id %}
 {% set ultimo = d.mensajes[-1].id if d.mensajes else 0 %}
 <div class="p-bandeja__mensajes" id="conversacion-mensajes" data-al-final="true" aria-live="polite"
+     {%- if sondear | default(true) %}
      hx-get="{{ accion }}/chat?desde={{ ultimo }}" hx-trigger="every 5s [document.visibilityState === 'visible']"
-     hx-swap="outerHTML">
+     hx-swap="outerHTML"{% endif %}>
   {% for m in (d.detalle or {}).get("conversacion") or [] %}
   {{ chat_bubble(m.texto, variante="vecino" if m.de == "vecino" else "bot") }}
   {% endfor %}

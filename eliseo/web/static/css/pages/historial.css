@@ -1,0 +1,2 @@
+.p-historial { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 1200px; margin: 0 auto; }
+.p-historial__bloque { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }

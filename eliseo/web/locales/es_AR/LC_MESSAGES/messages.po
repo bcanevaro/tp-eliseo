@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Eliseo panel-web\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 19:22-0300\n"
+"POT-Creation-Date: 2026-12-07 01:24-0300\n"
 "PO-Revision-Date: 2026-12-02 15:26-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es_AR\n"
@@ -391,6 +391,9 @@ msgstr "Buscar por nombre o unidad"
 msgid "Buscar por referencia o autor"
 msgstr "Buscar por referencia o autor"
 
+msgid "Buscar por unidad, texto o quién lo resolvió"
+msgstr "Buscar por unidad, texto o quién lo resolvió"
+
 msgid "Búsqueda"
 msgstr "Búsqueda"
 
@@ -546,6 +549,9 @@ msgstr "Conversación"
 msgid "Conversación con el vecino"
 msgstr "Conversación con el vecino"
 
+msgid "Conversación terminada"
+msgstr "Conversación terminada"
+
 msgid "Conversación terminada: al vecino le vuelve a contestar el bot."
 msgstr "Conversación terminada: al vecino le vuelve a contestar el bot."
 
@@ -585,6 +591,9 @@ msgstr "Crear edificio"
 
 msgid "Cuando llegue algo que necesite una persona, aparece acá."
 msgstr "Cuando llegue algo que necesite una persona, aparece acá."
+
+msgid "Cuando respondas o resuelvas algo de la bandeja, aparece acá."
+msgstr "Cuando respondas o resuelvas algo de la bandeja, aparece acá."
 
 #, python-format
 msgid "Cuánto usó Eliseo los modelos de lenguaje en los edificios de %(administracion)s. %(rango)s."
@@ -880,6 +889,9 @@ msgstr "Filtrar la bandeja"
 msgid "Filtrar por estado"
 msgstr "Filtrar por estado"
 
+msgid "Filtrar por tipo"
+msgstr "Filtrar por tipo"
+
 msgid "Filtrar por tipo de documento"
 msgstr "Filtrar por tipo de documento"
 
@@ -931,8 +943,18 @@ msgstr "Hechos"
 msgid "Hipótesis %(id)s"
 msgstr "Hipótesis %(id)s"
 
+msgid "Historial"
+msgstr "Historial"
+
 msgid "Historial de casos"
 msgstr "Historial de casos"
+
+msgid "Historial de la bandeja"
+msgstr "Historial de la bandeja"
+
+#, python-format
+msgid "Historial de la bandeja de %(edificio)s"
+msgstr "Historial de la bandeja de %(edificio)s"
 
 msgid "Históricos"
 msgstr "Históricos"
@@ -1024,6 +1046,13 @@ msgstr "Lo confirmaría:"
 
 msgid "Lo que buscás no existe o no es de tu administración."
 msgstr "Lo que buscás no existe o no es de tu administración."
+
+msgid ""
+"Lo que ya salió de la bandeja: urgencias, consultas y pedidos de hablar resueltos, y casos "
+"decididos."
+msgstr ""
+"Lo que ya salió de la bandeja: urgencias, consultas y pedidos de hablar resueltos, y casos "
+"decididos."
 
 #, python-format
 msgid "Lo reportó %(num)s vecino"
@@ -1127,6 +1156,9 @@ msgstr "Más urgente primero"
 msgid "Nada abierto"
 msgstr "Nada abierto"
 
+msgid "Nada coincide con esos filtros"
+msgstr "Nada coincide con esos filtros"
+
 msgid "Nada pendiente"
 msgstr "Nada pendiente"
 
@@ -1212,6 +1244,9 @@ msgstr "Pedido"
 msgid "Pedido que se crea"
 msgstr "Pedido que se crea"
 
+msgid "Pedidos de hablar"
+msgstr "Pedidos de hablar"
+
 msgid "Pendiente de aprobación"
 msgstr "Pendiente de aprobación"
 
@@ -1229,6 +1264,9 @@ msgstr "Pide una persona"
 
 msgid "Piden una persona"
 msgstr "Piden una persona"
+
+msgid "Pidió hablar"
+msgstr "Pidió hablar"
 
 msgid "Pidió hablar con la administración"
 msgstr "Pidió hablar con la administración"
@@ -1277,6 +1315,9 @@ msgstr "Probá con otro nombre o dirección."
 msgid "Probá con otro nombre o elegí otro piso."
 msgstr "Probá con otro nombre o elegí otro piso."
 
+msgid "Probá limpiar la búsqueda o elegir otra pestaña."
+msgstr "Probá limpiar la búsqueda o elegir otra pestaña."
+
 msgid "Probá limpiar la búsqueda o elegir otro estado."
 msgstr "Probá limpiar la búsqueda o elegir otro estado."
 
@@ -1297,6 +1338,9 @@ msgstr "Quitar"
 
 msgid "Quitar unidad"
 msgstr "Quitar unidad"
+
+msgid "Qué"
+msgstr "Qué"
 
 msgid "Qué parte de Eliseo usó el modelo."
 msgstr "Qué parte de Eliseo usó el modelo."
@@ -1392,6 +1436,9 @@ msgstr "Reportes"
 msgid "Reportes del mismo problema"
 msgstr "Reportes del mismo problema"
 
+msgid "Respondida"
+msgstr "Respondida"
+
 #, python-format
 msgid "Respuesta a los %(num)s vecinos (sale por Telegram como respuesta de la administración)"
 msgid_plural "Respuesta a los %(num)s vecinos (sale por Telegram como respuesta de la administración)"
@@ -1402,8 +1449,27 @@ msgstr[2] ""
 msgid "Respuesta al vecino (sale por Telegram como respuesta de la administración)"
 msgstr "Respuesta al vecino (sale por Telegram como respuesta de la administración)"
 
+msgid "Respuesta de la administración"
+msgstr "Respuesta de la administración"
+
 msgid "Respuesta encolada para el vecino."
 msgstr "Respuesta encolada para el vecino."
+
+msgid "Resuelta"
+msgstr "Resuelta"
+
+msgid "Resuelta sin responder"
+msgstr "Resuelta sin responder"
+
+msgid "Resuelto por"
+msgstr "Resuelto por"
+
+#, python-format
+msgid "Resuelto: %(tipo)s"
+msgstr "Resuelto: %(tipo)s"
+
+msgid "Resultado"
+msgstr "Resultado"
 
 msgid "Revisar archivo"
 msgstr "Revisar archivo"
@@ -1596,8 +1662,14 @@ msgstr "Todavía no hay documentos"
 msgid "Todavía no hay edificios"
 msgstr "Todavía no hay edificios"
 
+msgid "Todavía no hay nada en el historial"
+msgstr "Todavía no hay nada en el historial"
+
 msgid "Todavía no vinculaste un chat: las urgencias quedan solo en la bandeja."
 msgstr "Todavía no vinculaste un chat: las urgencias quedan solo en la bandeja."
+
+msgid "Todo"
+msgstr "Todo"
 
 #, python-format
 msgid "Todo el edificio (%(num)d vecino)"
@@ -1744,6 +1816,9 @@ msgstr "Vista previa · %(ref)s · %(fecha)s · %(cantidad)s"
 msgid "Volver a mi versión"
 msgstr "Volver a mi versión"
 
+msgid "Volver al historial"
+msgstr "Volver al historial"
+
 msgid "responsable: el consorcio"
 msgstr "responsable: el consorcio"
 
@@ -1782,6 +1857,9 @@ msgstr "¿Gotea?"
 #, python-format
 msgid "¿Separar el reporte de %(unidad)s?"
 msgstr "¿Separar el reporte de %(unidad)s?"
+
+msgid "Última actividad"
+msgstr "Última actividad"
 
 msgid "Últimos 30 días"
 msgstr "Últimos 30 días"

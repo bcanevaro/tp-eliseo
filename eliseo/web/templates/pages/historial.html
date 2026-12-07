@@ -1,0 +1,55 @@
+{#- Historial de la bandeja del edificio activo (GET /historial, rutas/historial.py): derivaciones
+    resueltas y casos decididos, con pestañas por tipo y búsqueda. -#}
+{% extends "layouts/app.html" %}
+{% from "components/card.html" import card %}
+{% from "components/data_table.html" import data_table %}
+{% from "components/empty_state.html" import empty_state %}
+{% from "components/filter_bar.html" import filter_bar %}
+{% from "components/section_header.html" import section_header %}
+{% block titulo %}{{ _("Historial de la bandeja") }}{% endblock %}
+{% block contenido %}
+<div class="p-historial">
+  {{ section_header(
+    _("Historial de la bandeja de %(edificio)s", edificio=edificio_nombre),
+    bajada=_("Lo que ya salió de la bandeja: urgencias, consultas y pedidos de hablar resueltos, y casos decididos."),
+    accion={"texto": _("Ir a la bandeja"), "href": "/", "variante": "secondary"},
+  ) }}
+
+  {% if hay_items %}
+  {% call card(etiqueta=_("Historial de la bandeja")) %}
+  <div id="historial-resultados" class="p-historial__bloque">
+    {{ filter_bar(
+      "/historial",
+      tabs=tabs,
+      q=q,
+      placeholder=_("Buscar por unidad, texto o quién lo resolvió"),
+      limpiar_href=limpiar_href,
+      target="#historial-resultados",
+      select="#historial-resultados",
+      ocultos=ocultos,
+      etiqueta=_("Filtrar por tipo"),
+    ) }}
+    {% if filas %}
+    {{ data_table(columnas, filas, etiqueta=_("Historial de la bandeja"), pie=pie_tabla) }}
+    {% else %}
+    {{ empty_state(
+      _("Nada coincide con esos filtros"),
+      texto=_("Probá limpiar la búsqueda o elegir otra pestaña."),
+      icono="buscar",
+      accion={"texto": _("Limpiar filtros"), "href": "/historial"},
+    ) }}
+    {% endif %}
+  </div>
+  {% endcall %}
+  {% else %}
+  {% call card() %}
+  {{ empty_state(
+    _("Todavía no hay nada en el historial"),
+    texto=_("Cuando respondas o resuelvas algo de la bandeja, aparece acá."),
+    icono="buscar",
+    accion={"texto": _("Ir a la bandeja"), "href": "/"},
+  ) }}
+  {% endcall %}
+  {% endif %}
+</div>
+{% endblock %}

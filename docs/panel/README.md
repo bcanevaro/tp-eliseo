@@ -24,6 +24,10 @@ Es la pantalla principal para el edificio activo. Combina tres piezas:
 
 Si tu administración todavía no tiene edificios activos, las pantallas que dependen de un edificio muestran una pantalla de bienvenida con acceso directo a crear el primero.
 
+### Historial de la bandeja (`/historial`)
+
+El botón **Historial** de la bandeja lleva a todo lo que ya salió de ella en el edificio activo (hasta 100 elementos, lo más reciente primero): urgencias, consultas sin fuente y pedidos de hablar que se respondieron, se resolvieron sin responder o cuya conversación se terminó, y casos aprobados, rechazados o cerrados. Hay pestañas por tipo y una búsqueda por unidad, texto o quién lo resolvió. Cada derivación se abre en `/historial/derivaciones/{id}` sin acciones: lo que escribió el vecino, el resultado, quién lo resolvió, la respuesta que se le mandó y, si fue un pedido de hablar, el chat completo. Los casos se abren en su página. La fecha de una derivación es la de la respuesta o del último mensaje del chat; si se resolvió sin responder, la de cuando llegó, porque la tabla no guarda cuándo se resolvió (`eliseo/panel/historial.py`).
+
 ### Casos e historial (`/casos` y `/casos/{id}`)
 
 - **Historial (`/casos`):** tabla con los últimos 20 casos del edificio activo fuera de la bandeja, ordenados por fecha de actualización descendente.

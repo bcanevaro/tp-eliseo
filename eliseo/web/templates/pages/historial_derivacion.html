@@ -1,0 +1,40 @@
+{#- Una derivación resuelta (GET /historial/derivaciones/{id}, rutas/historial.py), sin acciones: lo
+    que escribió el vecino, qué pasó, quién la resolvió, la respuesta que se le mandó y, si fue un
+    pedido de hablar, el chat. Contexto: `d` (historial.derivacion_resuelta), `edificio_nombre`,
+    `tipo_texto`, `estado`, `resultado`, `resultado_variante` y `sondear` (False: el chat no se sondea). -#}
+{% extends "layouts/app.html" %}
+{% from "components/card.html" import card %}
+{% from "components/definition_list.html" import definition_list %}
+{% from "components/detail_header.html" import detail_header %}
+{% from "components/message_box.html" import message_box %}
+{% from "components/section_header.html" import section_header %}
+{% block titulo %}{{ tipo_texto }} · {{ _("Historial") }}{% endblock %}
+{% block contenido %}
+{% set v = d.vecino %}
+{% set queja = (d.detalle or {}).get("convivencia") %}
+<div class="p-historial-derivacion">
+  {{ section_header(_("Resuelto: %(tipo)s", tipo=(_("Queja de convivencia") if queja else tipo_texto)),
+                    accion={"texto": _("Volver al historial"), "href": "/historial", "variante": "secondary"}) }}
+  {% call card() %}
+  <div class="p-historial-derivacion__bloque">
+    {{ detail_header(v.unidad, estado, v.nombre, _("%(edificio)s · %(unidad)s", edificio=edificio_nombre, unidad=v.unidad),
+                     _("Queja de convivencia") if queja else tipo_texto, texto=d.texto, cita=True) }}
+    {% set datos = [(_("Recibido"), d.creado | fecha_hora), (_("Teléfono"), v.telefono),
+                    (_("Resultado"), resultado), (_("Resuelto por"), d.por or "—"), (_("Última actividad"), d.fecha | fecha_hora)] %}
+    {% if queja %}
+    {% set datos = datos + [(_("Motivo"), queja.nombre), (_("Unidad de la que se queja"), queja.unidad or _("Sin identificar"))] %}
+    {% endif %}
+    {{ definition_list(datos) }}
+    {% if d.respuesta %}
+    {{ message_box(texto=d.respuesta, etiqueta=_("Respuesta de la administración")) }}
+    {% endif %}
+    {% if d.chat or d.mensajes %}
+    <section class="p-historial-derivacion__conversacion" aria-label="{{ _('Conversación con el vecino') }}">
+      {{ section_header(_("Conversación"), nivel=2, tamano="card") }}
+      {% include "partials/derivacion_chat_mensajes.html" %}
+    </section>
+    {% endif %}
+  </div>
+  {% endcall %}
+</div>
+{% endblock %}

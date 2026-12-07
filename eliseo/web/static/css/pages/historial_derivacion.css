@@ -1,0 +1,6 @@
+.p-historial-derivacion { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 900px; margin: 0 auto; }
+.p-historial-derivacion__bloque { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.p-historial-derivacion__conversacion { display: flex; flex-direction: column; gap: var(--space-3); }
+/* La lista del chat es el mismo parcial que en la bandeja (partials/derivacion_chat_mensajes.html). */
+.p-historial-derivacion .p-bandeja__mensajes { display: flex; flex-direction: column; gap: var(--space-2); max-height: 560px; overflow-y: auto; }
+.p-historial-derivacion .p-bandeja__separador { align-self: center; padding: var(--space-1) 0; }
